@@ -58,6 +58,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     [ObservableProperty] private string _buildFile = "mk";
     [ObservableProperty] private string _certificate = "presigned";
     [ObservableProperty] private bool _dexPreopt;
+    [ObservableProperty] private bool _uninstallable;
     [ObservableProperty] private string _presetStatus = "选择 APK，填写模块名后生成到本机目录。";
     [ObservableProperty] private string _analyzeApk = "";
     [ObservableProperty] private string _analyzeStatus = "选择一个 APK。";
@@ -93,6 +94,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     public bool IsAnalyze => Section == "analyze";
 
     public bool IsSign => Section == "sign";
+
+    public bool IsMkBuild => BuildFile == "mk";
 
     public string PageTitle => Section switch
     {
@@ -182,6 +185,12 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             BuildFile = kind;
         }
     }
+
+    partial void OnBuildFileChanged(string value) => OnPropertyChanged(nameof(IsMkBuild));
+
+    [RelayCommand]
+    private void SetUninstallable(string enabled) =>
+        Uninstallable = string.Equals(enabled, "true", StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
     private void SetCertificate(string certificate)
@@ -513,7 +522,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             folder.FolderName,
             buildFile,
             certificate,
-            DexPreopt);
+            DexPreopt,
+            buildFile == PresetBuildFile.Mk && Uninstallable);
 
         IsBusy = true;
         PresetStatus = "正在生成预置包…";
@@ -546,6 +556,10 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             summary.Append(string.IsNullOrEmpty(result.Abi)
                 ? "\n未发现可抽离的 so。"
                 : $"\n已抽离 {result.Abi}，共 {result.SoCount} 个 so。");
+            if (options.Uninstallable)
+            {
+                summary.Append("\n可卸载：LOCAL_MODULE_PATH := $(TARGET_OUT)/preload");
+            }
         }
         else
         {

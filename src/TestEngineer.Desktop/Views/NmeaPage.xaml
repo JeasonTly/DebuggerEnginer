@@ -2,29 +2,114 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="clr-namespace:TestEngineer.Desktop.Converters"
+             xmlns:ctrl="clr-namespace:TestEngineer.Desktop.Controls"
              xmlns:vm="clr-namespace:TestEngineer.Desktop.ViewModels">
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
     <conv:StringEqualsConverter x:Key="StrEq" />
 
+    <DataTemplate x:Key="QualityColorItemTemplate">
+      <DockPanel Margin="4,2" LastChildFill="True" MinWidth="120">
+        <Border DockPanel.Dock="Left" Width="14" Height="14" CornerRadius="2" Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                Background="{Binding PreviewBrush}"
+                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" />
+        <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center"
+                   TextTrimming="None" Padding="0,1,4,1" />
+      </DockPanel>
+    </DataTemplate>
+
+    <Style x:Key="QualityColorCombo" TargetType="ComboBox">
+      <Setter Property="Width" Value="148" />
+      <Setter Property="MinWidth" Value="148" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="8,2,6,2" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="ItemTemplate" Value="{StaticResource QualityColorItemTemplate}" />
+    </Style>
+
+    <Style x:Key="ShareBarLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="2,0" />
+    </Style>
     <DataTemplate x:Key="ShareBarTemplate" DataType="{x:Type vm:NmeaFileRowItem}">
-      <Grid Height="14" MinWidth="80">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="{Binding FixedStar}" />
-          <ColumnDefinition Width="{Binding FloatStar}" />
-          <ColumnDefinition Width="{Binding DgpsStar}" />
-          <ColumnDefinition Width="{Binding SingleStar}" />
-          <ColumnDefinition Width="{Binding InvalidStar}" />
-          <ColumnDefinition Width="{Binding OtherStar}" />
-        </Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Background="{DynamicResource Brush.Success}" />
-        <Border Grid.Column="1" Background="{DynamicResource Brush.Accent}" />
-        <Border Grid.Column="2" Background="{DynamicResource Brush.Warning}" />
-        <Border Grid.Column="3" Background="{DynamicResource Brush.Warning}" Opacity="0.7" />
-        <Border Grid.Column="4" Background="{DynamicResource Brush.Danger}" />
-        <Border Grid.Column="5" Background="{DynamicResource Brush.TextSecondary}" Opacity="0.55" />
-      </Grid>
+      <Border Height="22" MinWidth="160" CornerRadius="3" ClipToBounds="True"
+              BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+              Background="{DynamicResource Brush.Raised}"
+              ToolTipService.InitialShowDelay="200"
+              ToolTipService.ShowDuration="60000"
+              ToolTipService.BetweenShowDelay="100">
+        <Border.ToolTip>
+          <ToolTip MaxWidth="320" Padding="10,8">
+            <StackPanel>
+              <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" Margin="0,0,0,6"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,6"
+                         Text="{Binding GgaCount, StringFormat=GGA {0}}" />
+              <ItemsControl ItemsSource="{Binding DistributionDetails}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:NmeaDistributionDetail}">
+                    <DockPanel Margin="0,2">
+                      <Border DockPanel.Dock="Left" Width="10" Height="10" CornerRadius="2" Margin="0,0,8,0"
+                              Background="{Binding Swatch}" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right"
+                                 Text="{Binding PercentText}" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Margin="0,0,8,0"
+                                 Text="{Binding Count}" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource Brush.TextSecondary}" />
+                      <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ToolTip>
+        </Border.ToolTip>
+        <Border ClipToBounds="True" ctrl:ShareBarReveal.Enabled="True">
+          <Grid Margin="1">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{Binding FixedStar}" />
+              <ColumnDefinition Width="{Binding FloatStar}" />
+              <ColumnDefinition Width="{Binding DgpsStar}" />
+              <ColumnDefinition Width="{Binding SingleStar}" />
+              <ColumnDefinition Width="{Binding InvalidStar}" />
+              <ColumnDefinition Width="{Binding OtherStar}" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource Brush.Success}">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding FixedPercent}"
+                         Visibility="{Binding ShowFixedLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+            <Border Grid.Column="1" Background="{DynamicResource Brush.Accent}">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding FloatPercent}"
+                         Visibility="{Binding ShowFloatLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+            <Border Grid.Column="2" Background="{DynamicResource Brush.Warning}">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding DgpsPercent}"
+                         Visibility="{Binding ShowDgpsLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+            <Border Grid.Column="3" Background="{DynamicResource Brush.Warning}" Opacity="0.7">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding SinglePercent}"
+                         Visibility="{Binding ShowSingleLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+            <Border Grid.Column="4" Background="{DynamicResource Brush.Danger}">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding InvalidPercent}"
+                         Visibility="{Binding ShowInvalidLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+            <Border Grid.Column="5" Background="{DynamicResource Brush.TextSecondary}" Opacity="0.55">
+              <TextBlock Style="{StaticResource ShareBarLabel}" Text="{Binding OtherPercent}"
+                         Visibility="{Binding ShowOtherLabel, Converter={StaticResource BoolToVis}}" />
+            </Border>
+          </Grid>
+        </Border>
+      </Border>
     </DataTemplate>
   </UserControl.Resources>
 
@@ -51,45 +136,48 @@
       </DockPanel>
     </Border>
 
-    <!-- 空状态 -->
-    <ScrollViewer Padding="16,12,16,16" VerticalScrollBarVisibility="Auto"
-                  Visibility="{Binding HasResults, Converter={StaticResource InvBoolToVis}}">
-      <Grid MinHeight="280" AllowDrop="True"
-            PreviewDragOver="OnFolderDragOver" PreviewDrop="OnFolderDrop"
-            AutomationProperties.Name="定位日志拖放区">
-        <Rectangle RadiusX="8" RadiusY="8"
-                   Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5"
-                   StrokeDashArray="4 3"
-                   Fill="{DynamicResource Brush.Surface}" />
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
-          <ContentControl Style="{StaticResource Icon.Glyph}" Width="32" Height="32"
-                          HorizontalAlignment="Center" Margin="0,0,0,12"
-                          Foreground="{DynamicResource Brush.TextSecondary}"
-                          Content="{StaticResource Icon.Nav.Nmea}" />
-          <TextBlock Text="{Binding EmptyHint}" FontSize="14" TextAlignment="Center"
-                     TextWrapping="Wrap" MaxWidth="360"
-                     Foreground="{DynamicResource Brush.TextSecondary}" />
-          <TextBlock Margin="0,8,0,0" FontSize="12" TextAlignment="Center"
-                     TextWrapping="Wrap" MaxWidth="420"
-                     FontFamily="{StaticResource Font.Mono}"
-                     Foreground="{DynamicResource Brush.TextSecondary}"
-                     Text="{Binding Status}" />
-          <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-            <CheckBox Content="含子目录" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,16,0"
-                      VerticalAlignment="Center" AutomationProperties.Name="含子目录" />
-            <CheckBox Content="含 .log / .nmea" IsChecked="{Binding IncludeLogAndNmea}"
-                      VerticalAlignment="Center" AutomationProperties.Name="包含 log 与 nmea" />
-          </StackPanel>
-          <Button Margin="0,16,0,0" Content="选择目录" HorizontalAlignment="Center"
-                  Style="{StaticResource Button.Secondary}"
-                  Command="{Binding BrowseFolderCommand}"
-                  AutomationProperties.Name="空状态选择定位日志目录" />
-          <ProgressBar Margin="0,16,0,0" Width="240" Height="6"
-                       Minimum="0" Maximum="100" Value="{Binding ScanProgress}"
-                       Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+    <!-- 内容区铺满 DockPanel 剩余空间；空态与结果态叠放，避免空态被当成 Left 只占一半 -->
+    <Grid>
+    <!-- 空状态：铺满页卡剩余区域 -->
+    <Grid Margin="16,12,16,16"
+          Visibility="{Binding HasResults, Converter={StaticResource InvBoolToVis}}"
+          AllowDrop="True"
+          PreviewDragOver="OnFolderDragOver" PreviewDrop="OnFolderDrop"
+          AutomationProperties.Name="定位日志拖放区">
+      <Rectangle RadiusX="8" RadiusY="8"
+                 Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5"
+                 StrokeDashArray="4 3"
+                 Fill="{DynamicResource Brush.Surface}"
+                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                 SnapsToDevicePixels="True" />
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+        <ContentControl Style="{StaticResource Icon.Glyph}" Width="36" Height="36"
+                        HorizontalAlignment="Center" Margin="0,0,0,12"
+                        Foreground="{DynamicResource Brush.TextSecondary}"
+                        Content="{StaticResource Icon.Nav.Nmea}" />
+        <TextBlock Text="{Binding EmptyHint}" FontSize="14" TextAlignment="Center"
+                   TextWrapping="Wrap" MaxWidth="480"
+                   Foreground="{DynamicResource Brush.TextSecondary}" />
+        <TextBlock Margin="0,8,0,0" FontSize="12" TextAlignment="Center"
+                   TextWrapping="Wrap" MaxWidth="520"
+                   FontFamily="{StaticResource Font.Mono}"
+                   Foreground="{DynamicResource Brush.TextSecondary}"
+                   Text="{Binding Status}" />
+        <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+          <CheckBox Content="含子目录" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,16,0"
+                    VerticalAlignment="Center" AutomationProperties.Name="含子目录" />
+          <CheckBox Content="含 .log / .nmea" IsChecked="{Binding IncludeLogAndNmea}"
+                    VerticalAlignment="Center" AutomationProperties.Name="包含 log 与 nmea" />
         </StackPanel>
-      </Grid>
-    </ScrollViewer>
+        <Button Margin="0,16,0,0" Content="选择目录" HorizontalAlignment="Center"
+                Style="{StaticResource Button.Secondary}"
+                Command="{Binding BrowseFolderCommand}"
+                AutomationProperties.Name="空状态选择定位日志目录" />
+        <ProgressBar Margin="0,16,0,0" Width="280" Height="6"
+                     Minimum="0" Maximum="100" Value="{Binding ScanProgress}"
+                     Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+      </StackPanel>
+    </Grid>
 
     <!-- 结果区 -->
     <Grid Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}"
@@ -107,9 +195,10 @@
               Background="{DynamicResource Brush.Surface}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Content="导出 CSV" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+            <Button Content="导出报告" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                     Command="{Binding ExportCsvCommand}"
-                    AutomationProperties.Name="导出 CSV" />
+                    ToolTip="导出 HTML 可视化报告（可另存 CSV）"
+                    AutomationProperties.Name="导出分析报告" />
             <Button Content="导出 KML/KMZ" Style="{StaticResource Button.Primary}"
                     Command="{Binding ExportKmlCommand}"
                     AutomationProperties.Name="导出 KML 或 KMZ" />
@@ -166,23 +255,50 @@
           </DockPanel>
           <Border Height="18" CornerRadius="4" ClipToBounds="True"
                   Background="{DynamicResource Brush.Raised}"
-                  BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
-            <Grid Margin="1">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{Binding SummaryFixedStar}" />
-                <ColumnDefinition Width="{Binding SummaryFloatStar}" />
-                <ColumnDefinition Width="{Binding SummaryDgpsStar}" />
-                <ColumnDefinition Width="{Binding SummarySingleStar}" />
-                <ColumnDefinition Width="{Binding SummaryInvalidStar}" />
-                <ColumnDefinition Width="{Binding SummaryOtherStar}" />
-              </Grid.ColumnDefinitions>
-              <Border Grid.Column="0" Background="{DynamicResource Brush.Success}" ToolTip="固定" />
-              <Border Grid.Column="1" Background="{DynamicResource Brush.Accent}" ToolTip="浮点" />
-              <Border Grid.Column="2" Background="{DynamicResource Brush.Warning}" ToolTip="差分" />
-              <Border Grid.Column="3" Background="{DynamicResource Brush.Warning}" Opacity="0.7" ToolTip="单点" />
-              <Border Grid.Column="4" Background="{DynamicResource Brush.Danger}" ToolTip="未定位" />
-              <Border Grid.Column="5" Background="{DynamicResource Brush.TextSecondary}" Opacity="0.55" ToolTip="其他" />
-            </Grid>
+                  BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                  ToolTipService.InitialShowDelay="200"
+                  ToolTipService.ShowDuration="60000">
+            <Border.ToolTip>
+              <ToolTip MaxWidth="320" Padding="10,8">
+                <StackPanel>
+                  <TextBlock Text="汇总占比" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <ItemsControl ItemsSource="{Binding SummaryDistributionDetails}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:NmeaDistributionDetail}">
+                        <DockPanel Margin="0,2">
+                          <Border DockPanel.Dock="Left" Width="10" Height="10" CornerRadius="2" Margin="0,0,8,0"
+                                  Background="{Binding Swatch}" VerticalAlignment="Center" />
+                          <TextBlock DockPanel.Dock="Right" Width="52" TextAlignment="Right"
+                                     Text="{Binding PercentText}" VerticalAlignment="Center" />
+                          <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Margin="0,0,8,0"
+                                     Text="{Binding Count}" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource Brush.TextSecondary}" />
+                          <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ToolTip>
+            </Border.ToolTip>
+            <Border ClipToBounds="True" ctrl:ShareBarReveal.Enabled="True">
+              <Grid Margin="1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="{Binding SummaryFixedStar}" />
+                  <ColumnDefinition Width="{Binding SummaryFloatStar}" />
+                  <ColumnDefinition Width="{Binding SummaryDgpsStar}" />
+                  <ColumnDefinition Width="{Binding SummarySingleStar}" />
+                  <ColumnDefinition Width="{Binding SummaryInvalidStar}" />
+                  <ColumnDefinition Width="{Binding SummaryOtherStar}" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource Brush.Success}" />
+                <Border Grid.Column="1" Background="{DynamicResource Brush.Accent}" />
+                <Border Grid.Column="2" Background="{DynamicResource Brush.Warning}" />
+                <Border Grid.Column="3" Background="{DynamicResource Brush.Warning}" Opacity="0.7" />
+                <Border Grid.Column="4" Background="{DynamicResource Brush.Danger}" />
+                <Border Grid.Column="5" Background="{DynamicResource Brush.TextSecondary}" Opacity="0.55" />
+              </Grid>
+            </Border>
           </Border>
           <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding SummaryLegend}">
             <ItemsControl.ItemsPanel>
@@ -207,12 +323,12 @@
         </StackPanel>
       </Border>
 
-      <!-- 表格 | 图表 -->
+      <!-- 表格 | 图表 + 可折叠详情 -->
       <Grid Grid.Row="2" Margin="16,10,16,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="12" />
-          <ColumnDefinition Width="280" MinWidth="220" />
+          <ColumnDefinition Width="36" />
+          <ColumnDefinition Width="{Binding DetailColumnWidth}" />
         </Grid.ColumnDefinitions>
 
         <!-- 表格 -->
@@ -228,21 +344,17 @@
                   EnableRowVirtualization="True"
                   AutomationProperties.Name="定位日志文件表">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="相对路径" Binding="{Binding RelativePath}" Width="2*" MinWidth="140" />
-            <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="120" />
-            <DataGridTextColumn Header="GGA" Binding="{Binding GgaCount}" Width="64" />
-            <DataGridTextColumn Header="固定%" Binding="{Binding FixedPercent}" Width="64" />
-            <DataGridTextColumn Header="浮点%" Binding="{Binding FloatPercent}" Width="64" />
-            <DataGridTextColumn Header="差分%" Binding="{Binding DgpsPercent}" Width="64">
-              <DataGridTextColumn.Visibility>
-                <Binding Path="DataContext.ShowDgpsColumn"
-                         RelativeSource="{RelativeSource AncestorType=UserControl}"
-                         Converter="{StaticResource BoolToVis}" />
-              </DataGridTextColumn.Visibility>
+            <DataGridTextColumn Header="文件名" Binding="{Binding FileName}" Width="2*" MinWidth="120">
+              <DataGridTextColumn.ElementStyle>
+                <Style TargetType="TextBlock">
+                  <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                  <Setter Property="ToolTip" Value="{Binding RelativePath}" />
+                </Style>
+              </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
-            <DataGridTextColumn Header="单点%" Binding="{Binding SinglePercent}" Width="64" />
-            <DataGridTextColumn Header="未定位%" Binding="{Binding InvalidPercent}" Width="72" />
-            <DataGridTemplateColumn Header="分布" Width="120" MinWidth="80">
+            <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="110" />
+            <DataGridTextColumn Header="GGA" Binding="{Binding GgaCount}" Width="56" />
+            <DataGridTemplateColumn Header="分布" Width="3*" MinWidth="220">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <ContentPresenter Margin="4,2" Content="{Binding}"
@@ -269,10 +381,11 @@
                           MouseLeftButtonUp="OnChartRowClick"
                           Cursor="Hand">
                     <DockPanel>
-                      <TextBlock DockPanel.Dock="Top" Text="{Binding RelativePath}" FontSize="12"
+                      <TextBlock DockPanel.Dock="Top" Text="{Binding FileName}" FontSize="12"
                                  FontFamily="{StaticResource Font.Mono}"
                                  Foreground="{DynamicResource Brush.Text}"
-                                 TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                                 TextTrimming="CharacterEllipsis" Margin="0,0,0,6"
+                                 ToolTip="{Binding RelativePath}" />
                       <TextBlock DockPanel.Dock="Bottom" Margin="0,4,0,0" FontSize="11"
                                  Foreground="{DynamicResource Brush.TextSecondary}"
                                  Text="{Binding StatusText}" />
@@ -286,16 +399,38 @@
           </ScrollViewer>
         </Border>
 
-        <!-- 详情 -->
-        <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}"
+        <!-- 详情开关（默认折叠，点开右侧栏） -->
+        <Button Grid.Column="1" Margin="6,0,0,0" Padding="0"
+                Style="{StaticResource Button.Ghost}"
+                Command="{Binding ToggleDetailCommand}"
+                ToolTip="{Binding DetailToggleLabel}"
+                AutomationProperties.Name="{Binding DetailToggleLabel}">
+          <TextBlock Text="{Binding DetailToggleGlyph}" FontSize="14"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Foreground="{DynamicResource Brush.TextSecondary}" />
+        </Button>
+
+        <!-- 详情面板 -->
+        <Border Grid.Column="2" Margin="0,0,0,0"
+                Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
-                CornerRadius="6" Padding="12">
+                CornerRadius="6" Padding="12"
+                MinWidth="220"
+                Visibility="{Binding IsDetailExpanded, Converter={StaticResource BoolToVis}}">
           <DockPanel>
-            <StackPanel DockPanel.Dock="Top">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Button DockPanel.Dock="Right" Content="收起" Height="24" Padding="8,0"
+                      Style="{StaticResource Button.Ghost}"
+                      Command="{Binding ToggleDetailCommand}"
+                      AutomationProperties.Name="收起选中详情" />
               <TextBlock Text="选中详情" FontSize="12" FontWeight="SemiBold"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,8" />
-              <TextBlock Text="{Binding SelectedRow.RelativePath}" FontSize="13" FontWeight="SemiBold"
-                         TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text}" />
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+              <TextBlock Text="{Binding SelectedRow.FileName}" FontSize="13" FontWeight="SemiBold"
+                         TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text}"
+                         ToolTip="{Binding SelectedRow.RelativePath}" />
               <TextBlock Margin="0,6,0,0" Text="{Binding DetailTimeText}" FontSize="12"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock Margin="0,4,0,8" Text="{Binding SelectedRow.StatusText}" FontSize="12"
@@ -337,21 +472,46 @@
                     VerticalAlignment="Center" />
           <CheckBox Content="绝对高度" IsChecked="{Binding ExportAbsoluteAltitude}" Margin="0,0,12,4"
                     VerticalAlignment="Center" />
-          <CheckBox Content="含逐点" IsChecked="{Binding ExportIncludePoints}" Margin="0,0,16,4"
+          <CheckBox Content="含逐点" IsChecked="{Binding ExportIncludePoints}" Margin="0,0,12,4"
                     VerticalAlignment="Center" />
-          <TextBlock Text="输出目录" FontSize="12" Margin="0,0,8,4" VerticalAlignment="Center"
+          <CheckBox Content="按质量着色" IsChecked="{Binding ExportColorByFixQuality}" Margin="0,0,8,4"
+                    VerticalAlignment="Center"
+                    ToolTip="默认显示分色质量轨迹；悬停/点击路线弹出整轨名称与固定/浮点/差分/单点占比。全轨迹与按质量分点默认不勾选。" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,16,4" VerticalAlignment="Center"
+                      Visibility="{Binding ExportColorByFixQuality, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="质量色" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Brush.TextSecondary}" />
+            <TextBlock Text="固定" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
+                      ItemsSource="{Binding QualityColorPalette}"
+                      SelectedItem="{Binding QualityColorFixed}"
+                      ToolTip="固定解（默认蓝）"
+                      AutomationProperties.Name="固定解颜色" />
+            <TextBlock Text="浮点" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
+                      ItemsSource="{Binding QualityColorPalette}"
+                      SelectedItem="{Binding QualityColorFloat}"
+                      ToolTip="浮点解（默认绿）"
+                      AutomationProperties.Name="浮点解颜色" />
+            <TextBlock Text="差分" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
+                      ItemsSource="{Binding QualityColorPalette}"
+                      SelectedItem="{Binding QualityColorDgps}"
+                      ToolTip="差分（默认黄）"
+                      AutomationProperties.Name="差分颜色" />
+            <TextBlock Text="单点" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <ComboBox Style="{StaticResource QualityColorCombo}"
+                      ItemsSource="{Binding QualityColorPalette}"
+                      SelectedItem="{Binding QualityColorSingle}"
+                      ToolTip="单点（默认红）"
+                      AutomationProperties.Name="单点颜色" />
+          </StackPanel>
+          <TextBlock Text="导出报告 / KML 时选择输出位置" FontSize="11" Margin="0,0,0,4"
+                     VerticalAlignment="Center"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
-          <TextBox Width="220" Height="28" Margin="0,0,8,4" Padding="8,0"
-                   VerticalContentAlignment="Center"
-                   Text="{Binding ExportOutputDirectory, UpdateSourceTrigger=PropertyChanged}"
-                   ToolTip="留空则写到各源文件旁" />
-          <Button Content="浏览…" Margin="0,0,8,4" Style="{StaticResource Button.Ghost}"
-                  Command="{Binding BrowseExportDirectoryCommand}" />
-          <Button Content="旁路" Margin="0,0,0,4" Style="{StaticResource Button.Ghost}"
-                  Command="{Binding ClearExportDirectoryCommand}"
-                  ToolTip="清空输出目录，使用源文件旁路" />
         </WrapPanel>
       </Border>
+    </Grid>
     </Grid>
   </DockPanel>
 </UserControl>

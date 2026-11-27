@@ -157,8 +157,9 @@ public sealed partial class MainViewModel : ObservableObject
         _aboutPage = aboutPage;
 
         NavCollapsed = settings.Current.NavCollapsed;
-        _userMirrorWidth = settings.Current.MirrorWidth is >= 240 and <= 720
-            ? settings.Current.MirrorWidth
+        var savedMirrorWidth = settings.Current.MirrorWidth;
+        _userMirrorWidth = savedMirrorWidth >= MirrorPaneMin && savedMirrorWidth <= MirrorPaneMax
+            ? savedMirrorWidth
             : 320;
         MirrorWidth = _userMirrorWidth;
 
@@ -176,6 +177,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<AndroidDevice> Devices { get; } = [];
     public ObservableCollection<DeviceListItem> DeviceMenuItems { get; } = [];
+
+    public const double MirrorPaneMin = 240;
+
+    public const double MirrorPaneMax = 720;
 
     /// <summary>用户偏好的投屏栏宽（竖屏/默认）；横屏临时加宽不改此值。</summary>
     public double PreferredMirrorWidth => _userMirrorWidth;
@@ -253,7 +258,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnMirrorWidthChanged(double value)
     {
-        var clamped = Math.Clamp(value, 240, 720);
+        var clamped = Math.Clamp(value, MirrorPaneMin, MirrorPaneMax);
         if (Math.Abs(clamped - value) > 0.5)
         {
             MirrorWidth = clamped;
@@ -514,12 +519,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (aspect >= 1.0)
             {
-                // 固定横屏栏宽，避免随舞台高度反馈导致窗宽来回变、投屏闪烁
-                MirrorWidth = Math.Clamp(Math.Max(480, (int)_userMirrorWidth), 360, 640);
+                // 横屏至少加到能放下画面；已经更宽时保持用户当前宽度
+                MirrorWidth = Math.Clamp(Math.Max(480, _userMirrorWidth), 360, MirrorPaneMax);
             }
             else
             {
-                MirrorWidth = Math.Clamp(_userMirrorWidth, 240, 520);
+                MirrorWidth = Math.Clamp(_userMirrorWidth, MirrorPaneMin, MirrorPaneMax);
             }
         }
         finally
@@ -613,7 +618,7 @@ public sealed partial class MainViewModel : ObservableObject
         _orientRestartDebounceCts?.Cancel();
     }
 
-    /// <summary>由 MainWindow 汇报右侧投屏舞台客户区尺寸（DIP）。</summary>
+    /// <summary>由 MainWindow 汇报右侧投屏舞台客户区尺寸（物理像素）。</summary>
     public void ReportMirrorPanelSize(double width, double height)
     {
         _mirrorPanelW = Math.Max(0, (int)Math.Round(width));
@@ -622,24 +627,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     private (int W, int H) ComputeEmbedSize(double aspect)
     {
-        var hostW = _mirrorPanelW > 0 ? _mirrorPanelW : Math.Max(200, (int)MirrorWidth - 16);
+        var hostW = _mirrorPanelW > 0 ? _mirrorPanelW : Math.Max(200, (int)Math.Round(MirrorWidth - 16));
         var hostH = _mirrorPanelH > 0 ? _mirrorPanelH : 560;
-        if (aspect <= 0.05)
-        {
-            return (hostW, hostH);
-        }
-
-        var hostAspect = (double)hostW / Math.Max(1, hostH);
-        if (hostAspect > aspect)
-        {
-            var h = hostH;
-            var w = Math.Max(1, (int)Math.Round(hostH * aspect));
-            return (w, h);
-        }
-
-        var ww = hostW;
-        var hh = Math.Max(1, (int)Math.Round(hostW / aspect));
-        return (ww, hh);
+        var fit = MirrorFrame.Fit(hostW, hostH, aspect);
+        return (fit.Width, fit.Height);
     }
 
     private void OnMirrorStateChanged()

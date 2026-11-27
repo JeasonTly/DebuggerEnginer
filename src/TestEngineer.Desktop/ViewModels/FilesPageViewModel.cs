@@ -38,6 +38,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         _devices.CurrentChanged += (_, _) => Application.Current.Dispatcher.Invoke(() =>
         {
             _selection.Clear();
+            IsSelectionMode = false;
             RefreshSelectionUi();
             _ = RefreshAsync();
         });
@@ -62,6 +63,9 @@ public sealed partial class FilesPageViewModel : ObservableObject
     [ObservableProperty] private bool _showEmptyHint;
     [ObservableProperty] private string _pasteToolTip = "无可粘贴内容或目录只读";
     [ObservableProperty] private string _writeToolTip = "目录只读";
+    [ObservableProperty] private bool _isSelectionMode;
+
+    private IReadOnlyList<string>? _dragExportPaths;
 
     private sealed record ClipboardOp(string Op, IReadOnlyList<string> Paths);
 
@@ -110,6 +114,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         }
 
         ClearSelectionCommand.NotifyCanExecuteChanged();
+        DeleteSelectionCommand.NotifyCanExecuteChanged();
     }
 
     private void SetClipboard(ClipboardOp? op)
@@ -137,6 +142,10 @@ public sealed partial class FilesPageViewModel : ObservableObject
     private bool CanWriteCurrent() => CurrentDirectoryWritable;
 
     private bool CanClearSelection() => _selection.Count > 0;
+
+    private bool CanDeleteSelection() => IsSelectionMode && _selection.Count > 0;
+
+    partial void OnIsSelectionModeChanged(bool value) => DeleteSelectionCommand.NotifyCanExecuteChanged();
 
     [RelayCommand]
     private void UseSdcard()
@@ -249,11 +258,36 @@ public sealed partial class FilesPageViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void BeginSelection(FileRowItem? row)
+    {
+        if (row is null || !row.CanInteract) return;
+        IsSelectionMode = true;
+        if (!_selection.Contains(row.AbsolutePath))
+        {
+            _selection.Add(row.Entry);
+        }
+
+        FocusedEntry = row;
+        RefreshSelectionUi();
+        Status = "已进入多选";
+    }
+
+    [RelayCommand]
     private void ToggleSelect(FileRowItem? row)
     {
         if (row is null || !row.CanInteract) return;
+        if (!IsSelectionMode)
+        {
+            BeginSelection(row);
+            return;
+        }
+
         _selection.Toggle(row.Entry);
-        row.IsSelected = _selection.Contains(row.AbsolutePath);
+        if (_selection.Count == 0)
+        {
+            IsSelectionMode = false;
+        }
+
         RefreshSelectionUi();
     }
 
@@ -261,6 +295,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
     private void ClearSelection()
     {
         _selection.Clear();
+        IsSelectionMode = false;
         RefreshSelectionUi();
     }
 
@@ -289,8 +324,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
     [RelayCommand]
     private void Copy(FileRowItem? row)
     {
-        EnsureContextSelection(row);
-        var paths = TargetsFor(row ?? FocusedEntry);
+        var paths = ActionTargets(row);
         if (paths.Count == 0) return;
         SetClipboard(new ClipboardOp("copy", paths));
     }
@@ -298,22 +332,9 @@ public sealed partial class FilesPageViewModel : ObservableObject
     [RelayCommand]
     private void Cut(FileRowItem? row)
     {
-        EnsureContextSelection(row);
-        var paths = TargetsFor(row ?? FocusedEntry);
+        var paths = ActionTargets(row);
         if (paths.Count == 0) return;
         SetClipboard(new ClipboardOp("cut", paths));
-    }
-
-    /// <summary>右键未选中项时先加入 bag。</summary>
-    private void EnsureContextSelection(FileRowItem? row)
-    {
-        if (row is null || !row.CanInteract) return;
-        if (!_selection.Contains(row.AbsolutePath))
-        {
-            _selection.Add(row.Entry);
-            row.IsSelected = true;
-            RefreshSelectionUi();
-        }
     }
 
     [RelayCommand(CanExecute = nameof(CanPaste))]
@@ -408,12 +429,16 @@ public sealed partial class FilesPageViewModel : ObservableObject
         return dialog.ShowDialog() == true ? result : null;
     }
 
+    [RelayCommand(CanExecute = nameof(CanDeleteSelection))]
+    private Task DeleteSelectionAsync() => DeleteCoreAsync(null);
+
     [RelayCommand]
-    private async Task DeleteAsync(FileRowItem? row)
+    private Task DeleteAsync(FileRowItem? row) => DeleteCoreAsync(row);
+
+    private async Task DeleteCoreAsync(FileRowItem? row)
     {
-        EnsureContextSelection(row);
         var serial = _devices.Current?.Serial;
-        var paths = TargetsFor(row ?? FocusedEntry);
+        var paths = ActionTargets(row);
         if (string.IsNullOrWhiteSpace(serial) || paths.Count == 0) return;
 
         var list = string.Join(Environment.NewLine, paths);
@@ -429,31 +454,90 @@ public sealed partial class FilesPageViewModel : ObservableObject
         IsBusy = true;
         var ok = 0;
         var fail = 0;
+        string? firstError = null;
         foreach (var path in paths)
         {
             if (path is "/" or "/sdcard" or "/storage/emulated/0")
             {
                 fail++;
+                firstError ??= "不能删除该目录";
                 continue;
             }
 
-            var r = await _files.DeleteAsync(serial, path, recursive: true);
-            if (r.Succeeded)
+            try
             {
-                ok++;
-                _selection.Remove(path);
+                var r = await _files.DeleteAsync(serial, path, recursive: true);
+                if (r.Succeeded)
+                {
+                    ok++;
+                    RemoveDeleted(path);
+                }
+                else
+                {
+                    fail++;
+                    firstError ??= r.FailureMessage;
+                }
             }
-            else
+            catch (Exception ex)
             {
                 fail++;
+                firstError ??= ex.Message;
             }
         }
 
+        if (_selection.Count == 0)
+        {
+            IsSelectionMode = false;
+        }
+
         RefreshSelectionUi();
-        Status = $"删除完成：成功 {ok}，失败 {fail}";
+        Status = fail == 0
+            ? $"删除完成：成功 {ok}"
+            : $"删除完成：成功 {ok}，失败 {fail}" + (string.IsNullOrWhiteSpace(firstError) ? "" : " · " + firstError);
         IsBusy = false;
         await RefreshAsync();
     }
+
+    /// <summary>多选时删整组已选项；否则只删右键的那一项。</summary>
+    private IReadOnlyList<string> ActionTargets(FileRowItem? row)
+    {
+        if (IsSelectionMode && _selection.Count > 0 && (row is null || _selection.Contains(row.AbsolutePath)))
+        {
+            return _selection.EffectiveRoots();
+        }
+
+        var entry = row ?? FocusedEntry;
+        return entry is null || !entry.CanInteract ? [] : [entry.AbsolutePath];
+    }
+
+    private void RemoveDeleted(string path)
+    {
+        foreach (var selected in _selection.Paths.Where(p => p == path || RemotePath.IsUnder(p, path)).ToArray())
+        {
+            _selection.Remove(selected);
+        }
+    }
+
+    /// <summary>拖出时记住要导出的路径。未进入多选时只带当前行，不打开勾选。</summary>
+    public bool TryPrepareDrag(FileRowItem? row)
+    {
+        if (IsSelectionMode && _selection.Count > 0)
+        {
+            _dragExportPaths = _selection.EffectiveRoots();
+            return _dragExportPaths.Count > 0;
+        }
+
+        if (row is not { CanInteract: true })
+        {
+            _dragExportPaths = null;
+            return false;
+        }
+
+        _dragExportPaths = [row.AbsolutePath];
+        return true;
+    }
+
+    public void CancelDragExport() => _dragExportPaths = null;
 
     [RelayCommand]
     private async Task ExportSelectionAsync()
@@ -462,7 +546,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var paths = _selection.Count > 0 ? _selection.EffectiveRoots() : TargetsFor(FocusedEntry);
         if (paths.Count == 0)
         {
-            MessageBox.Show("勾选或 Ctrl+点击；可跨目录累积后再导出。", "未选中", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("长按一项进入多选，可跨目录累积后再导出。", "未选中", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -626,7 +710,12 @@ public sealed partial class FilesPageViewModel : ObservableObject
     public async Task ExportDroppedAsync(string targetDirectory)
     {
         var serial = _devices.Current?.Serial;
-        var paths = _selection.Count > 0 ? _selection.EffectiveRoots() : TargetsFor(FocusedEntry);
+        var paths = _dragExportPaths is { Count: > 0 }
+            ? _dragExportPaths
+            : _selection.Count > 0
+                ? _selection.EffectiveRoots()
+                : TargetsFor(FocusedEntry);
+        _dragExportPaths = null;
         if (string.IsNullOrWhiteSpace(serial) || paths.Count == 0)
         {
             Status = "没有可导出的文件";

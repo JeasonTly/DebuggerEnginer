@@ -7,13 +7,18 @@
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
     <conv:StringEqualsConverter x:Key="StrEq" />
-    <Style x:Key="HubButton" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-      <Setter Property="Height" Value="26" />
-      <Setter Property="MinHeight" Value="26" />
-      <Setter Property="MinWidth" Value="0" />
-      <Setter Property="Padding" Value="8,0" />
-      <Setter Property="FontSize" Value="12" />
+    <Style x:Key="HubTile" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+      <Setter Property="Width" Value="280" />
+      <Setter Property="Height" Value="136" />
+      <Setter Property="MinWidth" Value="180" />
+      <Setter Property="MinHeight" Value="136" />
+      <Setter Property="MaxHeight" Value="136" />
+      <Setter Property="Margin" Value="0,0,12,12" />
+      <Setter Property="Padding" Value="16,14" />
       <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="16" />
     </Style>
     <!-- 自绘只读框：WPF-UI 的 TextBox 聚焦会刷白底；TextBlock 不能选中复制。 -->
     <Style x:Key="AnalyzeLineBox" TargetType="TextBox">
@@ -118,29 +123,35 @@
       </DockPanel>
     </Border>
 
-    <ScrollViewer Padding="16,12,16,16" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Padding="16,12,16,16" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
       <Grid>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left"
-                    Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
-          <Button Margin="0,0,8,0" Style="{StaticResource HubButton}"
+        <WrapPanel HorizontalAlignment="Stretch"
+                   SizeChanged="OnHubGridSizeChanged"
+                   Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
+          <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="images"
                   ToolTip="格式转换、开机动画" AutomationProperties.Name="图片处理">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Margin="0,0,4,0"
+            <StackPanel>
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Image}" />
-              <TextBlock Text="图片处理" VerticalAlignment="Center" />
+              <TextBlock Text="图片处理" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="格式转换、开机动画" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
-          <Button Style="{StaticResource HubButton}"
+          <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="apps"
                   ToolTip="预置包、应用分析、重新签名" AutomationProperties.Name="应用处理">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Margin="0,0,4,0"
+            <StackPanel>
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Package}" />
-              <TextBlock Text="应用处理" VerticalAlignment="Center" />
+              <TextBlock Text="应用处理" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="预置包、应用分析、重新签名" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
-        </StackPanel>
+        </WrapPanel>
 
         <StackPanel MaxWidth="720" HorizontalAlignment="Left"
                     Visibility="{Binding IsImages, Converter={StaticResource BoolToVis}}">
@@ -255,33 +266,40 @@
           </Border>
         </StackPanel>
 
-        <WrapPanel HorizontalAlignment="Left"
+        <WrapPanel HorizontalAlignment="Stretch"
+                   SizeChanged="OnHubGridSizeChanged"
                    Visibility="{Binding IsApps, Converter={StaticResource BoolToVis}}">
-          <Button Margin="0,0,8,8" Style="{StaticResource HubButton}"
+          <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="preset"
                   ToolTip="从 APK 生成 Android.mk 或 Android.bp" AutomationProperties.Name="生成预置包">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Margin="0,0,4,0"
+            <StackPanel>
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Package}" />
-              <TextBlock Text="生成预置包" VerticalAlignment="Center" />
+              <TextBlock Text="生成预置包" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="从 APK 生成 Android.mk 或 Android.bp" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
-          <Button Margin="0,0,8,8" Style="{StaticResource HubButton}"
+          <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="analyze"
                   ToolTip="统计界面、服务、Provider、权限和系统共享用户" AutomationProperties.Name="应用分析">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Margin="0,0,4,0"
+            <StackPanel>
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Analyze}" />
-              <TextBlock Text="应用分析" VerticalAlignment="Center" />
+              <TextBlock Text="应用分析" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="界面、服务、Provider 和权限" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
-          <Button Margin="0,0,8,8" Style="{StaticResource HubButton}"
+          <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="sign"
                   ToolTip="用签名文件重新签名" AutomationProperties.Name="重新签名">
-            <StackPanel Orientation="Horizontal">
-              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Margin="0,0,4,0"
+            <StackPanel>
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Sign}" />
-              <TextBlock Text="重新签名" VerticalAlignment="Center" />
+              <TextBlock Text="重新签名" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="用签名文件重新签名" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
         </WrapPanel>
@@ -330,6 +348,24 @@
                       Command="{Binding SetBuildFileCommand}" CommandParameter="bp"
                       Selector.IsSelected="{Binding BuildFile, Converter={StaticResource StrEq}, ConverterParameter=bp, Mode=OneWay}"
                       AutomationProperties.Name="生成 Android.bp" />
+            </StackPanel>
+
+            <StackPanel Margin="0,0,0,12"
+                        Visibility="{Binding IsMkBuild, Converter={StaticResource BoolToVis}}">
+              <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="可卸载" />
+              <StackPanel Orientation="Horizontal">
+                <Button Content="关闭" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
+                        Command="{Binding SetUninstallableCommand}" CommandParameter="false"
+                        Selector.IsSelected="{Binding Uninstallable, Converter={StaticResource StrEq}, ConverterParameter=False, Mode=OneWay}"
+                        AutomationProperties.Name="关闭可卸载" />
+                <Button Content="启用" Style="{StaticResource ChoiceButton}"
+                        Command="{Binding SetUninstallableCommand}" CommandParameter="true"
+                        Selector.IsSelected="{Binding Uninstallable, Converter={StaticResource StrEq}, ConverterParameter=True, Mode=OneWay}"
+                        AutomationProperties.Name="启用可卸载" />
+              </StackPanel>
+              <TextBlock Margin="6,4,0,0" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}"
+                         Text="启用后写入 LOCAL_MODULE_PATH := $(TARGET_OUT)/preload。Android.bp 不支持。" />
             </StackPanel>
 
             <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="证书" />

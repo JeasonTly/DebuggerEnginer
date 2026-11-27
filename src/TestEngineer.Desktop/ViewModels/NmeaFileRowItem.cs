@@ -24,6 +24,14 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         InvalidPercent = Percent(stats.Counts.Invalid, stats.Counts.TotalGga);
         OtherPercent = Percent(stats.Counts.Other, stats.Counts.TotalGga);
 
+        // 段宽不足时不画数字，避免挤成一团；完整占比见 ToolTip。
+        ShowFixedLabel = Share(stats.Counts.Fixed, stats.Counts.TotalGga) >= 0.08;
+        ShowFloatLabel = Share(stats.Counts.Float, stats.Counts.TotalGga) >= 0.08;
+        ShowDgpsLabel = Share(stats.Counts.Dgps, stats.Counts.TotalGga) >= 0.08;
+        ShowSingleLabel = Share(stats.Counts.Single, stats.Counts.TotalGga) >= 0.08;
+        ShowInvalidLabel = Share(stats.Counts.Invalid, stats.Counts.TotalGga) >= 0.08;
+        ShowOtherLabel = Share(stats.Counts.Other, stats.Counts.TotalGga) >= 0.08;
+
         FixedStar = Star(stats.Counts.Fixed, stats.Counts.TotalGga);
         FloatStar = Star(stats.Counts.Float, stats.Counts.TotalGga);
         DgpsStar = Star(stats.Counts.Dgps, stats.Counts.TotalGga);
@@ -31,6 +39,10 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         InvalidStar = Star(stats.Counts.Invalid, stats.Counts.TotalGga);
         OtherStar = Star(stats.Counts.Other, stats.Counts.TotalGga);
 
+        DistributionDetails = BuildDistributionDetails(stats.Counts);
+        DistributionToolTip = string.Join(
+            Environment.NewLine,
+            DistributionDetails.Select(d => $"{d.Label}  {d.Count}  ({d.PercentText})"));
         TimeRangeText = FormatTimeRange(stats.FirstUtcTime, stats.LastUtcTime);
         AnomalySamples = stats.AnomalySamples;
         IsValid = stats.IsIncludedInAggregate;
@@ -65,6 +77,18 @@ public sealed partial class NmeaFileRowItem : ObservableObject
 
     public string OtherPercent { get; }
 
+    public bool ShowFixedLabel { get; }
+
+    public bool ShowFloatLabel { get; }
+
+    public bool ShowDgpsLabel { get; }
+
+    public bool ShowSingleLabel { get; }
+
+    public bool ShowInvalidLabel { get; }
+
+    public bool ShowOtherLabel { get; }
+
     public GridLength FixedStar { get; }
 
     public GridLength FloatStar { get; }
@@ -76,6 +100,10 @@ public sealed partial class NmeaFileRowItem : ObservableObject
     public GridLength InvalidStar { get; }
 
     public GridLength OtherStar { get; }
+
+    public string DistributionToolTip { get; }
+
+    public IReadOnlyList<NmeaDistributionDetail> DistributionDetails { get; }
 
     public string TimeRangeText { get; }
 
@@ -93,8 +121,16 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         ? Path.GetFileName(FullPath)
         : RelativePath;
 
+    /// <summary>仅文件名，导出报告用（不含相对目录）。</summary>
+    public string FileName => string.IsNullOrWhiteSpace(FullPath)
+        ? Path.GetFileName(RelativePath)
+        : Path.GetFileName(FullPath);
+
     private static string Percent(int count, int total) =>
         total <= 0 ? "—" : $"{100.0 * count / total:0.0}%";
+
+    private static double Share(int count, int total) =>
+        total <= 0 ? 0 : (double)count / total;
 
     private static GridLength Star(int count, int total)
     {
@@ -104,6 +140,24 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         }
 
         return new GridLength(count, GridUnitType.Star);
+    }
+
+    public static IReadOnlyList<NmeaDistributionDetail> BuildDistributionDetails(NmeaQualityCounts counts)
+    {
+        if (counts.TotalGga <= 0)
+        {
+            return [new NmeaDistributionDetail("无 GGA", 0, "—", "#9AA8BA")];
+        }
+
+        return
+        [
+            new("固定", counts.Fixed, Percent(counts.Fixed, counts.TotalGga), "#1F7A4C"),
+            new("浮点", counts.Float, Percent(counts.Float, counts.TotalGga), "#2F6FED"),
+            new("差分", counts.Dgps, Percent(counts.Dgps, counts.TotalGga), "#A15C12"),
+            new("单点", counts.Single, Percent(counts.Single, counts.TotalGga), "#C4873A"),
+            new("未定位", counts.Invalid, Percent(counts.Invalid, counts.TotalGga), "#C23B4A"),
+            new("其他", counts.Other, Percent(counts.Other, counts.TotalGga), "#9AA8BA"),
+        ];
     }
 
     private static string FormatVerdict(NmeaFileStats stats) => stats.Verdict switch
@@ -127,6 +181,27 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         var b = last?.ToString("HH:mm:ss") ?? "—";
         return $"{a} – {b} UTC";
     }
+}
+
+public sealed class NmeaDistributionDetail
+{
+    public NmeaDistributionDetail(string label, int count, string percentText, string colorHex)
+    {
+        Label = label;
+        Count = count;
+        PercentText = percentText;
+        var color = (Color)ColorConverter.ConvertFromString(colorHex)!;
+        Swatch = new SolidColorBrush(color);
+        Swatch.Freeze();
+    }
+
+    public string Label { get; }
+
+    public int Count { get; }
+
+    public string PercentText { get; }
+
+    public Brush Swatch { get; }
 }
 
 /// <summary>汇总区横向条分段。</summary>

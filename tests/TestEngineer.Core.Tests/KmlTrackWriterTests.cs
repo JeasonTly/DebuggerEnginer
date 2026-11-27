@@ -31,6 +31,7 @@ public sealed class KmlTrackWriterTests : TempDirectoryTestBase
                 OutputDirectory = Root,
                 Kmz = false,
                 IncludePointPlacemarks = false,
+                ColorByFixQuality = true,
             });
 
         Assert.Single(written);
@@ -39,6 +40,12 @@ public sealed class KmlTrackWriterTests : TempDirectoryTestBase
         Assert.Contains("<LineString>", kml, StringComparison.Ordinal);
         Assert.Contains("<coordinates>", kml, StringComparison.Ordinal);
         Assert.Contains("GMT+8", kml, StringComparison.Ordinal);
+        Assert.Contains("全轨迹", kml, StringComparison.Ordinal);
+        Assert.Contains("定位质量轨迹", kml, StringComparison.Ordinal);
+        Assert.Contains("固定", kml, StringComparison.Ordinal);
+        Assert.Contains("nowrap", kml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(KmlQualityColors.DefaultFixed, kml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(KmlQualityColors.DefaultFloat, kml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(KmlColorPalette.GetKmlColor("red"), kml, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -61,6 +68,7 @@ public sealed class KmlTrackWriterTests : TempDirectoryTestBase
                 OutputDirectory = Root,
                 Kmz = true,
                 IncludePointPlacemarks = true,
+                ColorByFixQuality = true,
             });
 
         Assert.Single(written);
@@ -74,7 +82,8 @@ public sealed class KmlTrackWriterTests : TempDirectoryTestBase
         var kml = await reader.ReadToEndAsync();
         Assert.Contains("<LineString>", kml, StringComparison.Ordinal);
         Assert.Contains("<coordinates>", kml, StringComparison.Ordinal);
-        Assert.Contains("GGA Points", kml, StringComparison.Ordinal);
+        Assert.Contains("按质量分点", kml, StringComparison.Ordinal);
+        Assert.Contains("<visibility>0</visibility>", kml, StringComparison.Ordinal);
     }
 
     [Fact]

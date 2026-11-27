@@ -17,6 +17,23 @@
       "timeoutSeconds": 15
     },
     {
+      "id": "device-owner-query",
+      "category": "诊断查询",
+      "title": "查询 Device Owner",
+      "description": "从 device_policy 中抽出 Device Owner、Profile Owner 和 admin。",
+      "args": ["shell", "dumpsys device_policy | grep -n -E 'Device Owner|Profile Owner|mDeviceOwner|admin=' | head -n 80 || true"],
+      "timeoutSeconds": 25
+    },
+    {
+      "id": "device-owner-remove",
+      "category": "诊断查询",
+      "title": "移除 Device Owner",
+      "description": "解析当前 Device Owner，并执行 dpm remove-active-admin。正式刷入的所有者通常无法这样卸下。",
+      "args": ["shell", "raw=$(dumpsys device_policy | awk '/Device Owner Type/{next} /Profile Owner/{if(hit) exit} /Device Owner/{hit=1; next} hit && /admin=/{print; exit}'); comp=$(printf '%s\\n' \"$raw\" | sed -e 's/.*ComponentInfo{//' -e 's/}.*//' -e 's/.*admin=//' -e 's/[[:space:]]//g'); case \"$comp\" in ''|null|NULL|none|None) echo '当前没有 Device Owner'; exit 0;; esac; case \"$comp\" in *.*) ;; *) echo \"无法解析 Device Owner: ${raw:-<empty>}\"; exit 1;; esac; echo \"移除 Device Owner: $comp\"; dpm remove-active-admin --user 0 \"$comp\""],
+      "dangerous": true,
+      "timeoutSeconds": 30
+    },
+    {
       "id": "focused-window",
       "category": "诊断查询",
       "title": "焦点窗口",

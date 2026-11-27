@@ -93,4 +93,37 @@ public sealed class KmlWriteOptions
     public bool AbsoluteAltitude { get; init; }
 
     public bool IncludePointPlacemarks { get; init; } = true;
+
+    /// <summary>
+    /// 按定位质量分色：逐点放入固定/浮点/差分/单点文件夹，并用分色折线表达轨迹质量变化。
+    /// </summary>
+    public bool ColorByFixQuality { get; init; } = true;
+
+    /// <summary>质量分色用色（KML AABBGGRR）；null 时用 <see cref="KmlQualityColors.Default"/>。</summary>
+    public KmlQualityColors? QualityColors { get; init; }
+}
+
+/// <summary>定位质量分色（KML AABBGGRR，小写）。默认：固定蓝、浮点绿、差分黄、单点红。</summary>
+public sealed class KmlQualityColors
+{
+    public const string DefaultFixed = "ffe5881e";   // #1E88E5 blue
+    public const string DefaultFloat = "ff47a043";   // #43A047 green
+    public const string DefaultDgps = "ff35d8fd";    // #FDD835 yellow
+    public const string DefaultSingle = "ff3539e5";  // #E53935 red
+    public const string DefaultInvalid = "ff616161"; // #616161
+    public const string DefaultOther = "ffbaa89a";   // #9AA8BA
+
+    public string Fixed { get; init; } = DefaultFixed;
+
+    public string Float { get; init; } = DefaultFloat;
+
+    public string Dgps { get; init; } = DefaultDgps;
+
+    public string Single { get; init; } = DefaultSingle;
+
+    public string Invalid { get; init; } = DefaultInvalid;
+
+    public string Other { get; init; } = DefaultOther;
+
+    public static KmlQualityColors Default { get; } = new();
 }

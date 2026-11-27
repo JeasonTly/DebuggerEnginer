@@ -29,7 +29,7 @@ public sealed class PresetPackageTests
     [Fact]
     public void AndroidMk_WithArm64AndPresigned_MatchesHostTemplate()
     {
-        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Presigned, "arm64-v8a", dexPreopt: false);
+        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Presigned, "arm64-v8a", dexPreopt: false, uninstallable: false);
 
         Assert.Equal(
             """
@@ -64,7 +64,7 @@ public sealed class PresetPackageTests
     [Fact]
     public void AndroidMk_32BitPlatformWithoutReplaceLine()
     {
-        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Platform, "armeabi-v7a", dexPreopt: true);
+        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Platform, "armeabi-v7a", dexPreopt: true, uninstallable: false);
 
         Assert.Contains("LOCAL_CERTIFICATE := platform\n", text, StringComparison.Ordinal);
         Assert.Contains("LOCAL_DEX_PREOPT := true\n", text, StringComparison.Ordinal);
@@ -75,11 +75,20 @@ public sealed class PresetPackageTests
     [Fact]
     public void AndroidMk_WithoutNativeLibs_SkipsJniBlock()
     {
-        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Presigned, "", dexPreopt: false);
+        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Presigned, "", dexPreopt: false, uninstallable: false);
 
         Assert.DoesNotContain("LOCAL_PREBUILT_JNI_LIBS", text, StringComparison.Ordinal);
         Assert.DoesNotContain("get-all-libraries", text, StringComparison.Ordinal);
         Assert.Contains("LOCAL_REPLACE_PREBUILT_APK_INSTALLED", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("LOCAL_MODULE_PATH", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AndroidMk_Uninstallable_WritesPreloadPath()
+    {
+        var text = PresetPackage.BuildAndroidMk("Demo", PresetCertificate.Presigned, "", dexPreopt: false, uninstallable: true);
+
+        Assert.Contains("LOCAL_MODULE_TAGS := optional\nLOCAL_MODULE_PATH := $(TARGET_OUT)/preload\n", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -110,7 +119,8 @@ public sealed class PresetPackageTests
                 root,
                 PresetBuildFile.Mk,
                 PresetCertificate.Presigned,
-                DexPreopt: false));
+                DexPreopt: false,
+                Uninstallable: true));
 
             Assert.Equal("arm64-v8a", result.Abi);
             Assert.Equal(2, result.SoCount);
@@ -121,6 +131,7 @@ public sealed class PresetPackageTests
             Assert.False(Directory.Exists(Path.Combine(result.OutputDir, "lib", "armeabi-v7a")));
             var mk = File.ReadAllText(Path.Combine(result.OutputDir, "Android.mk"));
             Assert.Contains("lib/arm64-v8a", mk, StringComparison.Ordinal);
+            Assert.Contains("LOCAL_MODULE_PATH := $(TARGET_OUT)/preload", mk, StringComparison.Ordinal);
             Assert.DoesNotContain("\uFEFF", mk, StringComparison.Ordinal);
         }
         finally
@@ -144,7 +155,8 @@ public sealed class PresetPackageTests
                 root,
                 PresetBuildFile.Bp,
                 PresetCertificate.Shared,
-                DexPreopt: false));
+                DexPreopt: false,
+                Uninstallable: true));
 
             Assert.Equal("", result.Abi);
             Assert.Equal(0, result.SoCount);
@@ -152,6 +164,8 @@ public sealed class PresetPackageTests
             Assert.False(Directory.Exists(Path.Combine(result.OutputDir, "lib")));
             var bp = File.ReadAllText(Path.Combine(result.OutputDir, "Android.bp"));
             Assert.Contains("certificate: \"shared\",", bp, StringComparison.Ordinal);
+            Assert.DoesNotContain("LOCAL_MODULE_PATH", bp, StringComparison.Ordinal);
+            Assert.DoesNotContain("preload", bp, StringComparison.Ordinal);
         }
         finally
         {
@@ -168,6 +182,7 @@ public sealed class PresetPackageTests
             Path.GetTempPath(),
             PresetBuildFile.Mk,
             PresetCertificate.Presigned,
+            false,
             false)));
         Assert.Equal("APK 不存在。", missing.Message);
 
@@ -181,6 +196,7 @@ public sealed class PresetPackageTests
                 Path.GetTempPath(),
                 PresetBuildFile.Bp,
                 PresetCertificate.Presigned,
+                false,
                 false)));
             Assert.Equal("模块名无效。", badName.Message);
         }

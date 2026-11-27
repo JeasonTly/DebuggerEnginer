@@ -305,7 +305,7 @@
         <ColumnDefinition x:Name="NavColumn" Width="Auto" />
         <ColumnDefinition x:Name="WorkColumn" Width="*" MinWidth="300" />
         <ColumnDefinition x:Name="SplitterColumn" Width="5" />
-        <ColumnDefinition x:Name="MirrorColumn" Width="Auto" />
+        <ColumnDefinition x:Name="MirrorColumn" Width="320" MinWidth="240" MaxWidth="720" />
       </Grid.ColumnDefinitions>
 
       <Border x:Name="NavPane" Grid.Column="0" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0"
@@ -412,11 +412,13 @@
       <GridSplitter x:Name="MirrorSplitter" Grid.Column="2" Width="5" HorizontalAlignment="Stretch"
                     Background="{DynamicResource Brush.Border}"
                     ResizeBehavior="PreviousAndNext"
+                    DragStarted="OnMirrorSplitterDragStarted"
+                    DragCompleted="OnMirrorSplitterDragCompleted"
                     Visibility="{Binding IsMirrorFullscreen, Converter={StaticResource InvBoolToVis}}" />
 
       <Border x:Name="MirrorPane" Grid.Column="3"
-              Width="{Binding MirrorWidth}" MinWidth="240" MaxWidth="720"
-              Background="{DynamicResource Brush.MirrorStage}"
+              HorizontalAlignment="Stretch"
+              Background="{DynamicResource Brush.Background}"
               BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
         <DockPanel>
           <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="8">
@@ -515,8 +517,8 @@
               </StackPanel>
             </StackPanel>
           </Border>
-          <Border x:Name="MirrorStageBorder" Margin="8,4,8,8" Background="{DynamicResource Brush.MirrorStage}" CornerRadius="6"
-                  BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" ClipToBounds="True"
+          <Border x:Name="MirrorStageBorder" Margin="8,4,8,8" Background="{DynamicResource Brush.Background}"
+                  ClipToBounds="True"
                   SizeChanged="OnMirrorStageSizeChanged">
             <Grid>
               <TextBlock x:Name="MirrorPlaceholder"
@@ -525,7 +527,7 @@
                          TextAlignment="Center" Foreground="{DynamicResource Brush.TextSecondary}" />
               <ctrl:ScrcpyHwndHost x:Name="MirrorHost" Margin="0"
                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-              <Border x:Name="MirrorLoading" Visibility="Collapsed" Background="#C00A0E14" Panel.ZIndex="4">
+              <Border x:Name="MirrorLoading" Visibility="Collapsed" Background="{DynamicResource Brush.Background}" Panel.ZIndex="4">
                 <Border MaxWidth="220" Margin="12" Padding="18,16" MinHeight="96"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
                         Background="{DynamicResource Brush.Surface}"

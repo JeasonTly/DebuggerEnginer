@@ -23,7 +23,8 @@ public sealed record PresetPackageOptions(
     string ParentDir,
     PresetBuildFile BuildFile,
     PresetCertificate Certificate,
-    bool DexPreopt);
+    bool DexPreopt,
+    bool Uninstallable);
 
 public sealed record PresetPackageResult(
     string OutputDir,
@@ -110,7 +111,12 @@ public static class PresetPackage
         _ => "PRESIGNED",
     };
 
-    public static string BuildAndroidMk(string moduleName, PresetCertificate certificate, string abi, bool dexPreopt)
+    public static string BuildAndroidMk(
+        string moduleName,
+        PresetCertificate certificate,
+        string abi,
+        bool dexPreopt,
+        bool uninstallable)
     {
         var module = moduleName;
         var cert = CertificateMkValue(certificate);
@@ -132,6 +138,11 @@ public static class PresetPackage
         text.Append("LOCAL_MODULE := ").Append(module).Append('\n');
         text.Append("LOCAL_MODULE_CLASS := APPS\n");
         text.Append("LOCAL_MODULE_TAGS := optional\n");
+        if (uninstallable)
+        {
+            text.Append("LOCAL_MODULE_PATH := $(TARGET_OUT)/preload\n");
+        }
+
         text.Append("LOCAL_BUILT_MODULE_STEM := package.apk\n");
         text.Append("LOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)\n");
         text.Append("LOCAL_CERTIFICATE := ").Append(cert).Append('\n');
@@ -246,7 +257,7 @@ public static class PresetPackage
         var buildPath = Path.Combine(outputDir, buildName);
         var content = options.BuildFile == PresetBuildFile.Bp
             ? BuildAndroidBp(options.ModuleName, options.Certificate, options.DexPreopt)
-            : BuildAndroidMk(options.ModuleName, options.Certificate, abi, options.DexPreopt);
+            : BuildAndroidMk(options.ModuleName, options.Certificate, abi, options.DexPreopt, options.Uninstallable);
         try
         {
             File.WriteAllText(buildPath, content, Utf8NoBom);

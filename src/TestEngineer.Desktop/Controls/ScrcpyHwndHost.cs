@@ -5,14 +5,15 @@ using System.Windows.Automation.Peers;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TestEngineer.Mirror;
 
 namespace TestEngineer.Desktop.Controls;
 
 /// <summary>
 /// 嵌入 scrcpy（SetParent）。
 /// 宿主 HWND 对齐到本控件在屏幕上的矩形（全屏/还原时 WPF 经常不改这个 HWND）。
-/// 子窗口按视频宽高比 letterbox 后居中，窗口比等于画面比，避免拉伸，也避免 SDL 把画面留在左上角。
-/// 缩放/拖边界时客户区可能短暂为 0：跳过无效尺寸并在恢复后补同步，防止画面消失。
+/// 子窗口按视频宽高比放入舞台，窗口比等于画面比，避免拉伸，也避免 SDL 把画面留在左上角。
+/// 宿主底色与窗口背景相同。缩放交给外层先停再开，这里只按最终尺寸摆放。
 /// </summary>
 public sealed class ScrcpyHwndHost : HwndHost
 {
@@ -21,6 +22,7 @@ public sealed class ScrcpyHwndHost : HwndHost
     private IntPtr _child;
     private IntPtr _host;
     private IntPtr _bgBrush;
+    private int _bgColor = int.MinValue;
     private double _aspectRatio; // 宽/高；<=0 时暂铺满
     private DispatcherTimer? _resizeDebounce;
     private DispatcherTimer? _recoveryTimer;
@@ -140,7 +142,7 @@ public sealed class ScrcpyHwndHost : HwndHost
             IntPtr.Zero,
             IntPtr.Zero);
 
-        _bgBrush = CreateSolidBrush(0x00140E0A);
+        EnsureBackgroundBrush();
         InvalidateRect(_host, IntPtr.Zero, true);
 
         if (_child != IntPtr.Zero && IsWindow(_child))
@@ -154,12 +156,16 @@ public sealed class ScrcpyHwndHost : HwndHost
 
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WmEraseBkgnd && _bgBrush != IntPtr.Zero)
+        if (msg == WmEraseBkgnd)
         {
-            GetClientRect(hwnd, out var rc);
-            FillRect(wParam, ref rc, _bgBrush);
-            handled = true;
-            return (IntPtr)1;
+            EnsureBackgroundBrush();
+            if (_bgBrush != IntPtr.Zero)
+            {
+                GetClientRect(hwnd, out var rc);
+                FillRect(wParam, ref rc, _bgBrush);
+                handled = true;
+                return (IntPtr)1;
+            }
         }
 
         if (msg is WmSize or WmWindowPosChanged)
@@ -398,26 +404,11 @@ public sealed class ScrcpyHwndHost : HwndHost
 
         EnsureEmbedded();
 
-        int x = 0, y = 0, w = hostW, h = hostH;
-        if (_aspectRatio > 0.05)
-        {
-            var hostAspect = (double)hostW / hostH;
-            if (hostAspect > _aspectRatio)
-            {
-                h = hostH;
-                w = Math.Max(1, (int)Math.Round(hostH * _aspectRatio));
-            }
-            else
-            {
-                w = hostW;
-                h = Math.Max(1, (int)Math.Round(hostW / _aspectRatio));
-            }
-
-            w = Math.Min(w, hostW);
-            h = Math.Min(h, hostH);
-            x = Math.Max(0, (hostW - w) / 2);
-            y = Math.Max(0, (hostH - h) / 2);
-        }
+        var fit = MirrorFrame.Fit(hostW, hostH, _aspectRatio);
+        var x = fit.X;
+        var y = fit.Y;
+        var w = fit.Width;
+        var h = fit.Height;
 
         if (IsChildPlaced(x, y, w, h))
         {
@@ -429,20 +420,10 @@ public sealed class ScrcpyHwndHost : HwndHost
             return;
         }
 
-        var prevW = _lastW;
-        var prevH = _lastH;
         _lastX = x;
         _lastY = y;
         _lastW = w;
         _lastH = h;
-
-        // 跨度很大（全屏/退出全屏）时先改到相邻尺寸，SDL 才会丢掉缓存的视口，否则画面仍停在左上角。
-        var bigJump = prevW > MinHostPx && prevH > MinHostPx
-                      && (Math.Abs(w - prevW) > 32 || Math.Abs(h - prevH) > 32);
-        if (bigJump)
-        {
-            MoveWindow(_child, x, y, Math.Max(1, w - 1), Math.Max(1, h - 1), false);
-        }
 
         MoveWindow(_child, x, y, w, h, true);
         var packed = (IntPtr)unchecked((int)(((uint)h << 16) | ((uint)w & 0xFFFF)));
@@ -467,10 +448,10 @@ public sealed class ScrcpyHwndHost : HwndHost
             return false;
         }
 
-        return Math.Abs(origin.X - x) <= 2
-               && Math.Abs(origin.Y - y) <= 2
-               && Math.Abs(wr.Right - wr.Left - w) <= 2
-               && Math.Abs(wr.Bottom - wr.Top - h) <= 2;
+        return origin.X == x
+               && origin.Y == y
+               && wr.Right - wr.Left == w
+               && wr.Bottom - wr.Top == h;
     }
 
     private void ScheduleRecovery()
@@ -499,6 +480,36 @@ public sealed class ScrcpyHwndHost : HwndHost
         {
             _recoveryTimer?.Stop();
         }
+    }
+
+    /// <summary>宿主擦除色跟窗口最底层背景一致，留白不再用另一套深色。</summary>
+    private void EnsureBackgroundBrush()
+    {
+        var color = ReadBackgroundColorRef();
+        if (_bgBrush != IntPtr.Zero && color == _bgColor)
+        {
+            return;
+        }
+
+        if (_bgBrush != IntPtr.Zero)
+        {
+            DeleteObject(_bgBrush);
+            _bgBrush = IntPtr.Zero;
+        }
+
+        _bgColor = color;
+        _bgBrush = CreateSolidBrush(color);
+    }
+
+    private int ReadBackgroundColorRef()
+    {
+        if (TryFindResource("Brush.Background") is SolidColorBrush brush)
+        {
+            var color = brush.Color;
+            return color.R | (color.G << 8) | (color.B << 16);
+        }
+
+        return 0x00F6F1EE;
     }
 
     private const int GwlStyle = -16;

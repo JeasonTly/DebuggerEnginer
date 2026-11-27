@@ -8,9 +8,44 @@ namespace TestEngineer.Desktop.Views;
 
 public partial class DeveloperPage : UserControl
 {
+    private const double HubTileWidth = 280;
+    private const double HubTileHeight = 136;
+    private const double HubTileGap = 12;
+
     public DeveloperPage()
     {
         InitializeComponent();
+    }
+
+    private void OnHubGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Panel host || host.ActualWidth <= 1)
+        {
+            return;
+        }
+
+        var available = host.ActualWidth;
+        var width = available < HubTileWidth + HubTileGap
+            ? Math.Max(180, available - HubTileGap)
+            : HubTileWidth;
+
+        foreach (var child in host.Children)
+        {
+            if (child is not Button button)
+            {
+                continue;
+            }
+
+            if (double.IsNaN(button.Width) || Math.Abs(button.Width - width) > 0.5)
+            {
+                button.Width = width;
+            }
+
+            if (double.IsNaN(button.Height) || Math.Abs(button.Height - HubTileHeight) > 0.5)
+            {
+                button.Height = HubTileHeight;
+            }
+        }
     }
 
     private void OnFileDragOver(object sender, DragEventArgs e)

@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -28,6 +28,12 @@ public partial class MainWindow : Window
     private WindowState _lastWindowState = WindowState.Normal;
     private bool _restartMirrorWhenShown;
     private bool _mirrorReloading;
+    private bool _restartInProgress;
+    private bool _splitterDragging;
+    private bool _applyingLayout;
+    private double _mirrorShare = double.NaN;
+    private int _lastAppliedStageW;
+    private int _lastAppliedStageH;
     private Task? _mirrorPauseTask;
 
     public MainWindow(MainViewModel viewModel, IMirrorSession mirror)
@@ -50,16 +56,37 @@ public partial class MainWindow : Window
     }
 
     private int _closeGate;
+    private bool _closing;
 
     /// <summary>先停掉 scrcpy，再真正关闭。否则子窗口会被拆回桌面，进程也来不及退出。</summary>
     private async void OnClosing(object? sender, CancelEventArgs e)
     {
+        // 清理结束后的第二次关闭，让窗口真正退出。
+        if (Volatile.Read(ref _closeGate) >= 2)
+        {
+            return;
+        }
+
+        // 必须先取消。若在本次 Closing 返回前再调用 Close，WPF 会抛
+        // 「窗口关闭期间无法调用 Close」，并且窗口会停在关闭中。
+        e.Cancel = true;
         if (Interlocked.CompareExchange(ref _closeGate, 1, 0) != 0)
         {
             return;
         }
 
-        e.Cancel = true;
+        _closing = true;
+        _resizeSettledTimer?.Stop();
+        _mirrorRestartTimer?.Stop();
+        try
+        {
+            MirrorHost.Detach(showAsTopLevel: false);
+        }
+        catch (InvalidOperationException)
+        {
+            // 宿主已经在拆。
+        }
+
         try
         {
             _viewModel.StopMirrorForExit();
@@ -70,7 +97,35 @@ public partial class MainWindow : Window
             // 停投屏失败也要继续退出。
         }
 
-        Close();
+        Interlocked.Exchange(ref _closeGate, 2);
+        try
+        {
+            // 等本次 Closing 完全返回、_isClosing 清掉之后再关。
+            _ = Dispatcher.InvokeAsync(CloseAfterCleanup, DispatcherPriority.Background);
+        }
+        catch (InvalidOperationException)
+        {
+            // 调度器已停止。下次点击关闭时 _closeGate 已是 2，不会再取消。
+        }
+    }
+
+    private void CloseAfterCleanup()
+    {
+        try
+        {
+            Close();
+        }
+        catch (InvalidOperationException)
+        {
+            try
+            {
+                Application.Current?.Shutdown();
+            }
+            catch (InvalidOperationException)
+            {
+                // 进程已经在退出。
+            }
+        }
     }
 
     /// <summary>对话框打开期间隐藏嵌入的投屏窗口，结束时恢复。</summary>
@@ -97,6 +152,11 @@ public partial class MainWindow : Window
     {
         Loaded -= OnLoaded;
         _windowWidthAtPreferredMirror = Width;
+        MirrorColumn.MinWidth = MainViewModel.MirrorPaneMin;
+        MirrorColumn.MaxWidth = MainViewModel.MirrorPaneMax;
+        MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
+        UpdateLayout();
+        RememberMirrorShare();
         ReportMirrorPanelSize();
         await _viewModel.InitializeMirrorAsync();
         SyncMirrorHost();
@@ -104,17 +164,186 @@ public partial class MainWindow : Window
 
     private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        ReportMirrorPanelSize();
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
         // 仅在投屏栏为偏好宽度时记住壳宽，避免把横屏加宽写进基准
         if (!_viewModel.IsMirrorFullscreen
+            && !_applyingLayout
             && Math.Abs(_viewModel.MirrorWidth - _viewModel.PreferredMirrorWidth) < 1.0)
         {
             _windowWidthAtPreferredMirror = Width;
         }
 
-        // 拖边界过程中同步宿主矩形；停下后再补一次，避免中间帧客户区为 0 把画面弄丢
-        RefreshMirrorSurface();
-        ScheduleResizeSettledSync();
+        if (e.WidthChanged)
+        {
+            ApplyMirrorShare();
+        }
+
+        // 不在拖动过程中改 scrcpy 尺寸，停下后整段重开
+        ConsiderMirrorRestart();
+    }
+
+    private void OnMirrorSplitterDragStarted(object sender, DragStartedEventArgs e)
+    {
+        _splitterDragging = true;
+        if (_viewModel.MirrorShouldRun
+            && _mirror.State is MirrorSessionState.Running or MirrorSessionState.Starting)
+        {
+            BeginMirrorReload();
+        }
+    }
+
+    private void OnMirrorSplitterDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        _splitterDragging = false;
+        var width = Math.Clamp(MirrorColumn.ActualWidth, MainViewModel.MirrorPaneMin, MainViewModel.MirrorPaneMax);
+        _applyingLayout = true;
+        try
+        {
+            WorkColumn.MinWidth = 300;
+            WorkColumn.Width = new GridLength(1, GridUnitType.Star);
+            _viewModel.MirrorWidth = width;
+            MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+
+        UpdateLayout();
+        RememberMirrorShare();
+        if (_mirrorReloading)
+        {
+            ScheduleMirrorRestart();
+            return;
+        }
+
+        ConsiderMirrorRestart();
+    }
+
+    /// <summary>窗口变宽时投屏栏按当前占比一起变，画面随后按设备比例重开。</summary>
+    private void ApplyMirrorShare()
+    {
+        if (_applyingLayout || _splitterDragging || _viewModel.IsMirrorFullscreen)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        if (double.IsNaN(_mirrorShare) || _mirrorShare <= 0)
+        {
+            RememberMirrorShare();
+            return;
+        }
+
+        var usable = UsableContentWidth(ActualWidth);
+        if (usable < 200)
+        {
+            return;
+        }
+
+        var max = Math.Min(MainViewModel.MirrorPaneMax, Math.Max(MainViewModel.MirrorPaneMin, usable - WorkColumn.MinWidth));
+        var next = Math.Clamp(usable * _mirrorShare, MainViewModel.MirrorPaneMin, max);
+        if (Math.Abs(next - MirrorColumn.ActualWidth) < 1 && Math.Abs(next - _viewModel.MirrorWidth) < 1)
+        {
+            return;
+        }
+
+        _applyingLayout = true;
+        try
+        {
+            _viewModel.MirrorWidth = next;
+            MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+    }
+
+    private void RememberMirrorShare()
+    {
+        if (_viewModel.IsMirrorFullscreen)
+        {
+            return;
+        }
+
+        var usable = UsableContentWidth(ActualWidth);
+        var mirror = MirrorColumn.ActualWidth;
+        if (usable < 200 || mirror < 1)
+        {
+            return;
+        }
+
+        _mirrorShare = mirror / usable;
+    }
+
+    private double UsableContentWidth(double windowWidth)
+    {
+        var nav = NavPane.ActualWidth;
+        var split = SplitterColumn.ActualWidth;
+        if (split < 1)
+        {
+            split = 5;
+        }
+
+        return Math.Max(1, windowWidth - nav - split);
+    }
+
+    private void ConsiderMirrorRestart()
+    {
+        ReportMirrorPanelSize();
+        if (_splitterDragging || _restartInProgress || WindowState == WindowState.Minimized || MirrorStageBorder is null)
+        {
+            return;
+        }
+
+        if (!_viewModel.MirrorShouldRun)
+        {
+            return;
+        }
+
+        if (_mirror.State is not (MirrorSessionState.Running or MirrorSessionState.Starting) && !_mirrorReloading)
+        {
+            return;
+        }
+
+        var stageW = (int)Math.Round(MirrorStageBorder.ActualWidth);
+        var stageH = (int)Math.Round(MirrorStageBorder.ActualHeight);
+        if (stageW < 16 || stageH < 16)
+        {
+            return;
+        }
+
+        if (Math.Abs(stageW - _lastAppliedStageW) < 4 && Math.Abs(stageH - _lastAppliedStageH) < 4)
+        {
+            return;
+        }
+
+        if (!_mirrorReloading)
+        {
+            BeginMirrorReload();
+        }
+
+        ScheduleMirrorRestart();
+    }
+
+    private void RememberAppliedStage()
+    {
+        if (MirrorStageBorder is null)
+        {
+            return;
+        }
+
+        _lastAppliedStageW = (int)Math.Round(MirrorStageBorder.ActualWidth);
+        _lastAppliedStageH = (int)Math.Round(MirrorStageBorder.ActualHeight);
     }
 
     private void ScheduleResizeSettledSync()
@@ -132,6 +361,11 @@ public partial class MainWindow : Window
     private void OnResizeSettled(object? sender, EventArgs e)
     {
         _resizeSettledTimer?.Stop();
+        if (_closing)
+        {
+            return;
+        }
+
         ReportMirrorPanelSize();
         if (_mirror.State != MirrorSessionState.Running || _mirror.WindowHandle == IntPtr.Zero || _mirrorReloading)
         {
@@ -152,8 +386,24 @@ public partial class MainWindow : Window
         var h = MirrorStageBorder.ActualHeight;
         if (w > 1 && h > 1)
         {
-            _viewModel.ReportMirrorPanelSize(w, h);
+            var (sx, sy) = DeviceScale(MirrorStageBorder);
+            _viewModel.ReportMirrorPanelSize(w * sx, h * sy);
         }
+    }
+
+    private static (double X, double Y) DeviceScale(Visual visual)
+    {
+        if (PresentationSource.FromVisual(visual) is { CompositionTarget: { } target })
+        {
+            var sx = target.TransformToDevice.M11;
+            var sy = target.TransformToDevice.M22;
+            if (sx > 0.5 && sy > 0.5)
+            {
+                return (sx, sy);
+            }
+        }
+
+        return (1, 1);
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -190,6 +440,34 @@ public partial class MainWindow : Window
         {
             ApplyMirrorFullscreenLayout();
         }
+        else if (e.PropertyName == nameof(MainViewModel.MirrorWidth))
+        {
+            ApplyMirrorColumnFromViewModel();
+        }
+    }
+
+    private void ApplyMirrorColumnFromViewModel()
+    {
+        if (_applyingLayout || _viewModel.IsMirrorFullscreen || _splitterDragging)
+        {
+            return;
+        }
+
+        if (Math.Abs(MirrorColumn.Width.Value - _viewModel.MirrorWidth) > 0.5)
+        {
+            _applyingLayout = true;
+            try
+            {
+                MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
+            }
+            finally
+            {
+                _applyingLayout = false;
+            }
+        }
+
+        UpdateLayout();
+        ReportMirrorPanelSize();
     }
 
     private void ApplyMirrorFullscreenLayout()
@@ -209,6 +487,8 @@ public partial class MainWindow : Window
             WorkColumn.Width = new GridLength(0);
             WorkColumn.MinWidth = 0;
             SplitterColumn.Width = new GridLength(0);
+            MirrorColumn.MinWidth = 0;
+            MirrorColumn.MaxWidth = double.PositiveInfinity;
             MirrorColumn.Width = new GridLength(1, GridUnitType.Star);
             Grid.SetColumn(MirrorPane, 0);
             Grid.SetColumnSpan(MirrorPane, 4);
@@ -228,10 +508,12 @@ public partial class MainWindow : Window
             WorkColumn.Width = new GridLength(1, GridUnitType.Star);
             WorkColumn.MinWidth = 300;
             SplitterColumn.Width = new GridLength(5);
-            MirrorColumn.Width = GridLength.Auto;
-            MirrorPane.SetBinding(FrameworkElement.WidthProperty, new Binding(nameof(MainViewModel.MirrorWidth)));
-            MirrorPane.MaxWidth = 720;
-            MirrorPane.HorizontalAlignment = HorizontalAlignment.Left;
+            MirrorColumn.MinWidth = MainViewModel.MirrorPaneMin;
+            MirrorColumn.MaxWidth = MainViewModel.MirrorPaneMax;
+            MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
+            MirrorPane.ClearValue(FrameworkElement.WidthProperty);
+            MirrorPane.ClearValue(FrameworkElement.MaxWidthProperty);
+            MirrorPane.HorizontalAlignment = HorizontalAlignment.Stretch;
             MirrorPane.BorderThickness = new Thickness(1, 0, 0, 0);
             MirrorFullscreenIcon.Content = FindResource("Icon.Mirror.Fullscreen");
 
@@ -284,7 +566,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        ScheduleResizeSettledSync();
+        ConsiderMirrorRestart();
     }
 
     /// <summary>关掉当前画面并盖上加载层，等布局稳定后再启动。</summary>
@@ -301,7 +583,7 @@ public partial class MainWindow : Window
 
     private void BeginMirrorReload()
     {
-        if (_mirrorReloading)
+        if (_closing || _mirrorReloading)
         {
             return;
         }
@@ -335,6 +617,35 @@ public partial class MainWindow : Window
     private async void OnMirrorRestartTick(object? sender, EventArgs e)
     {
         _mirrorRestartTimer?.Stop();
+        if (_closing)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            _restartMirrorWhenShown = _viewModel.MirrorShouldRun;
+            return;
+        }
+
+        _restartInProgress = true;
+        try
+        {
+            await RestartMirrorAfterLayoutAsync();
+        }
+        finally
+        {
+            _restartInProgress = false;
+        }
+    }
+
+    private async Task RestartMirrorAfterLayoutAsync()
+    {
+        if (_closing)
+        {
+            return;
+        }
+
         if (WindowState == WindowState.Minimized)
         {
             _restartMirrorWhenShown = _viewModel.MirrorShouldRun;
@@ -355,9 +666,9 @@ public partial class MainWindow : Window
             }
         }
 
-        if (!_viewModel.MirrorShouldRun || WindowState == WindowState.Minimized)
+        if (_closing || !_viewModel.MirrorShouldRun || WindowState == WindowState.Minimized)
         {
-            EndMirrorReload(showPlaceholder: !_viewModel.MirrorShouldRun);
+            EndMirrorReload(showPlaceholder: !_closing && !_viewModel.MirrorShouldRun);
             return;
         }
 
@@ -372,6 +683,8 @@ public partial class MainWindow : Window
             _viewModel.MirrorStatus = "启动失败：" + ex.Message;
         }
 
+        UpdateLayout();
+        RememberAppliedStage();
         if (_mirror.State != MirrorSessionState.Running)
         {
             EndMirrorReload(showPlaceholder: true);
@@ -380,6 +693,12 @@ public partial class MainWindow : Window
 
     private void EndMirrorReload(bool showPlaceholder)
     {
+        if (_closing)
+        {
+            _mirrorReloading = false;
+            return;
+        }
+
         _mirrorReloading = false;
         MirrorLoading.Visibility = Visibility.Collapsed;
         if (showPlaceholder && _mirror.State != MirrorSessionState.Running)
@@ -436,13 +755,12 @@ public partial class MainWindow : Window
     {
         if (_viewModel.IsMirrorFullscreen)
         {
-            ScheduleForceSync();
             return;
         }
 
         // 横屏加宽投屏栏：整窗向右扩展，不挤占左侧功能区
         ExpandWindowForMirrorWidth();
-        ScheduleForceSync();
+        ConsiderMirrorRestart();
     }
 
     /// <summary>
@@ -477,23 +795,33 @@ public partial class MainWindow : Window
             targetWidth = Math.Min(targetWidth, maxWidth);
         }
 
-        if (Math.Abs(Width - targetWidth) > 0.5)
+        _applyingLayout = true;
+        try
         {
-            Width = targetWidth;
+            if (Math.Abs(Width - targetWidth) > 0.5)
+            {
+                Width = targetWidth;
+            }
         }
+        finally
+        {
+            _applyingLayout = false;
+        }
+
+        UpdateLayout();
+        RememberMirrorShare();
     }
 
     private void OnMirrorStageSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        ReportMirrorPanelSize();
-        ScheduleForceSync();
+        ConsiderMirrorRestart();
     }
 
     private void ScheduleForceSync()
     {
         Dispatcher.BeginInvoke(() =>
         {
-            if (_mirrorReloading || _mirror.State != MirrorSessionState.Running || _mirror.WindowHandle == IntPtr.Zero)
+            if (_closing || _mirrorReloading || _mirror.State != MirrorSessionState.Running || _mirror.WindowHandle == IntPtr.Zero)
             {
                 return;
             }
@@ -505,6 +833,11 @@ public partial class MainWindow : Window
 
     private void SyncMirrorHost()
     {
+        if (_closing)
+        {
+            return;
+        }
+
         if (_mirror.State == MirrorSessionState.Running && _mirror.WindowHandle != IntPtr.Zero)
         {
             _mirrorReloading = false;
@@ -517,6 +850,7 @@ public partial class MainWindow : Window
             }
 
             MirrorHost.Attach(_mirror.WindowHandle);
+            RememberAppliedStage();
             ScheduleForceSync();
             ScheduleResizeSettledSync();
             Dispatcher.BeginInvoke(() =>

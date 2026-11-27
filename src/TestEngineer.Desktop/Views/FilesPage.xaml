@@ -70,11 +70,12 @@
         <Trigger Property="IsMouseOver" Value="True">
           <Setter Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
         </Trigger>
-        <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
-        </Trigger>
+        <DataTrigger Binding="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
+          <Setter Property="Cursor" Value="Hand" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding CanInteract}" Value="False">
           <Setter Property="Opacity" Value="0.65" />
+          <Setter Property="Cursor" Value="Arrow" />
         </DataTrigger>
         <DataTrigger Binding="{Binding IsSelected}" Value="True">
           <Setter Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
@@ -82,12 +83,12 @@
       </Style.Triggers>
     </Style>
 
-    <!-- 14×14 勾选框：深色主题下系统 CheckBox 会画成残缺括号，改自定义；强制在单元格内居中 -->
+    <!-- 勾选框画 16×16，控件铺满名称列左侧，避免必须点中方框才算选中 -->
     <Style x:Key="FileCheckBox" TargetType="CheckBox">
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
-      <Setter Property="MinWidth" Value="14" />
-      <Setter Property="MinHeight" Value="14" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="28" />
+      <Setter Property="MinHeight" Value="32" />
       <Setter Property="Margin" Value="0" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="Focusable" Value="False" />
@@ -95,15 +96,16 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Grid Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border x:Name="box" Width="14" Height="14" CornerRadius="2"
+            <Grid Width="28" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent">
+              <Border x:Name="box" Width="16" Height="16" CornerRadius="2"
                       BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                       Background="{DynamicResource Brush.Raised}" SnapsToDevicePixels="True"
                       HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Path x:Name="mark" Data="M2.5,7 L5.5,10 L11.5,3.5" Stretch="None"
+                <Path x:Name="mark" Data="M3,8 L6.2,11.2 L13,4.2" Stretch="None"
                       Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.6"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                       Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -128,6 +130,14 @@
     </Style>
 
     <!-- 权限标签 -->
+    <Style x:Key="RefreshPathButton" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style x:Key="AccessTag" TargetType="Border">
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Padding" Value="4,1" />
@@ -169,7 +179,7 @@
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Bottom" Margin="0,0,16,0">
           <TextBlock Text="文件管理" Style="{StaticResource Text.PageTitle}" />
-          <TextBlock Text="跨目录累积多选 · 勾选后拖到资源管理器导出 · Ctrl+点击 · 右键操作"
+          <TextBlock Text="双击进入目录 · 长按进入多选 · 拖到资源管理器导出 · 右键操作"
                      Style="{StaticResource Text.PageSubtitle}" />
         </StackPanel>
         <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Bottom"
@@ -196,12 +206,15 @@
       </DockPanel>
     </Border>
 
-    <!-- 页体 -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                  Padding="16,12,16,16">
-      <DockPanel LastChildFill="True" MinHeight="420">
-        <!-- IO 三卡（底） -->
-        <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+    <!-- 页体：只有文件列表滚动，面包屑停在列表上方 -->
+    <Grid Margin="16,12,16,16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="0" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Grid Grid.Row="3" Margin="0,10,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="10" />
@@ -255,20 +268,28 @@
         </Grid>
 
         <!-- 选中条 -->
-        <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="10,6"
+        <Border Grid.Row="0" Margin="0,0,0,8" Padding="10,6"
                 Background="{DynamicResource Brush.AccentMuted}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                 CornerRadius="6"
-                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}">
           <DockPanel>
             <Border DockPanel.Dock="Left" CornerRadius="4" Padding="6,2" Margin="0,0,8,0"
                     Background="{DynamicResource Brush.Raised}" VerticalAlignment="Center">
               <TextBlock Text="{Binding SelectionSummary}" FontSize="12"
                          Foreground="{DynamicResource Brush.AccentText}" />
             </Border>
-            <Button DockPanel.Dock="Right" Content="查看列表" Style="{StaticResource Button.Ghost}"
-                    Command="{Binding ViewSelectionCommand}"
-                    AutomationProperties.Name="查看列表" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="查看列表" Style="{StaticResource Button.Ghost}"
+                      Command="{Binding ViewSelectionCommand}"
+                      AutomationProperties.Name="查看列表" />
+              <Button Content="删除" Margin="4,0,0,0" Style="{StaticResource Button.Danger}"
+                      Command="{Binding DeleteSelectionCommand}"
+                      AutomationProperties.Name="删除选中" />
+              <Button Content="取消" Margin="4,0,0,0" Style="{StaticResource Button.Ghost}"
+                      Command="{Binding ClearSelectionCommand}"
+                      AutomationProperties.Name="取消多选" />
+            </StackPanel>
             <TextBlock Text="{Binding SelectionPathsSummary}" FontSize="11"
                        FontFamily="{StaticResource Font.Mono}"
                        Foreground="{DynamicResource Brush.TextSecondary}"
@@ -278,7 +299,7 @@
         </Border>
 
         <!-- 剪贴板条（虚线边） -->
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,8"
+        <Grid Grid.Row="1" Margin="0,0,0,8"
               Visibility="{Binding HasClipboard, Converter={StaticResource BoolToVis}}">
           <Rectangle RadiusX="6" RadiusY="6"
                      Stroke="{DynamicResource Brush.Border}" StrokeThickness="1"
@@ -294,8 +315,8 @@
           </DockPanel>
         </Grid>
 
-        <!-- 主体：150 | 1fr，间距 10 -->
-        <Grid MinHeight="280">
+        <!-- 主体：150 | 1fr，间距 10。高度跟着窗口，只让列表内部滚动 -->
+        <Grid Grid.Row="2" MinHeight="0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150" />
             <ColumnDefinition Width="10" />
@@ -334,11 +355,26 @@
             </StackPanel>
           </Border>
 
-          <!-- 文件区 -->
-          <DockPanel Grid.Column="2">
-            <!-- 面包屑 -->
-            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Breadcrumbs}"
-                          Margin="0,0,0,8" MinHeight="24">
+          <!-- 文件区：面包屑钉在上面，下面的列表单独滚动 -->
+          <DockPanel Grid.Column="2" LastChildFill="True">
+            <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="0,0,0,2"
+                    Background="{DynamicResource Brush.Background}"
+                    VerticalAlignment="Top">
+            <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Margin="12,0,0,0"
+                    Style="{StaticResource RefreshPathButton}"
+                    Command="{Binding RefreshCommand}"
+                    ToolTip="重新读取当前目录"
+                    AutomationProperties.Name="刷新当前目录"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14" Margin="0,0,4,0"
+                                Content="{StaticResource Icon.Device.Refresh}" />
+                <TextBlock Text="刷新" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <ItemsControl ItemsSource="{Binding Breadcrumbs}"
+                          MinHeight="24" VerticalAlignment="Center">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" />
@@ -385,11 +421,13 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </DockPanel>
+            </Border>
 
             <!-- 文件列表 -->
             <Border Background="{DynamicResource Brush.Surface}"
                     BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
-                    CornerRadius="6" MinHeight="280">
+                    CornerRadius="6" ClipToBounds="True">
               <DockPanel>
                 <!-- 粘性表头 -->
                 <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Surface}"
@@ -397,8 +435,8 @@
                         Padding="10,7">
                   <Grid>
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="28" />
-                      <ColumnDefinition Width="6" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" MinWidth="180" />
                       <ColumnDefinition Width="8" />
                       <ColumnDefinition Width="50" />
@@ -409,6 +447,10 @@
                       <ColumnDefinition Width="4" />
                       <ColumnDefinition Width="82" />
                     </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="28"
+                            Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}" />
+                    <Border Grid.Column="1" Width="6"
+                            Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}" />
                     <TextBlock Grid.Column="2" Text="名称" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
                     <TextBlock Grid.Column="4" Text="权限" FontSize="12" FontWeight="Medium"
@@ -429,7 +471,10 @@
                            BorderThickness="0" Background="Transparent"
                            ItemContainerStyle="{StaticResource FileRowItem}"
                            VirtualizingPanel.IsVirtualizing="True"
+                           VirtualizingPanel.VirtualizationMode="Recycling"
+                           ScrollViewer.CanContentScroll="True"
                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                            MouseDoubleClick="OnDoubleClick"
                            PreviewMouseMove="OnListPreviewMouseMove"
                            PreviewMouseLeftButtonDown="OnListPreviewMouseLeftButtonDown"
@@ -445,8 +490,7 @@
                         <Separator />
                         <MenuItem Header="导出到目录…" Command="{Binding ExportSelectionCommand}" />
                         <Separator />
-                        <MenuItem Header="删除" Command="{Binding DeleteCommand}"
-                                  CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        <MenuItem Header="删除" Click="OnDeleteMenuClick"
                                   Foreground="{DynamicResource Brush.Danger}" />
                       </ContextMenu>
                     </ListBox.ContextMenu>
@@ -454,8 +498,8 @@
                       <DataTemplate>
                         <Grid TextElement.FontSize="12">
                           <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="28" />
-                            <ColumnDefinition Width="6" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" MinWidth="180" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="50" />
@@ -471,7 +515,10 @@
                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
                                     IsEnabled="{Binding CanInteract}"
                                     Click="OnCheckBoxClick"
+                                    Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}"
                                     AutomationProperties.Name="{Binding Name}" />
+                          <Border Grid.Column="1" Width="6"
+                                  Visibility="{Binding DataContext.IsSelectionMode, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}" />
                           <DockPanel Grid.Column="2" VerticalAlignment="Center" LastChildFill="True">
                             <Border DockPanel.Dock="Left" CornerRadius="4" Padding="4,1" Margin="0,0,6,0"
                                     Background="{DynamicResource Brush.Raised}" VerticalAlignment="Center">
@@ -509,8 +556,7 @@
             </Border>
           </DockPanel>
         </Grid>
-      </DockPanel>
-    </ScrollViewer>
+    </Grid>
   </DockPanel>
   </Grid>
 </UserControl>

@@ -13,7 +13,8 @@
   <Color x:Key="Color.Success">#3DB07A</Color>
   <Color x:Key="Color.Warning">#D9923F</Color>
   <Color x:Key="Color.Danger">#E5707C</Color>
-  <Color x:Key="Color.MirrorStage">#0A0E14</Color>
+  <!-- 投屏留白与窗口背景同一色 -->
+  <Color x:Key="Color.MirrorStage">#0F141C</Color>
 
   <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
   <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />

@@ -773,6 +773,10 @@ public sealed class DebugCatalogTests
         Assert.Equal(catalog.Commands.Count, catalog.Commands.Select(c => c.Id).Distinct().Count());
         Assert.Contains(catalog.Commands, c => c.Id == "foreground-now");
         Assert.Contains(catalog.Commands, c => c.Id == "battery-reset");
+        Assert.Contains(catalog.Commands, c => c.Id == "device-owner-query" && !c.IsDangerous && c.AdbArgs[1].Contains("dumpsys device_policy", StringComparison.Ordinal));
+        var removeOwner = catalog.Commands.Single(c => c.Id == "device-owner-remove");
+        Assert.True(removeOwner.IsDangerous);
+        Assert.Contains("dpm remove-active-admin", removeOwner.AdbArgs[1], StringComparison.Ordinal);
         Assert.Contains(catalog.Commands, c => c.Id == "pm-clear" && c.IsDangerous);
         Assert.Equal("package", catalog.Commands.Single(c => c.Id == "meminfo").ParameterList[0].Name);
         Assert.Contains(catalog.ConsoleChips, c => c.Id == "reboot" && c.IsDangerous);

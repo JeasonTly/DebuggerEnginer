@@ -12,8 +12,8 @@
   <Color x:Key="Color.Success">#1F7A4C</Color>
   <Color x:Key="Color.Warning">#A15C12</Color>
   <Color x:Key="Color.Danger">#C23B4A</Color>
-  <!-- 投屏舞台在两种主题下都保持深色 -->
-  <Color x:Key="Color.MirrorStage">#0A0E14</Color>
+  <!-- 投屏留白与窗口背景同一色 -->
+  <Color x:Key="Color.MirrorStage">#EEF1F6</Color>
 
   <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
   <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
