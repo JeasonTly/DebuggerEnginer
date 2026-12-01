@@ -120,11 +120,13 @@ public sealed partial class ScrcpyMirrorSession : IMirrorSession
             psi.ArgumentList.Add(options.WindowWidth.ToString());
             psi.ArgumentList.Add("--window-height");
             psi.ArgumentList.Add(options.WindowHeight.ToString());
-            psi.ArgumentList.Add("--window-x");
-            psi.ArgumentList.Add("0");
-            psi.ArgumentList.Add("--window-y");
-            psi.ArgumentList.Add("0");
         }
+
+        // 始终指定初始坐标。旧版写死 0,0，导致创建瞬间或脱嵌后窗口出现在显示器左上角。
+        psi.ArgumentList.Add("--window-x");
+        psi.ArgumentList.Add(options.WindowX.ToString());
+        psi.ArgumentList.Add("--window-y");
+        psi.ArgumentList.Add(options.WindowY.ToString());
 
         if (!string.IsNullOrWhiteSpace(options.RecordPath))
         {
@@ -514,7 +516,7 @@ public sealed partial class ScrcpyMirrorSession : IMirrorSession
         IntPtr found = IntPtr.Zero;
         EnumWindows((hWnd, _) =>
         {
-            if (!IsWindowVisible(hWnd)) return true;
+            // 嵌入前窗口可能在屏外（-32000,-32000），仍要按标题命中；不要求 IsWindowVisible。
             var sb = new System.Text.StringBuilder(512);
             _ = GetWindowText(hWnd, sb, sb.Capacity);
             if (string.Equals(sb.ToString(), title, StringComparison.Ordinal))

@@ -19,6 +19,7 @@ public enum AppPage
     Console,
     Cast,
     Developer,
+    Driver,
     Nmea,
     About,
 }
@@ -99,6 +100,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ConsolePageViewModel _consolePage;
     private readonly CastPageViewModel _castPage;
     private readonly DeveloperPageViewModel _developerPage;
+    private readonly DriverPageViewModel _driverPage;
     private readonly NmeaPageViewModel _nmeaPage;
     private readonly AboutPageViewModel _aboutPage;
     private bool _suppressSelect;
@@ -138,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
         ConsolePageViewModel consolePage,
         CastPageViewModel castPage,
         DeveloperPageViewModel developerPage,
+        DriverPageViewModel driverPage,
         NmeaPageViewModel nmeaPage,
         AboutPageViewModel aboutPage)
     {
@@ -153,6 +156,7 @@ public sealed partial class MainViewModel : ObservableObject
         _consolePage = consolePage;
         _castPage = castPage;
         _developerPage = developerPage;
+        _driverPage = driverPage;
         _nmeaPage = nmeaPage;
         _aboutPage = aboutPage;
 
@@ -184,6 +188,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>用户偏好的投屏栏宽（竖屏/默认）；横屏临时加宽不改此值。</summary>
     public double PreferredMirrorWidth => _userMirrorWidth;
+
+    public DriverPageViewModel DriverPage => _driverPage;
 
     [ObservableProperty] private AndroidDevice? _selectedDevice;
     [ObservableProperty] private AppPage _currentPage;
@@ -243,6 +249,7 @@ public sealed partial class MainViewModel : ObservableObject
             AppPage.Console => _consolePage,
             AppPage.Cast => _castPage,
             AppPage.Developer => _developerPage,
+            AppPage.Driver => _driverPage,
             AppPage.Nmea => _nmeaPage,
             AppPage.About => _aboutPage,
             _ => _devicePage,
@@ -251,6 +258,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (value == AppPage.Device)
         {
             _ = _devicePage.RefreshAsync();
+        }
+        else if (value == AppPage.Driver)
+        {
+            _ = _driverPage.OnPageActivatedAsync();
         }
     }
 

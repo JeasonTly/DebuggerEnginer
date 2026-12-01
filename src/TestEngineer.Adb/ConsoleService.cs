@@ -175,15 +175,37 @@ public sealed class ConsoleService : IConsoleService
             return failure;
         }
 
-        var timeout = IsStreamingLogcat(parsed.AdbArguments) ? StreamingTimeout : DefaultTimeout;
-        var result = await _runner.RunAsync(
-                parsed.AdbArguments,
-                serial,
-                timeout,
-                onOutput,
-                onOutput,
-                cancellationToken)
-            .ConfigureAwait(false);
+        var streaming = IsStreamingLogcat(parsed.AdbArguments);
+        AdbCommandResult result;
+        if (streaming)
+        {
+            var streamRes = await _runner.RunStreamAsync(
+                    parsed.AdbArguments,
+                    serial,
+                    onStdout: onOutput,
+                    onStderr: onOutput,
+                    cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            result = new AdbCommandResult(
+                streamRes.ExitCode,
+                string.Empty,
+                streamRes.ErrorTail,
+                TimedOut: false,
+                Cancelled: streamRes.Cancelled,
+                Duration: streamRes.Duration);
+        }
+        else
+        {
+            result = await _runner.RunAsync(
+                    parsed.AdbArguments,
+                    serial,
+                    DefaultTimeout,
+                    onOutput,
+                    onOutput,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         CommandCompleted?.Invoke(this, new ConsoleCommandCompletedEventArgs(commandLine, serial, result));
         return result;
     }

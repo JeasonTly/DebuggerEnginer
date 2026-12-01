@@ -554,6 +554,15 @@ public sealed class DebugAndConsoleTests
 
             return new AdbCommandResult(0, string.Empty, string.Empty);
         }
+
+        public Task<AdbStreamResult> RunStreamAsync(
+            IReadOnlyList<string> arguments,
+            string? serial = null,
+            Action<string>? onStdout = null,
+            Action<string>? onStderr = null,
+            AdbStreamOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new AdbStreamResult(0, string.Empty, 0, 0));
     }
 }
 

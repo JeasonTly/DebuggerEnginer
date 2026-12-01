@@ -45,3 +45,44 @@ public sealed record AdbCommandResult(
 
     public static AdbCommandResult Failure(string message, int exitCode = -1) => new(exitCode, string.Empty, message);
 }
+
+/// <summary>长流式 adb 命令的保护参数（不累积全量 stdout，限制单行长度与错误尾部容量）。</summary>
+public sealed record AdbStreamOptions(
+    int MaxLineLength = 8192,
+    int ErrorTailMaxChars = 4096);
+
+/// <summary>长流式 adb 进程执行结果（stdout 已逐行流式送出，不在内存中保存全量副本）。</summary>
+public sealed record AdbStreamResult(
+    int ExitCode,
+    string ErrorTail,
+    long LinesEmitted,
+    long TruncatedLines,
+    bool Cancelled = false,
+    TimeSpan Duration = default)
+{
+    public bool Succeeded => ExitCode == 0 && !Cancelled;
+
+    public string FailureMessage
+    {
+        get
+        {
+            if (Succeeded)
+            {
+                return string.Empty;
+            }
+
+            if (Cancelled)
+            {
+                return "监听已停止。";
+            }
+
+            return string.IsNullOrWhiteSpace(ErrorTail)
+                ? $"流进程退出（退出码 {ExitCode}）。"
+                : ErrorTail.Trim();
+        }
+    }
+
+    public static AdbStreamResult Failure(string message, int exitCode = -1) =>
+        new(exitCode, message, 0, 0);
+}
+

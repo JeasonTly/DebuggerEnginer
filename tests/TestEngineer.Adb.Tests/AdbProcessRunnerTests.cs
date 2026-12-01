@@ -100,4 +100,69 @@ public sealed class AdbProcessRunnerTests
         Assert.False(result.Succeeded);
         Assert.Contains("无法启动", result.StandardError, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task RunStreamAsync_TruncatesOversizedLinesAndCountsThem()
+    {
+        var runner = new AdbProcessRunner(new FixedToolLocator(CmdPath));
+        var received = new List<string>();
+        var longText = new string('X', 600);
+
+        var result = await runner.RunStreamAsync(
+            ["/c", $"echo {longText}& echo short"],
+            onStdout: line => { lock (received) { received.Add(line); } },
+            options: new TestEngineer.Core.Models.AdbStreamOptions(MaxLineLength: 300, ErrorTailMaxChars: 512));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, result.LinesEmitted);
+        Assert.Equal(1, result.TruncatedLines);
+        Assert.Contains("单行超长已截断", received[0], StringComparison.Ordinal);
+        Assert.Equal("short", received[1]);
+    }
+
+    [Fact]
+    public async Task RunStreamAsync_Cancellation_KillsProcessCleanly()
+    {
+        var runner = new AdbProcessRunner(new FixedToolLocator(PingPath));
+        using var cts = new CancellationTokenSource();
+        var task = runner.RunStreamAsync(["-n", "30", "127.0.0.1"], cancellationToken: cts.Token);
+        await Task.Delay(350);
+
+        await cts.CancelAsync();
+        var result = await task.WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.True(result.Cancelled);
+        Assert.False(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("su", true)]
+    [InlineData("sh", true)]
+    [InlineData("vi /sdcard/a.txt", true)]
+    [InlineData("su -c 'cat /d/gpio'", false)]
+    [InlineData("dmesg | grep -i i2c", false)]
+    public void DeviceShellHelper_DetectsPureInteractiveCommands(string raw, bool expectedBlocked)
+    {
+        var check = DeviceShellHelper.CheckInteractive(raw);
+        Assert.Equal(expectedBlocked, check.IsBlocked);
+    }
+
+    [Fact]
+    public void DeviceShellHelper_BuildShellArguments_QuotesSingleQuotesSafely()
+    {
+        var args = DeviceShellHelper.BuildShellArguments("dmesg | grep 'i2c-0'");
+
+        Assert.Equal("shell", args[0]);
+        Assert.Equal("sh -c 'export LC_ALL=C\ndmesg | grep '\\''i2c-0'\\'''", args[1]);
+    }
+
+    [Fact]
+    public void DeviceShellHelper_BuildShellArguments_NormalizesWindowsScriptLines()
+    {
+        const string script = "probe() {\r\n  cat /proc/asound/cards 2>&1\r\n}\r\nprobe";
+
+        var args = DeviceShellHelper.BuildShellArguments(script);
+
+        Assert.Equal("sh -c 'export LC_ALL=C\nprobe() {\n  cat /proc/asound/cards 2>&1\n}\nprobe'", args[1]);
+    }
 }

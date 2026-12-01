@@ -1,0 +1,20 @@
+---
+description: 每次改动都递增 TestEngineer 版本号，满 10 进位，并打包
+alwaysApply: true
+---
+
+# 版本号
+
+每次改动产品代码、安装脚本或随包资源后，先把版本号加一，再执行 `scripts/publish.ps1`。不要只提醒用户去打包。
+
+版本号是 `主.次.修订`，每一位都是 0–9，只加修订号：
+
+- 修订号加到 10：修订号归 0，次版本号 +1。`0.1.9` → `0.2.0`
+- 次版本号加到 10：主版本号 +1，次版本号回到 1，修订号为 0。`0.9.9` → `1.1.0`
+
+两处必须一起改，并保持相同：
+
+- `Directory.Build.props` 的 `<Version>`（没有就加上；不要带 `+` 提交号）
+- `installer/TestEngineer.iss` 的 `MyAppVersion`
+
+关于页显示这个版本号。`AppSettings.CurrentVersion` 是配置文件版本，不要跟着改。

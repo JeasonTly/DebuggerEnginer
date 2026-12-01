@@ -115,7 +115,7 @@
                 Style="{StaticResource Button.Secondary}"
                 Command="{Binding BackCommand}"
                 Visibility="{Binding IsHome, Converter={StaticResource InvBoolToVis}}"
-                AutomationProperties.Name="返回开发者选项" />
+                AutomationProperties.Name="返回ROM定制" />
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Text.PageTitle}" />
           <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource Text.PageSubtitle}" />

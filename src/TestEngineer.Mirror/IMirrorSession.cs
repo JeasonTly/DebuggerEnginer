@@ -74,4 +74,13 @@ public sealed class MirrorOptions
 
     /// <summary>嵌入区初始窗口高（逻辑像素）；&gt;0 时传给 --window-height。</summary>
     public int WindowHeight { get; init; }
+
+    /// <summary>
+    /// 初始窗口左上角 X。嵌入场景应落在屏外（默认 <c>-32000</c>），
+    /// 避免 SetParent 完成前/短暂脱嵌时闪到显示器 (0,0)。
+    /// </summary>
+    public int WindowX { get; init; } = -32000;
+
+    /// <summary>初始窗口左上角 Y。见 <see cref="WindowX"/>。</summary>
+    public int WindowY { get; init; } = -32000;
 }

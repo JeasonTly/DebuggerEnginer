@@ -75,6 +75,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        // 先执行驱动分析页的异步收尾（若录音中可让用户选择保存、放弃或取消关窗）
+        using (SuspendMirrorAirspace())
+        {
+            var allowClose = await _viewModel.DriverPage.ConfirmAndShutdownForWindowCloseAsync(this).ConfigureAwait(true);
+            if (!allowClose)
+            {
+                Interlocked.Exchange(ref _closeGate, 0);
+                return;
+            }
+        }
+
         _closing = true;
         _resizeSettledTimer?.Stop();
         _mirrorRestartTimer?.Stop();

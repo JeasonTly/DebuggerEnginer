@@ -44,6 +44,35 @@ internal sealed class FakeAdbRunner : IAdbProcessRunner
 
         return Task.FromResult(new AdbCommandResult(1, string.Empty, "unmatched: " + string.Join(' ', arguments)));
     }
+
+    public async Task<AdbStreamResult> RunStreamAsync(
+        IReadOnlyList<string> arguments,
+        string? serial = null,
+        Action<string>? onStdout = null,
+        Action<string>? onStderr = null,
+        AdbStreamOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await RunAsync(arguments, serial, Timeout.InfiniteTimeSpan, onStdout, onStderr, cancellationToken)
+            .ConfigureAwait(false);
+        var lines = 0L;
+        if (!string.IsNullOrEmpty(result.StandardOutput))
+        {
+            foreach (var raw in result.StandardOutput.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+            {
+                if (raw.Length == 0) continue;
+                lines++;
+                onStdout?.Invoke(raw);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(result.StandardError))
+        {
+            onStderr?.Invoke(result.StandardError);
+        }
+
+        return new AdbStreamResult(result.ExitCode, result.StandardError, lines, 0, result.Cancelled, result.Duration);
+    }
 }
 
 internal sealed class FixedToolLocator(string? adb, string? scrcpy = null) : IToolLocator

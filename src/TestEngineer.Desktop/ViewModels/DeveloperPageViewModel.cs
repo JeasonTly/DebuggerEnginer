@@ -104,7 +104,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         "preset" => "生成预置包",
         "analyze" => "应用分析",
         "sign" => "重新签名",
-        _ => "开发者选项",
+        _ => "ROM定制",
     };
 
     public string PageSubtitle => Section switch

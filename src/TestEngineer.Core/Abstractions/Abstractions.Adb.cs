@@ -19,6 +19,18 @@ public interface IAdbProcessRunner
         Action<string>? onStdout = null,
         Action<string>? onStderr = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 启动持续流式 adb 子进程（如 dmesg -w、getevent -lt、logcat）：
+    /// 不套用默认 30 秒超时，不在内存中累积完整 stdout，限制单行最大长度并仅保留有限 stderr 尾部。
+    /// </summary>
+    Task<AdbStreamResult> RunStreamAsync(
+        IReadOnlyList<string> arguments,
+        string? serial = null,
+        Action<string>? onStdout = null,
+        Action<string>? onStderr = null,
+        AdbStreamOptions? options = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>定位外部工具（adb、scrcpy、apksigner）。</summary>

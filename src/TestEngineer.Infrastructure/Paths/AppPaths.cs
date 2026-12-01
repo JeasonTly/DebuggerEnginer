@@ -20,6 +20,7 @@ public sealed class AppPaths
     public const string PortableDataDirectoryName = "Data";
     public const string SettingsFileName = "settings.json";
     public const string ConsoleHistoryFileName = "console-history.txt";
+    public const string DriverShellHistoryFileName = "driver-shell-history.txt";
 
     public AppPaths(string baseDirectory, string localAppDataDirectory, string tempRoot)
     {
@@ -47,6 +48,7 @@ public sealed class AppPaths
         TempDirectory = Path.Combine(Path.GetFullPath(tempRoot), AppName);
         SettingsFilePath = Path.Combine(ConfigDirectory, SettingsFileName);
         ConsoleHistoryFilePath = Path.Combine(DataDirectory, ConsoleHistoryFileName);
+        DriverShellHistoryFilePath = Path.Combine(DataDirectory, DriverShellHistoryFileName);
     }
 
     public AppDataMode Mode { get; }
@@ -68,6 +70,8 @@ public sealed class AppPaths
     public string SettingsFilePath { get; }
 
     public string ConsoleHistoryFilePath { get; }
+
+    public string DriverShellHistoryFilePath { get; }
 
     /// <summary>基于当前进程环境解析路径。</summary>
     public static AppPaths Resolve() => new(

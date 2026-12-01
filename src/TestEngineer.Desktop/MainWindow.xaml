@@ -99,6 +99,9 @@
     <DataTemplate DataType="{x:Type vm:DeveloperPageViewModel}">
       <views:DeveloperPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DriverPageViewModel}">
+      <views:DriverPage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:NmeaPageViewModel}">
       <views:NmeaPage />
     </DataTemplate>
@@ -379,12 +382,20 @@
                 <TextBlock Style="{StaticResource NavLabel}" Text="远程投屏" />
               </StackPanel>
             </Button>
-            <Button Style="{StaticResource NavItemStyle}" ToolTip="开发者选项" AutomationProperties.Name="开发者选项"
+            <Button Style="{StaticResource NavItemStyle}" ToolTip="ROM定制" AutomationProperties.Name="ROM定制"
                     Command="{Binding NavigateCommand}" CommandParameter="Developer"
                     Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Developer, Mode=OneWay}">
               <StackPanel Orientation="Horizontal">
                 <ContentControl Style="{StaticResource Icon.Glyph}" Content="{StaticResource Icon.Nav.Developer}" />
-                <TextBlock Style="{StaticResource NavLabel}" Text="开发者选项" />
+                <TextBlock Style="{StaticResource NavLabel}" Text="ROM定制" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource NavItemStyle}" ToolTip="驱动分析" AutomationProperties.Name="驱动分析"
+                    Command="{Binding NavigateCommand}" CommandParameter="Driver"
+                    Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Driver, Mode=OneWay}">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Style="{StaticResource Icon.Glyph}" Content="{StaticResource Icon.Nav.Driver}" />
+                <TextBlock Style="{StaticResource NavLabel}" Text="驱动分析" />
               </StackPanel>
             </Button>
             <Button Style="{StaticResource NavItemStyle}" ToolTip="定位日志" AutomationProperties.Name="定位日志"

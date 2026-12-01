@@ -22,6 +22,10 @@
   <Geometry x:Key="Icon.Nav.Console">M4,5 H20 V19 H4 Z M7,10 L10,12.5 L7,15 M12,15 H17</Geometry>
   <Geometry x:Key="Icon.Nav.Cast">M3,8 V6 A1,1 0 0 1 4,5 H20 A1,1 0 0 1 21,6 V18 A1,1 0 0 1 20,19 H14 M3,12 A7,7 0 0 1 10,19 M3,16 A3,3 0 0 1 6,19</Geometry>
   <Geometry x:Key="Icon.Nav.Developer">M4,7 H20 M4,12 H20 M4,17 H20 M8,5 V9 M15,10 V14 M11,15 V19</Geometry>
+  <!-- 硬件芯片：封装外框 + 核心晶粒 + 四边引脚，表示驱动分析与硬件调试 -->
+  <Geometry x:Key="Icon.Nav.Driver">M7,7 H17 V17 H7 Z M10,10 H14 V14 H10 Z M9,3 V7 M15,3 V7 M9,17 V21 M15,17 V21 M3,9 H7 M3,15 H7 M17,9 H21 M17,15 H21</Geometry>
+  <Geometry x:Key="Icon.Chevron.Up">M6,15 L12,9 L18,15</Geometry>
+  <Geometry x:Key="Icon.Chevron.Down">M6,9 L12,15 L18,9</Geometry>
   <!-- 定位针：圆头 + 尖底，表示 GNSS/定位日志 -->
   <Geometry x:Key="Icon.Nav.Nmea">M12,21 C12,21 5,13.5 5,10 A7,7 0 1 1 19,10 C19,13.5 12,21 12,21 Z M12,7.5 A2.5,2.5 0 1 0 12,12.5 A2.5,2.5 0 1 0 12,7.5 Z</Geometry>
   <Geometry x:Key="Icon.Dev.Image">M4,5 H20 V19 H4 Z M4,15 L8,11 L12,15 L15,12 L20,16 M9,9 H9.01</Geometry>

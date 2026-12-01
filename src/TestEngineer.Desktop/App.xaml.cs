@@ -196,6 +196,17 @@ public partial class App : Application
             new ConsoleService(
                 sp.GetRequiredService<IAdbProcessRunner>(),
                 sp.GetRequiredService<IConsoleHistory>()));
+        services.AddSingleton<IDriverAnalysisService, DriverAnalysisService>();
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<AppSettings>();
+            var driverHistory = new ConsoleHistoryStore(paths.DriverShellHistoryFilePath, () => settings.ConsoleHistoryLimit);
+            return new DriverShellDrawerViewModel(
+                sp.GetRequiredService<IDeviceContext>(),
+                sp.GetRequiredService<IDriverAnalysisService>(),
+                sp.GetRequiredService<IConsoleService>(),
+                driverHistory);
+        });
         services.AddSingleton<IMirrorSession, ScrcpyMirrorSession>();
 
         services.AddSingleton<INmeaLogAnalyzer, NmeaLogAnalyzer>();
@@ -210,6 +221,7 @@ public partial class App : Application
         services.AddSingleton<ConsolePageViewModel>();
         services.AddSingleton<CastPageViewModel>();
         services.AddSingleton<DeveloperPageViewModel>();
+        services.AddSingleton<DriverPageViewModel>();
         services.AddSingleton<NmeaPageViewModel>();
         services.AddSingleton<AboutPageViewModel>();
         services.AddSingleton<MainWindow>();

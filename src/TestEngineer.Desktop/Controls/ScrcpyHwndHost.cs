@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Automation.Peers;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -24,8 +22,12 @@ public sealed class ScrcpyHwndHost : HwndHost
     private IntPtr _bgBrush;
     private int _bgColor = int.MinValue;
     private double _aspectRatio; // 宽/高；<=0 时暂铺满
+    private const int ParkedX = -32000;
+    private const int ParkedY = -32000;
+
     private DispatcherTimer? _resizeDebounce;
     private DispatcherTimer? _recoveryTimer;
+    private DispatcherTimer? _parentWatchdog;
     private int _lastX = int.MinValue, _lastY = int.MinValue, _lastW, _lastH;
     private bool _pendingRecovery;
     private int _suspendCount;
@@ -49,19 +51,6 @@ public sealed class ScrcpyHwndHost : HwndHost
         }
     }
 
-    protected override AutomationPeer OnCreateAutomationPeer() => new HostAutomationPeer(this);
-
-    private sealed class HostAutomationPeer : FrameworkElementAutomationPeer
-    {
-        public HostAutomationPeer(ScrcpyHwndHost owner) : base(owner) { }
-
-        protected override List<AutomationPeer> GetChildrenCore() => [];
-
-        protected override bool IsControlElementCore() => false;
-
-        protected override bool IsContentElementCore() => false;
-    }
-
     public void Attach(IntPtr childHwnd)
     {
         if (childHwnd == IntPtr.Zero || !IsWindow(childHwnd))
@@ -80,6 +69,7 @@ public sealed class ScrcpyHwndHost : HwndHost
         {
             EnsureEmbedded();
             ForceSyncSize();
+            StartParentWatchdog();
             return;
         }
 
@@ -87,11 +77,13 @@ public sealed class ScrcpyHwndHost : HwndHost
         _child = childHwnd;
         Embed(_child);
         ForceSyncSize();
+        StartParentWatchdog();
     }
 
     /// <summary>断开嵌入。默认不把子窗弹成独立顶层窗（避免拖窗尺寸时闪一下再丢）。</summary>
     public void Detach(bool showAsTopLevel = false)
     {
+        StopParentWatchdog();
         SoftReleaseChild(showAsTopLevel);
         _lastX = int.MinValue;
         _pendingRecovery = false;
@@ -149,6 +141,7 @@ public sealed class ScrcpyHwndHost : HwndHost
         {
             Embed(_child);
             ForceSyncSize();
+            StartParentWatchdog();
         }
 
         return new HandleRef(this, _host);
@@ -187,6 +180,7 @@ public sealed class ScrcpyHwndHost : HwndHost
     {
         _resizeDebounce?.Stop();
         _recoveryTimer?.Stop();
+        StopParentWatchdog();
         // 宿主销毁时不要 ShowWindow 顶层，避免 scrcpy 被拽出再因进程状态异常消失
         SoftReleaseChild(showAsTopLevel: false);
         DestroyWindow(hwnd.Handle);
@@ -302,21 +296,29 @@ public sealed class ScrcpyHwndHost : HwndHost
             return;
         }
 
-        if (IsWindow(_child))
+        var child = _child;
+        _child = IntPtr.Zero;
+        if (!IsWindow(child))
         {
-            if (!showAsTopLevel)
-            {
-                ShowWindow(_child, SwHide);
-            }
-
-            SetParent(_child, IntPtr.Zero);
-            if (showAsTopLevel)
-            {
-                ShowWindow(_child, SwShow);
-            }
+            return;
         }
 
-        _child = IntPtr.Zero;
+        // 脱嵌前先藏起并挪到屏外：SetParent(NULL) 后 Windows/SDL 常把窗口还原到创建坐标 (0,0)。
+        ShowWindow(child, SwHide);
+        SetParent(child, IntPtr.Zero);
+        SetWindowPos(
+            child,
+            IntPtr.Zero,
+            ParkedX,
+            ParkedY,
+            0,
+            0,
+            SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpHideWindow);
+
+        if (showAsTopLevel)
+        {
+            ShowWindow(child, SwShow);
+        }
     }
 
     private void Embed(IntPtr child)
@@ -403,6 +405,14 @@ public sealed class ScrcpyHwndHost : HwndHost
         }
 
         EnsureEmbedded();
+        if (!IsEmbeddedUnderHost())
+        {
+            // 子窗已变成顶层：绝不能用宿主相对坐标 MoveWindow，否则会落到显示器左上角附近。
+            ShowWindow(_child, SwHide);
+            ParkTopLevelChild(_child);
+            ScheduleRecovery();
+            return;
+        }
 
         var fit = MirrorFrame.Fit(hostW, hostH, _aspectRatio);
         var x = fit.X;
@@ -433,6 +443,75 @@ public sealed class ScrcpyHwndHost : HwndHost
         InvalidateRect(_child, IntPtr.Zero, true);
         _pendingRecovery = false;
         _recoveryTimer?.Stop();
+    }
+
+    private bool IsEmbeddedUnderHost() =>
+        _child != IntPtr.Zero
+        && _host != IntPtr.Zero
+        && IsWindow(_child)
+        && IsWindow(_host)
+        && GetParent(_child) == _host;
+
+    private static void ParkTopLevelChild(IntPtr child)
+    {
+        if (child == IntPtr.Zero || !IsWindow(child))
+        {
+            return;
+        }
+
+        SetWindowPos(
+            child,
+            IntPtr.Zero,
+            ParkedX,
+            ParkedY,
+            0,
+            0,
+            SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpHideWindow);
+    }
+
+    private void StartParentWatchdog()
+    {
+        if (_child == IntPtr.Zero || _host == IntPtr.Zero)
+        {
+            return;
+        }
+
+        _parentWatchdog ??= new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(400),
+        };
+        _parentWatchdog.Tick -= OnParentWatchdogTick;
+        _parentWatchdog.Tick += OnParentWatchdogTick;
+        _parentWatchdog.Start();
+    }
+
+    private void StopParentWatchdog()
+    {
+        _parentWatchdog?.Stop();
+    }
+
+    private void OnParentWatchdogTick(object? sender, EventArgs e)
+    {
+        if (_suspendCount > 0 || _child == IntPtr.Zero || _host == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!IsWindow(_child) || !IsWindow(_host))
+        {
+            return;
+        }
+
+        if (IsEmbeddedUnderHost())
+        {
+            return;
+        }
+
+        // SDL/scrcpy 偶发把自己变成顶层窗并显示在创建坐标；立刻藏起并重新嵌入。
+        ShowWindow(_child, SwHide);
+        ParkTopLevelChild(_child);
+        Embed(_child);
+        ForceSyncSize();
     }
 
     private bool IsChildPlaced(int x, int y, int w, int h)
@@ -540,6 +619,7 @@ public sealed class ScrcpyHwndHost : HwndHost
     private const uint SwpFrameChanged = 0x0020;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoSize = 0x0001;
+    private const uint SwpHideWindow = 0x0080;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT

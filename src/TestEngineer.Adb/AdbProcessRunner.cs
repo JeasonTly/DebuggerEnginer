@@ -115,6 +115,82 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
             stopwatch.Elapsed);
     }
 
+    public async Task<AdbStreamResult> RunStreamAsync(
+        IReadOnlyList<string> arguments,
+        string? serial = null,
+        Action<string>? onStdout = null,
+        Action<string>? onStderr = null,
+        AdbStreamOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        var adbPath = _locator.FindAdb()
+            ?? throw new AdbNotFoundException("未找到 adb.exe。请将 platform-tools 放入 tools/third-party/platform-tools，或在设置中指定 adb 路径。");
+
+        var effectiveOptions = options ?? new AdbStreamOptions();
+        var maxLine = Math.Max(256, effectiveOptions.MaxLineLength);
+        var maxErrTail = Math.Max(256, effectiveOptions.ErrorTailMaxChars);
+
+        var startInfo = BuildStartInfo(adbPath, arguments, serial);
+        var stopwatch = Stopwatch.StartNew();
+
+        using var process = new Process { StartInfo = startInfo };
+        try
+        {
+            process.Start();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            _logger.LogError(ex, "无法启动流式 adb：{Path}", adbPath);
+            return AdbStreamResult.Failure($"无法启动 adb（{adbPath}）：{ex.Message}");
+        }
+
+        try
+        {
+            process.StandardInput.Close();
+        }
+        catch (IOException)
+        {
+            // 进程已退出。
+        }
+
+        _logger.LogDebug("adb [stream] {Args}（serial={Serial}）", string.Join(' ', arguments), serial);
+
+        var stats = new BoundedPumpStats();
+        var errorTail = new StringBuilder(Math.Min(1024, maxErrTail));
+        var stdoutPump = PumpBoundedAsync(process.StandardOutput, maxLine, tailSink: null, maxTailChars: 0, onStdout, stats);
+        var stderrPump = PumpBoundedAsync(process.StandardError, maxLine, errorTail, maxErrTail, onStderr, stats: null);
+
+        var cancelled = false;
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+            KillProcessTree(process);
+        }
+
+        try
+        {
+            await Task.WhenAll(stdoutPump, stderrPump).WaitAsync(PipeDrainTimeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogDebug("流式 adb 输出管道未在 {Timeout} 内关闭，已放弃等待", PipeDrainTimeout);
+        }
+
+        stopwatch.Stop();
+        var exitCode = process.HasExited ? process.ExitCode : -1;
+        return new AdbStreamResult(
+            exitCode,
+            Normalize(errorTail),
+            Interlocked.Read(ref stats.LinesEmitted),
+            Interlocked.Read(ref stats.TruncatedLines),
+            cancelled,
+            stopwatch.Elapsed);
+    }
+
     /// <summary>以参数列表构造启动信息；有序列号时在子命令前附加 -s。</summary>
     public static ProcessStartInfo BuildStartInfo(string adbPath, IReadOnlyList<string> arguments, string? serial = null)
     {
@@ -265,5 +341,137 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         {
             // 回调异常不应影响进程读取。
         }
+    }
+
+    private sealed class BoundedPumpStats
+    {
+        public long LinesEmitted;
+        public long TruncatedLines;
+    }
+
+    private static async Task PumpBoundedAsync(
+        StreamReader reader,
+        int maxLineLength,
+        StringBuilder? tailSink,
+        int maxTailChars,
+        Action<string>? callback,
+        BoundedPumpStats? stats)
+    {
+        var buffer = new char[4096];
+        var pending = new StringBuilder(Math.Min(1024, maxLineLength));
+        var discardingUntilNewline = false;
+        Task<int>? readTask = null;
+
+        try
+        {
+            while (true)
+            {
+                readTask ??= reader.ReadAsync(buffer, 0, buffer.Length);
+                if (pending.Length > 0 && callback is not null && !discardingUntilNewline)
+                {
+                    var finished = await Task.WhenAny(readTask, Task.Delay(PartialLineFlushDelay)).ConfigureAwait(false);
+                    if (finished != readTask)
+                    {
+                        EmitBoundedLine(pending.ToString(), truncated: false, callback, stats);
+                        pending.Clear();
+                        continue;
+                    }
+                }
+
+                var count = await readTask.ConfigureAwait(false);
+                readTask = null;
+                if (count == 0)
+                {
+                    break;
+                }
+
+                if (tailSink is not null && maxTailChars > 0)
+                {
+                    AppendBoundedTail(tailSink, buffer, count, maxTailChars);
+                }
+
+                for (var i = 0; i < count; i++)
+                {
+                    var ch = buffer[i];
+                    if (ch is '\n' or '\r')
+                    {
+                        if (ch == '\r' && i + 1 < count && buffer[i + 1] == '\n')
+                        {
+                            i++;
+                        }
+
+                        if (discardingUntilNewline)
+                        {
+                            discardingUntilNewline = false;
+                            pending.Clear();
+                        }
+                        else if (pending.Length > 0)
+                        {
+                            EmitBoundedLine(pending.ToString(), truncated: false, callback, stats);
+                            pending.Clear();
+                        }
+
+                        continue;
+                    }
+
+                    if (discardingUntilNewline)
+                    {
+                        continue;
+                    }
+
+                    pending.Append(ch);
+                    if (pending.Length >= maxLineLength)
+                    {
+                        EmitBoundedLine(pending.ToString() + " …[单行超长已截断]", truncated: true, callback, stats);
+                        pending.Clear();
+                        discardingUntilNewline = true;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // 进程被终止后流关闭，读取到此为止。
+        }
+
+        if (pending.Length > 0 && !discardingUntilNewline)
+        {
+            EmitBoundedLine(pending.ToString(), truncated: false, callback, stats);
+        }
+    }
+
+    private static void EmitBoundedLine(string line, bool truncated, Action<string>? callback, BoundedPumpStats? stats)
+    {
+        if (stats is not null)
+        {
+            Interlocked.Increment(ref stats.LinesEmitted);
+            if (truncated)
+            {
+                Interlocked.Increment(ref stats.TruncatedLines);
+            }
+        }
+
+        if (callback is not null)
+        {
+            Emit(callback, line);
+        }
+    }
+
+    private static void AppendBoundedTail(StringBuilder sink, char[] buffer, int count, int maxChars)
+    {
+        if (count >= maxChars)
+        {
+            sink.Clear();
+            sink.Append(buffer, count - maxChars, maxChars);
+            return;
+        }
+
+        var overflow = sink.Length + count - maxChars;
+        if (overflow > 0)
+        {
+            sink.Remove(0, overflow);
+        }
+
+        sink.Append(buffer, 0, count);
     }
 }
