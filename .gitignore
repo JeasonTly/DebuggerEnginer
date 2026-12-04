@@ -491,3 +491,6 @@ tools/device-helper/out/
 # 本地运行产物
 Data/
 *.corrupt-*
+
+# Local build/review output
+/output/
