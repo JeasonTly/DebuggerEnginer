@@ -57,6 +57,13 @@ public partial class App : Application
             new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language)));
         _host.Services.GetRequiredService<IThemeService>().Apply(ResolveTheme(appSettings.Current.Theme));
 
+        // 静态弹窗入口（确认窗、错误窗、保存提示）需要设备上下文与提示条，先于主窗口准备好。
+        var devices = _host.Services.GetRequiredService<IDeviceContext>();
+        var identities = _host.Services.GetRequiredService<DeviceIdentityService>();
+        DangerConfirm.Initialize(devices, identities);
+        ErrorDialog.Initialize(devices, identities);
+        _ = _host.Services.GetRequiredService<Notifier>();
+
         var window = _host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
@@ -208,7 +215,8 @@ public partial class App : Application
                 sp.GetRequiredService<IDeviceContext>(),
                 sp.GetRequiredService<IDriverAnalysisService>(),
                 sp.GetRequiredService<IConsoleService>(),
-                driverHistory);
+                driverHistory,
+                sp.GetRequiredService<DeviceIdentityService>());
         });
         services.AddSingleton<IMirrorSession, ScrcpyMirrorSession>();
 
@@ -216,6 +224,11 @@ public partial class App : Application
         services.AddSingleton<IKmlTrackWriter, KmlTrackWriter>();
 
         services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<DeviceIdentityService>();
+        services.AddSingleton<Notifier>();
+        services.AddSingleton<INotifier>(sp => sp.GetRequiredService<Notifier>());
+        services.AddSingleton<TaskCenter>();
+        services.AddSingleton<EvidenceService>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<DevicePageViewModel>();
         services.AddSingleton<AppsPageViewModel>();

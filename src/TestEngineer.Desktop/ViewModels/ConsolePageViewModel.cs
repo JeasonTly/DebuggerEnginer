@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TestEngineer.Core.Abstractions;
 using TestEngineer.Core.Models;
+using TestEngineer.Desktop.Services;
 
 namespace TestEngineer.Desktop.ViewModels;
 
@@ -21,6 +22,7 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
     private readonly IDeviceContext _devices;
     private readonly IConsoleService _console;
     private readonly IConsoleHistory _historyStore;
+    private readonly DeviceIdentityService _identities;
     private readonly List<string> _history;
     private int _historyIndex = -1;
     private CancellationTokenSource? _runCts;
@@ -38,8 +40,10 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
         IDeviceContext devices,
         IConsoleService console,
         IConsoleHistory historyStore,
-        IDebugCommandService debug)
+        IDebugCommandService debug,
+        DeviceIdentityService identities)
     {
+        _identities = identities;
         _devices = devices;
         _console = console;
         _historyStore = historyStore;
@@ -72,6 +76,9 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
     public event EventHandler? OutputAppended;
 
     [ObservableProperty] private string _input = "";
+
+    /// <summary>输入提示符前的设备标识，确认命令发往哪台设备。</summary>
+    [ObservableProperty] private DeviceIdentity? _currentIdentity;
     [ObservableProperty] private string _output = "";
     [ObservableProperty] private string _status = Loc.T("自由 adb · 常用权限/日志快捷填入 · ↑↓ 历史");
     [ObservableProperty] private bool _isRunning;
@@ -306,7 +313,7 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
     [RelayCommand]
     private void ClearHistory()
     {
-        if (MessageBox.Show(Loc.T("确认清除命令历史？"), Loc.T("清除历史"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (ModalSession.Alert(Loc.T("确认清除命令历史？"), Loc.T("清除历史"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -317,7 +324,7 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
         _historyIndex = -1;
         OnPropertyChanged(nameof(IsHistoryEmpty));
         Status = Loc.T("命令历史已清空");
-        MessageBox.Show(Loc.T("命令历史已清空"), Loc.T("控制台"), MessageBoxButton.OK, MessageBoxImage.Information);
+        Notifier.Current?.Success(Loc.T("命令历史已清空"));
     }
 
     [RelayCommand]
@@ -369,7 +376,10 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
 
         if (chip.IsDangerous && !fillOnly)
         {
-            if (MessageBox.Show(Loc.F($"确认执行：{chip.Title}？\n{chip.Line}"), Loc.T("高危指令"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DangerConfirm.Ask(new DangerRequest(
+                    chip.Title,
+                    Body: Loc.T("这是高危指令，执行后可能中断连接或改变设备状态。"),
+                    Command: chip.Line)))
             {
                 return;
             }
@@ -527,7 +537,9 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
 
     private void RefreshInputState()
     {
-        var online = _devices.Current?.IsOnline == true;
+        var current = _devices.Current;
+        var online = current?.IsOnline == true;
+        CurrentIdentity = current is null ? null : _identities.Get(current);
         IsInputEnabled = online;
         InputToolTip = online ? null : Loc.T("设备已断开");
     }

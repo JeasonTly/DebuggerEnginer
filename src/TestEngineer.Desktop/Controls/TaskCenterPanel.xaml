@@ -1,0 +1,107 @@
+<UserControl x:Class="TestEngineer.Desktop.Controls.TaskCenterPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TestEngineer.Desktop.Services"
+             xmlns:ctrl="clr-namespace:TestEngineer.Desktop.Controls">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+    <Style x:Key="RowIconButton" TargetType="Button" BasedOn="{StaticResource Button.Icon}">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+
+    <DataTemplate x:Key="TaskRow" DataType="{x:Type svc:TaskItem}">
+      <Border Padding="12,8" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <ctrl:DeviceTagBadge Identity="{Binding Device}" LabelMode="None" Margin="0,0,6,0"
+                                   ToolTip="{Binding Device.FullLabel}" />
+              <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </StackPanel>
+            <ProgressBar Style="{StaticResource ProgressBar.Meter}" Height="4" Margin="0,6,0,0"
+                         Value="{Binding ProgressPercent, Mode=OneWay}"
+                         IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                         Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Margin="0,4,0,0" FontSize="12" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding Message}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                      <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+              <Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Message, Mode=OneWay}" />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+            <Button Style="{StaticResource RowIconButton}" Tag="cancel" Loaded="OnRowButtonLoaded"
+                    Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"
+                    Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}">
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14" Content="{StaticResource Icon.Action.Close}" />
+            </Button>
+            <Button Style="{StaticResource RowIconButton}" Tag="open" Loaded="OnRowButtonLoaded"
+                    Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}"
+                    Command="{Binding DataContext.OpenResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}">
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14" Content="{StaticResource Icon.Action.Folder}" />
+            </Button>
+            <Button Style="{StaticResource RowIconButton}" Tag="copy" Loaded="OnRowButtonLoaded"
+                    Visibility="{Binding IsFailed, Converter={StaticResource BoolToVis}}"
+                    Command="{Binding DataContext.CopyDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}">
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14" Content="{StaticResource Icon.Mirror.Copy}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <!-- 任务中心面板：上半部分进行中，下半部分最近 20 条已结束任务。DataContext 为 TaskCenter。 -->
+  <Border Width="380" MaxHeight="460" CornerRadius="8"
+          Background="{DynamicResource Brush.Raised}"
+          BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.3" Direction="90" />
+    </Border.Effect>
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Padding="12,8" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
+        <DockPanel>
+          <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource Button.Ghost}"
+                  Command="{Binding ClearRecentCommand}"
+                  Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}" />
+          <TextBlock x:Name="HeaderText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock x:Name="ActiveLabel" Margin="12,8,12,2" FontSize="11"
+                     Foreground="{DynamicResource Brush.TextSecondary}"
+                     Visibility="{Binding HasActive, Converter={StaticResource BoolToVis}}" />
+          <ItemsControl ItemsSource="{Binding Active}" ItemTemplate="{StaticResource TaskRow}" Focusable="False" />
+          <TextBlock x:Name="RecentLabel" Margin="12,8,12,2" FontSize="11"
+                     Foreground="{DynamicResource Brush.TextSecondary}"
+                     Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}" />
+          <ItemsControl ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource TaskRow}" Focusable="False" />
+          <TextBlock x:Name="EmptyText" Margin="12,20" FontSize="12" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource Brush.TextSecondary}"
+                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestEngineer.Desktop.ViewModels;
 using TestEngineer.Mirror;
@@ -162,6 +163,7 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
+        StartFrameCache();
         _windowWidthAtPreferredMirror = Width;
         MirrorColumn.MinWidth = MainViewModel.MirrorPaneMin;
         MirrorColumn.MaxWidth = MainViewModel.MirrorPaneMax;
@@ -173,11 +175,20 @@ public partial class MainWindow : Window
         SyncMirrorHost();
     }
 
+    /// <summary>工作区最小宽度；窗口宽度低于 <see cref="NarrowWidth"/> 时自动折叠导航。</summary>
+    private const double WorkMinWidth = 480;
+    private const double NarrowWidth = 1100;
+
     private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (WindowState == WindowState.Minimized)
         {
             return;
+        }
+
+        if (e.WidthChanged && !_viewModel.IsMirrorFullscreen)
+        {
+            _viewModel.ApplyNarrowLayout(e.NewSize.Width < NarrowWidth);
         }
 
         // 仅在投屏栏为偏好宽度时记住壳宽，避免把横屏加宽写进基准
@@ -214,7 +225,7 @@ public partial class MainWindow : Window
         _applyingLayout = true;
         try
         {
-            WorkColumn.MinWidth = 300;
+            WorkColumn.MinWidth = WorkMinWidth;
             WorkColumn.Width = new GridLength(1, GridUnitType.Star);
             _viewModel.MirrorWidth = width;
             MirrorColumn.Width = new GridLength(_viewModel.MirrorWidth);
@@ -447,6 +458,11 @@ public partial class MainWindow : Window
         {
             PlayPageEnterAnimation();
         }
+        else if (e.PropertyName == nameof(MainViewModel.CurrentIdentity))
+        {
+            // 换了设备，上一台的最后一帧不能再拿来顶替。
+            _lastFrame = null;
+        }
         else if (e.PropertyName == nameof(MainViewModel.IsMirrorFullscreen))
         {
             ApplyMirrorFullscreenLayout();
@@ -517,7 +533,7 @@ public partial class MainWindow : Window
             Grid.SetColumnSpan(MirrorPane, 1);
             NavColumn.Width = GridLength.Auto;
             WorkColumn.Width = new GridLength(1, GridUnitType.Star);
-            WorkColumn.MinWidth = 300;
+            WorkColumn.MinWidth = WorkMinWidth;
             SplitterColumn.Width = new GridLength(5);
             MirrorColumn.MinWidth = MainViewModel.MirrorPaneMin;
             MirrorColumn.MaxWidth = MainViewModel.MirrorPaneMax;
@@ -600,10 +616,11 @@ public partial class MainWindow : Window
         }
 
         _mirrorReloading = true;
+        CacheLastFrame();
         MirrorPlaceholder.Visibility = Visibility.Collapsed;
         MirrorHost.Detach(showAsTopLevel: false);
         MirrorHost.Visibility = Visibility.Collapsed;
-        MirrorLoading.Visibility = Visibility.Visible;
+        ShowMirrorLoading();
         _mirrorPauseTask = _viewModel.PauseMirrorForReloadAsync();
     }
 
@@ -711,7 +728,7 @@ public partial class MainWindow : Window
         }
 
         _mirrorReloading = false;
-        MirrorLoading.Visibility = Visibility.Collapsed;
+        HideMirrorLoading();
         if (showPlaceholder && _mirror.State != MirrorSessionState.Running)
         {
             MirrorPlaceholder.Visibility = Visibility.Visible;
@@ -852,7 +869,7 @@ public partial class MainWindow : Window
         if (_mirror.State == MirrorSessionState.Running && _mirror.WindowHandle != IntPtr.Zero)
         {
             _mirrorReloading = false;
-            MirrorLoading.Visibility = Visibility.Collapsed;
+            HideMirrorLoading();
             MirrorPlaceholder.Visibility = Visibility.Collapsed;
             MirrorHost.Visibility = Visibility.Visible;
             if (_mirror.VideoSize is { Width: > 0, Height: > 0 } vs)
@@ -877,16 +894,133 @@ public partial class MainWindow : Window
         }
         else if (_mirrorReloading || _mirror.State is MirrorSessionState.Starting)
         {
+            CacheLastFrame();
             MirrorHost.Visibility = Visibility.Collapsed;
             MirrorPlaceholder.Visibility = Visibility.Collapsed;
-            MirrorLoading.Visibility = Visibility.Visible;
+            ShowMirrorLoading();
         }
         else
         {
             MirrorHost.Detach(showAsTopLevel: false);
             MirrorHost.Visibility = Visibility.Collapsed;
-            MirrorLoading.Visibility = Visibility.Collapsed;
+            HideMirrorLoading();
             MirrorPlaceholder.Visibility = Visibility.Visible;
+            if (!_viewModel.MirrorShouldRun)
+            {
+                // 用户手动停止后，下次启动不该再看到上一次会话的画面。
+                _lastFrame = null;
+            }
         }
+    }
+
+    // ---------- 重连期间的最后一帧 ----------
+    private BitmapSource? _lastFrame;
+    private DispatcherTimer? _frameCacheTimer;
+
+    /// <summary>投屏运行时每 5 秒缓存一帧；投屏意外中断时原生窗口已经没了，只能用缓存。</summary>
+    private void StartFrameCache()
+    {
+        _frameCacheTimer ??= new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(5) };
+        _frameCacheTimer.Tick -= OnFrameCacheTick;
+        _frameCacheTimer.Tick += OnFrameCacheTick;
+        _frameCacheTimer.Start();
+    }
+
+    private void OnFrameCacheTick(object? sender, EventArgs e)
+    {
+        if (_closing)
+        {
+            _frameCacheTimer?.Stop();
+            return;
+        }
+
+        if (!_mirrorReloading && MirrorHost.Visibility == Visibility.Visible && _mirror.State == MirrorSessionState.Running)
+        {
+            CacheLastFrame();
+        }
+    }
+
+    private void CacheLastFrame()
+    {
+        if (MirrorHost.ChildHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var frame = MirrorHost.CaptureFrame();
+        if (frame is not null)
+        {
+            _lastFrame = frame;
+        }
+    }
+
+    /// <summary>显示加载/重连层：有缓存帧时铺在下面并盖半透明遮罩，否则保持纯色底。</summary>
+    private void ShowMirrorLoading()
+    {
+        if (_lastFrame is not null)
+        {
+            MirrorLastFrame.Source = _lastFrame;
+            MirrorLastFrame.Visibility = Visibility.Visible;
+            MirrorLoading.SetResourceReference(BackgroundProperty, "Brush.Overlay");
+        }
+        else
+        {
+            MirrorLastFrame.Visibility = Visibility.Collapsed;
+            MirrorLoading.SetResourceReference(BackgroundProperty, "Brush.Background");
+        }
+
+        MirrorLoading.Visibility = Visibility.Visible;
+    }
+
+    private void HideMirrorLoading()
+    {
+        MirrorLoading.Visibility = Visibility.Collapsed;
+        MirrorLastFrame.Visibility = Visibility.Collapsed;
+        MirrorLastFrame.Source = null;
+    }
+
+    // ---------- 一键证据配置菜单 ----------
+    private void OnEvidenceMenuClick(object sender, RoutedEventArgs e)
+    {
+        var evidence = _viewModel.Evidence;
+        var options = evidence.Options;
+        var menu = new ContextMenu { PlacementTarget = EvidenceMenuButton, Placement = PlacementMode.Bottom };
+        foreach (var minutes in new[] { 1, 2, 5, 10 })
+        {
+            var item = new MenuItem
+            {
+                Header = Loc.F($"logcat：最近 {minutes} 分钟"),
+                IsCheckable = true,
+                IsChecked = options.LogcatMinutes == minutes,
+            };
+            var value = minutes;
+            item.Click += (_, _) =>
+            {
+                options.LogcatMinutes = value;
+                evidence.SaveOptions();
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        var dmesg = new MenuItem { Header = Loc.T("附带 dmesg（需要 root）"), IsCheckable = true, IsChecked = options.IncludeDmesg };
+        dmesg.Click += (_, _) =>
+        {
+            options.IncludeDmesg = dmesg.IsChecked;
+            evidence.SaveOptions();
+        };
+        menu.Items.Add(dmesg);
+        var anr = new MenuItem { Header = Loc.T("附带最新 ANR（需要 root）"), IsCheckable = true, IsChecked = options.IncludeAnr };
+        anr.Click += (_, _) =>
+        {
+            options.IncludeAnr = anr.IsChecked;
+            evidence.SaveOptions();
+        };
+        menu.Items.Add(anr);
+        menu.Items.Add(new Separator());
+        var open = new MenuItem { Header = Loc.T("打开证据目录") };
+        open.Click += (_, _) => evidence.OpenDirectory();
+        menu.Items.Add(open);
+        menu.IsOpen = true;
     }
 }

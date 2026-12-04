@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestEngineer.Mirror;
 
@@ -137,6 +138,105 @@ public sealed class ScrcpyHwndHost : HwndHost
     {
         _suspendCount++;
         HideChild();
+    }
+
+    /// <summary>
+    /// 用 PrintWindow 截取当前嵌入画面，供重连期间显示最后一帧。
+    /// 拿不到画面、或者显卡只给回全黑时返回 null（调用方退回纯色底）。
+    /// </summary>
+    public BitmapSource? CaptureFrame()
+    {
+        if (_child == IntPtr.Zero || !IsWindow(_child) || !GetClientRect(_child, out var rc))
+        {
+            return null;
+        }
+
+        var w = rc.Right - rc.Left;
+        var h = rc.Bottom - rc.Top;
+        if (w < MinHostPx || h < MinHostPx)
+        {
+            return null;
+        }
+
+        var screenDc = GetDC(IntPtr.Zero);
+        if (screenDc == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var memDc = IntPtr.Zero;
+        var bitmap = IntPtr.Zero;
+        var previous = IntPtr.Zero;
+        try
+        {
+            memDc = CreateCompatibleDC(screenDc);
+            bitmap = CreateCompatibleBitmap(screenDc, w, h);
+            if (memDc == IntPtr.Zero || bitmap == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            previous = SelectObject(memDc, bitmap);
+            if (!PrintWindow(_child, memDc, PwClientOnly | PwRenderFullContent))
+            {
+                return null;
+            }
+
+            SelectObject(memDc, previous);
+            previous = IntPtr.Zero;
+            var raw = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+
+            // 兼容位图的 alpha 可能全为 0，转成 Bgr32 丢掉 alpha，避免画成透明。
+            var source = new FormatConvertedBitmap(raw, PixelFormats.Bgr32, null, 0);
+            source.Freeze();
+            return IsMostlyBlack(source) ? null : source;
+        }
+        catch (Exception ex) when (ex is ExternalException or ArgumentException or OutOfMemoryException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (previous != IntPtr.Zero)
+            {
+                SelectObject(memDc, previous);
+            }
+
+            if (bitmap != IntPtr.Zero)
+            {
+                DeleteObject(bitmap);
+            }
+
+            if (memDc != IntPtr.Zero)
+            {
+                DeleteDC(memDc);
+            }
+
+            ReleaseDC(IntPtr.Zero, screenDc);
+        }
+    }
+
+    /// <summary>抽样 16×16 个点，几乎全黑视为截图失败。</summary>
+    private static bool IsMostlyBlack(BitmapSource source)
+    {
+        var bgra = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var pixel = new byte[4];
+        var bright = 0;
+        for (var gy = 0; gy < 16; gy++)
+        {
+            for (var gx = 0; gx < 16; gx++)
+            {
+                var x = (int)((gx + 0.5) * bgra.PixelWidth / 16);
+                var y = (int)((gy + 0.5) * bgra.PixelHeight / 16);
+                bgra.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+                if (pixel[0] > 12 || pixel[1] > 12 || pixel[2] > 12)
+                {
+                    bright++;
+                }
+            }
+        }
+
+        return bright < 4;
     }
 
     public void ResumeAirspace()
@@ -718,6 +818,32 @@ public sealed class ScrcpyHwndHost : HwndHost
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyWindow(IntPtr hWnd);
+
+    private const uint PwClientOnly = 0x1;
+    private const uint PwRenderFullContent = 0x2;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateCompatibleBitmap(IntPtr hdc, int cx, int cy);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr SelectObject(IntPtr hdc, IntPtr h);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteDC(IntPtr hdc);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);

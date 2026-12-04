@@ -35,6 +35,16 @@ public sealed class NavToggleTextConverter : IValueConverter
         => Binding.DoNothing;
 }
 
+/// <summary>把 ConverterParameter 里的中文原文翻成当前语言（绑定值仅用于触发刷新）。</summary>
+public sealed class LocTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => parameter is string text ? Loc.T(text) : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => Binding.DoNothing;
+}
+
 /// <summary>折叠时隐藏导航文案（true → Collapsed）。</summary>
 public sealed class NavLabelVisibilityConverter : IValueConverter
 {

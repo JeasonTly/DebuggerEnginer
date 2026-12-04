@@ -117,6 +117,10 @@
                     Command="{Binding ToggleShellModeCommand}"
                     ToolTip="{DynamicResource Loc.6bad92f0fe9f5d6e}"
                     AutomationProperties.Name="{DynamicResource Loc.0d2aebed07dca4da}" />
+            <!-- 抽屉绑定的设备：命令发往哪台一目了然。 -->
+            <controls:DeviceTagBadge Margin="10,0,0,0" FontSize="11"
+                                     Identity="{Binding CurrentIdentity}" LabelMode="Full"
+                                     Foreground="{DynamicResource Brush.TextSecondary}" />
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

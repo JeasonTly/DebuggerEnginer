@@ -1,0 +1,43 @@
+<UserControl x:Class="TestEngineer.Desktop.Controls.DeviceTagBadge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             IsTabStop="False">
+  <!-- 设备标识：色标圆点 + 编号字母（不只靠颜色）+ 可选文字。 -->
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <Border Width="16" Height="16" CornerRadius="8" VerticalAlignment="Center">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.1}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Identity.Index, ElementName=Root}" Value="1">
+              <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.2}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Identity.Index, ElementName=Root}" Value="2">
+              <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.3}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Identity.Index, ElementName=Root}" Value="3">
+              <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.4}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Identity.Index, ElementName=Root}" Value="4">
+              <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.5}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Identity.Index, ElementName=Root}" Value="5">
+              <Setter Property="Background" Value="{DynamicResource Brush.DeviceTag.6}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <TextBlock Text="{Binding Identity.Letter, ElementName=Root}"
+                 FontSize="10" FontWeight="SemiBold"
+                 Foreground="{DynamicResource Brush.Background}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+    <TextBlock x:Name="LabelText"
+               Margin="6,0,0,0"
+               VerticalAlignment="Center"
+               TextTrimming="CharacterEllipsis"
+               Foreground="{Binding Foreground, ElementName=Root}" />
+  </StackPanel>
+</UserControl>

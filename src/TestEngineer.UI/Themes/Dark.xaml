@@ -63,5 +63,19 @@
   <SolidColorBrush x:Key="Brush.ConsoleBorder" Color="{StaticResource Color.ConsoleBorder}" />
   <SolidColorBrush x:Key="Brush.SystemIcon" Color="{StaticResource Color.SystemIcon}" />
   <SolidColorBrush x:Key="Brush.CaptionCloseHover" Color="{StaticResource Color.CaptionCloseHover}" />
+
+  <!-- 设备色标：多设备时区分当前目标，避开 Accent 与 Danger；始终与编号字母一起出现。 -->
+  <Color x:Key="Color.DeviceTag.1">#3CC4B4</Color>
+  <Color x:Key="Color.DeviceTag.2">#E0A23C</Color>
+  <Color x:Key="Color.DeviceTag.3">#A685F2</Color>
+  <Color x:Key="Color.DeviceTag.4">#E46FA6</Color>
+  <Color x:Key="Color.DeviceTag.5">#6CC25A</Color>
+  <Color x:Key="Color.DeviceTag.6">#C08A63</Color>
+  <SolidColorBrush x:Key="Brush.DeviceTag.1" Color="{StaticResource Color.DeviceTag.1}" />
+  <SolidColorBrush x:Key="Brush.DeviceTag.2" Color="{StaticResource Color.DeviceTag.2}" />
+  <SolidColorBrush x:Key="Brush.DeviceTag.3" Color="{StaticResource Color.DeviceTag.3}" />
+  <SolidColorBrush x:Key="Brush.DeviceTag.4" Color="{StaticResource Color.DeviceTag.4}" />
+  <SolidColorBrush x:Key="Brush.DeviceTag.5" Color="{StaticResource Color.DeviceTag.5}" />
+  <SolidColorBrush x:Key="Brush.DeviceTag.6" Color="{StaticResource Color.DeviceTag.6}" />
 </ResourceDictionary>
 

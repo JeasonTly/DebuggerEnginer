@@ -66,6 +66,16 @@
   <Geometry x:Key="Icon.Mirror.Copy">M8,8 H20 V20 H8 Z M4,16 V4 H16</Geometry>
   <Geometry x:Key="Icon.Device.Refresh">M20,12 A8,8 0 1 1 17.5,6.5 M20,4 V9 H15</Geometry>
 
+  <!-- 反馈与任务中心 -->
+  <Geometry x:Key="Icon.Task">M9,6 H20 M9,12 H20 M9,18 H20 M4,6 L5,7 L7,5 M4,12 L5,13 L7,11 M4,18 L5,19 L7,17</Geometry>
+  <Geometry x:Key="Icon.Status.Success">M12,3 A9,9 0 1 1 11.99,3 Z M8,12 L11,15 L16,9</Geometry>
+  <Geometry x:Key="Icon.Status.Info">M12,3 A9,9 0 1 1 11.99,3 Z M12,11 V16 M12,8 V8.2</Geometry>
+  <Geometry x:Key="Icon.Status.Warning">M12,4 L21,19 H3 Z M12,10 V14 M12,16.5 V16.7</Geometry>
+  <Geometry x:Key="Icon.Status.Error">M12,3 A9,9 0 1 1 11.99,3 Z M9,9 L15,15 M15,9 L9,15</Geometry>
+  <Geometry x:Key="Icon.Action.Close">M6,6 L18,18 M18,6 L6,18</Geometry>
+  <Geometry x:Key="Icon.Evidence">M9,4 H15 V7 H9 Z M7,5.5 H5 V21 H19 V5.5 H17 M8.5,13 L11,15.5 L15.5,11</Geometry>
+  <Geometry x:Key="Icon.Action.Folder">M3,6 H10 L12,8 H21 V19 H3 Z</Geometry>
+
   <!-- ================= 共享按钮样式（高 32、圆角 6、内边距 6×12） ================= -->
   <!-- 次要按钮：同时作为全局隐式 Button 样式，未显式指定样式的按钮也保持一致。 -->
   <Style x:Key="Button.Secondary" TargetType="Button">

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using TestEngineer.Adb;
+using TestEngineer.Desktop.Services;
 using TestEngineer.Desktop.Views;
 using TestEngineer.Core.Abstractions;
 using TestEngineer.Core.Files;
@@ -18,6 +19,7 @@ namespace TestEngineer.Desktop.ViewModels;
 public sealed partial class FilesPageViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
+    private readonly TaskCenter _tasks;
     private readonly IFileManagerService _files;
     private readonly IDebugCommandService _debug;
     private readonly IDeviceInfoService _info;
@@ -28,8 +30,10 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
         IDeviceContext devices,
         IFileManagerService files,
         IDebugCommandService debug,
-        IDeviceInfoService info)
+        IDeviceInfoService info,
+        TaskCenter tasks)
     {
+        _tasks = tasks;
         _devices = devices;
         _files = files;
         _debug = debug;
@@ -441,12 +445,12 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
         var paths = ActionTargets(row);
         if (string.IsNullOrWhiteSpace(serial) || paths.Count == 0) return;
 
-        var list = string.Join(Environment.NewLine, paths);
-        if (MessageBox.Show(
-                Loc.F($"删除 {paths.Count} 项？{Environment.NewLine}{Environment.NewLine}{list}"),
-                Loc.T("确认删除"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!DangerConfirm.Ask(new DangerRequest(
+                Loc.T("删除"),
+                Body: Loc.T("删除后无法恢复。"),
+                Items: paths.ToList(),
+                Serial: serial,
+                ConfirmLabel: Loc.F($"删除 {paths.Count} 项"))))
         {
             return;
         }
@@ -673,6 +677,8 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
         using var cts = new CancellationTokenSource();
         window.Bind(cts);
         window.Show();
+        // 进度窗自己会显示完成结果，任务中心只记录，不再发成功提示条。
+        var tracked = _tasks.Start(title, _devices.Current?.Serial, cts, notifyOnSuccess: false);
         var lastUi = DateTime.UtcNow;
         IProgress<RunningTaskState> progress = new Progress<RunningTaskState>(state =>
         {
@@ -684,6 +690,11 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
 
             lastUi = now;
             window.Apply(state);
+            if (state.IsActive)
+            {
+                tracked.Report(state);
+            }
+
             Status = string.IsNullOrWhiteSpace(state.Message) ? state.Title : state.Message;
         });
 
@@ -692,17 +703,20 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
             var message = await work(progress, cts.Token).ConfigureAwait(true);
             window.ShowCompleted(message, successTitle);
             Status = message;
+            tracked.Complete(RunningTaskStatus.Succeeded, message);
         }
         catch (OperationCanceledException)
         {
             window.ShowFailure(Loc.T("已取消"), failureTitle);
             Status = title + Loc.T("已取消");
+            tracked.Complete(RunningTaskStatus.Cancelled);
         }
         catch (Exception ex)
         {
             var message = ex.GetBaseException().Message;
             window.ShowFailure(message, failureTitle);
             Status = title + Loc.T("失败：") + message;
+            tracked.Complete(RunningTaskStatus.Failed, message);
         }
     }
 

@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TestEngineer.Core.Abstractions;
+using TestEngineer.Desktop.Services;
 
 namespace TestEngineer.Desktop.ViewModels;
 
@@ -25,6 +26,7 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
     private readonly IDriverAnalysisService _driverService;
     private readonly IConsoleService _adbConsole;
     private readonly IConsoleHistory _historyStore;
+    private readonly DeviceIdentityService _identities;
     private readonly List<string> _history = [];
     private readonly object _gate = new();
     private readonly StringBuilder _buffer = new(Loc.T("驱动终端就绪 · 默认 # Shell 直通设备端 /system/bin/sh（支持 | grep 等管道）\n"));
@@ -37,8 +39,10 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
         IDeviceContext devices,
         IDriverAnalysisService driverService,
         IConsoleService adbConsole,
-        IConsoleHistory historyStore)
+        IConsoleHistory historyStore,
+        DeviceIdentityService identities)
     {
+        _identities = identities;
         _devices = devices;
         _driverService = driverService;
         _adbConsole = adbConsole;
@@ -415,9 +419,14 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
         OnPropertyChanged(nameof(IsHistoryEmpty));
     }
 
+    /// <summary>抽屉当前绑定的设备标识。</summary>
+    [ObservableProperty] private DeviceIdentity? _currentIdentity;
+
     private void RefreshDeviceState()
     {
-        var online = _devices.Current?.IsOnline == true;
+        var current = _devices.Current;
+        CurrentIdentity = current is null ? null : _identities.Get(current);
+        var online = current?.IsOnline == true;
         IsInputEnabled = online;
         if (!online)
         {

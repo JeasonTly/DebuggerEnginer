@@ -108,9 +108,11 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
     private readonly List<DebugCommandItemViewModel> _allItems = [];
     private readonly DispatcherTimer _taskTimer;
     private readonly List<ActiveRun> _runs = [];
+    private readonly TaskCenter _tasks;
 
-    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps, IAppSettings settings)
+    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps, IAppSettings settings, TaskCenter tasks)
     {
+        _tasks = tasks;
         _devices = devices;
         _debug = debug;
         _apps = apps;
@@ -193,7 +195,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
             Status = Loc.T("设备已断开");
-            ModalSession.Alert(Loc.T("设备已断开，无法执行指令。"), Loc.T("调试指令"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("设备已断开，无法执行指令。"));
             return;
         }
 
@@ -263,7 +265,10 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
 
         if (cmd.IsDangerous)
         {
-            if (ModalSession.Alert(Loc.F($"确认执行危险指令：{Loc.T(cmd.Title)}？"), Loc.T("确认"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DangerConfirm.Ask(new DangerRequest(
+                    Loc.T(cmd.Title),
+                    Body: string.IsNullOrWhiteSpace(cmd.Description) ? Loc.T("这是高危指令，执行后可能中断连接或改变设备状态。") : Loc.T(cmd.Description),
+                    Command: "adb " + string.Join(' ', cmd.AdbArgs))))
             {
                 return;
             }
@@ -300,6 +305,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         }
         catch (Exception ex)
         {
+            run.Failed = true;
             Status = Loc.T("异常：") + ex.Message;
             ShowIfNeeded(cmd, Loc.T(cmd.Title), echo + Environment.NewLine + ex);
         }
@@ -375,6 +381,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         }
         catch (Exception ex)
         {
+            run.Failed = true;
             Status = Loc.T("Monkey 失败：") + ex.Message;
             ShowResult("Monkey", ex.ToString());
         }
@@ -403,8 +410,9 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         }
         catch (Exception ex)
         {
+            run.Failed = true;
             Status = Loc.T("应用列表加载失败：") + ex.Message;
-            ModalSession.Alert(Loc.T("读取应用列表失败：") + ex.Message, Loc.T("选择应用"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("读取应用列表失败"), ex.Message);
             return null;
         }
         finally
@@ -415,7 +423,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         if (apps.Count == 0)
         {
             Status = Loc.T("没有可选择的应用");
-            ModalSession.Alert(Loc.T("当前设备没有可选择的应用。"), Loc.T("选择应用"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("当前设备没有可选择的应用。"));
             return null;
         }
 
@@ -434,7 +442,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
             Status = Loc.T("设备已断开");
-            ModalSession.Alert(Loc.T("设备已断开，无法停止 Monkey。"), Loc.T("停止 Monkey"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("设备已断开，无法停止 Monkey。"));
             return;
         }
 
@@ -509,6 +517,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         }
         catch (Exception ex)
         {
+            run.Failed = true;
             Status = Loc.T("日志包导出异常：") + ex.Message;
             ShowResult(Loc.T("导出日志包"), ex.ToString());
         }
@@ -520,12 +529,15 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
 
     private ActiveRun BeginTask(string title, bool indeterminate, bool monkey = false)
     {
+        var cts = new CancellationTokenSource();
         var run = new ActiveRun
         {
             Title = title,
-            Cts = new CancellationTokenSource(),
+            Cts = cts,
             IsMonkey = monkey,
             Indeterminate = indeterminate,
+            // 调试指令结束时会弹结果窗，不再额外发成功提示条；Monkey 等长任务才提示。
+            Tracked = _tasks.Start(title, _devices.Current?.Serial, cts, notifyOnSuccess: monkey),
         };
         _runs.Add(run);
         IsBusy = true;
@@ -540,6 +552,11 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
 
     private void ApplyTaskProgress(ActiveRun run, RunningTaskState state)
     {
+        if (state.IsActive)
+        {
+            run.Tracked?.Report(state);
+        }
+
         if (!string.IsNullOrWhiteSpace(state.Title))
         {
             run.Title = state.Title;
@@ -643,6 +660,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
     private void EndTask(ActiveRun run)
     {
         _runs.Remove(run);
+        run.Tracked?.CompleteFromToken(run.Failed ? RunningTaskStatus.Failed : RunningTaskStatus.Succeeded);
         run.Cts.Dispose();
         if (_runs.Count == 0)
         {
@@ -667,6 +685,8 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         public string Detail { get; set; } = Loc.T("已运行 00:00");
         public bool HoldDetail { get; set; }
         public bool PersistentDetail { get; set; }
+        public bool Failed { get; set; }
+        public TaskItem? Tracked { get; init; }
     }
 
     private sealed class Capture

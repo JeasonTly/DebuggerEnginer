@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TestEngineer.Adb.Parsing;
@@ -26,10 +27,11 @@ public enum AppPage
 
 public sealed partial class DeviceListItem : LocalizedObservableObject
 {
-    public DeviceListItem(AndroidDevice device, bool isCurrent, string? androidVersion = null, string? buildType = null)
+    public DeviceListItem(AndroidDevice device, bool isCurrent, string? androidVersion = null, string? buildType = null, DeviceIdentity? identity = null)
     {
         Device = device;
         IsCurrent = isCurrent;
+        Identity = identity;
         AndroidVersion = string.IsNullOrWhiteSpace(androidVersion) ? "?" : androidVersion;
         BuildType = string.IsNullOrWhiteSpace(buildType) ? "—" : buildType;
         ModelName = !string.IsNullOrWhiteSpace(device.Model)
@@ -71,6 +73,7 @@ public sealed partial class DeviceListItem : LocalizedObservableObject
                 Loc.F($"「{displayName}」当前不可用（{FormatStatusLabel(state)}）。"));
 
     public AndroidDevice Device { get; }
+    public DeviceIdentity? Identity { get; }
     public bool IsCurrent { get; }
     public string ModelName { get; }
     public string AndroidVersion { get; }
@@ -90,6 +93,13 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private readonly IMirrorSession _mirror;
     private readonly IAdbProcessRunner _adb;
     private readonly IDebugCommandService _debug;
+    private readonly DeviceIdentityService _identities;
+    private readonly Notifier _notifier;
+    private readonly TaskCenter _tasks;
+    private readonly EvidenceService _evidence;
+    private TaskItem? _recordTask;
+    private DispatcherTimer? _recordClock;
+    private DateTime _recordStartedUtc;
     private readonly DevicePageViewModel _devicePage;
     private readonly AppsPageViewModel _appsPage;
     private readonly FilesPageViewModel _filesPage;
@@ -130,6 +140,10 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         IMirrorSession mirror,
         IAdbProcessRunner adb,
         IDebugCommandService debug,
+        DeviceIdentityService identities,
+        Notifier notifier,
+        TaskCenter tasks,
+        EvidenceService evidence,
         DevicePageViewModel devicePage,
         AppsPageViewModel appsPage,
         FilesPageViewModel filesPage,
@@ -146,6 +160,10 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _mirror = mirror;
         _adb = adb;
         _debug = debug;
+        _identities = identities;
+        _notifier = notifier;
+        _tasks = tasks;
+        _evidence = evidence;
         _devicePage = devicePage;
         _appsPage = appsPage;
         _filesPage = filesPage;
@@ -157,6 +175,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _nmeaPage = nmeaPage;
         _aboutPage = aboutPage;
 
+        Palette = new CommandPalette(BuildPaletteCommands);
         NavCollapsed = settings.Current.NavCollapsed;
         var savedMirrorWidth = settings.Current.MirrorWidth;
         _userMirrorWidth = savedMirrorWidth >= MirrorPaneMin && savedMirrorWidth <= MirrorPaneMax
@@ -188,6 +207,70 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
     public DriverPageViewModel DriverPage => _driverPage;
 
+    /// <summary>工作区右下角的提示条。</summary>
+    public Notifier Notifier => _notifier;
+
+    /// <summary>Ctrl+K 命令面板。</summary>
+    public CommandPalette Palette { get; }
+
+    [RelayCommand]
+    private void TogglePalette() => Palette.Toggle();
+
+    private IEnumerable<PaletteCommand> BuildPaletteCommands()
+    {
+        var pages = Loc.T("页面");
+        var actions = Loc.T("操作");
+        var devices = Loc.T("设备");
+
+        PaletteCommand Page(string title, string page, string key) =>
+            new(title, pages, key, () => NavigateCommand.Execute(page));
+
+        yield return Page(Loc.T("设备信息"), "Device", "Ctrl+1");
+        yield return Page(Loc.T("应用"), "Apps", "Ctrl+2");
+        yield return Page(Loc.T("文件"), "Files", "Ctrl+3");
+        yield return Page(Loc.T("调试指令"), "Debug", "Ctrl+4");
+        yield return Page(Loc.T("控制台"), "Console", "Ctrl+5");
+        yield return Page(Loc.T("远程投屏"), "Cast", "Ctrl+6");
+        yield return Page(Loc.T("ROM定制"), "Developer", "Ctrl+7");
+        yield return Page(Loc.T("驱动分析"), "Driver", "Ctrl+8");
+        yield return Page(Loc.T("定位日志"), "Nmea", "Ctrl+9");
+        yield return Page(Loc.T("关于"), "About", string.Empty);
+
+        yield return new PaletteCommand(Loc.T("启动投屏"), actions, null, () => StartMirrorCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("停止投屏"), actions, null, () => StopMirrorCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("投屏全屏"), actions, "F11", () => ToggleMirrorFullscreenCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("截屏"), actions, "Ctrl+Shift+S", () => ScreenshotCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("一键证据"), actions, "Ctrl+Shift+E", () => CaptureEvidenceCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("刷新设备"), actions, null, () => RefreshDevicesCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("折叠或展开导航"), actions, "Ctrl+B", () => ToggleNavCommand.Execute(null));
+        yield return new PaletteCommand(Loc.T("任务中心"), actions, null, () => _tasks.IsOpen = true);
+
+        foreach (var item in DeviceMenuItems.Where(x => !x.IsCurrent))
+        {
+            var target = item;
+            var label = target.Identity?.FullLabel ?? target.ModelName;
+            yield return new PaletteCommand(Loc.F($"切换到 {label}"), devices, null, () => SelectDeviceFromMenuCommand.Execute(target));
+        }
+    }
+
+    /// <summary>状态栏右侧的任务中心。</summary>
+    public TaskCenter Tasks => _tasks;
+
+    /// <summary>一键证据（投屏工具栏按钮、Ctrl+Shift+E）。</summary>
+    public EvidenceService Evidence => _evidence;
+
+    public string EvidenceLabel => Loc.T("一键证据");
+
+    public string EvidenceToolTip => Loc.T("一键证据（Ctrl+Shift+E）：截屏、logcat、栈顶 Activity、设备信息");
+
+    public string EvidenceOptionsLabel => Loc.T("取证设置");
+
+    /// <summary>录屏时窗口标题带前缀，任务栏上也能看到。</summary>
+    public string WindowTitle => IsRecording ? Loc.T("录屏中 · TestEngineer") : "TestEngineer";
+
+    [RelayCommand]
+    private async Task CaptureEvidenceAsync() => await _evidence.CaptureAsync().ConfigureAwait(true);
+
     [ObservableProperty] private AndroidDevice? _selectedDevice;
     [ObservableProperty] private AppPage _currentPage;
     [ObservableProperty] private bool _navCollapsed;
@@ -203,9 +286,43 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     [ObservableProperty] private bool _isMirrorFullscreen;
     [ObservableProperty] private string _mirrorFullscreenLabel = Loc.T("全屏");
     [ObservableProperty] private bool _isRecording;
+    [ObservableProperty] private DeviceIdentity? _currentIdentity;
+
+    /// <summary>如「录屏 00:42」；未录屏时为空。</summary>
+    [ObservableProperty] private string _recordingBadgeText = string.Empty;
+
+    /// <summary>投屏重连提示，如「正在重新连接…（第 2 次）」；不在重连时为空。</summary>
+    [ObservableProperty] private string _mirrorReconnectText = string.Empty;
     [ObservableProperty] private string _recordActionLabel = Loc.T("录屏开始");
 
-    partial void OnIsRecordingChanged(bool value) => RecordActionLabel = value ? Loc.T("录屏结束") : Loc.T("录屏开始");
+    partial void OnIsRecordingChanged(bool value)
+    {
+        RecordActionLabel = value ? Loc.T("录屏结束") : Loc.T("录屏开始");
+        OnPropertyChanged(nameof(WindowTitle));
+        if (value)
+        {
+            _recordStartedUtc = DateTime.UtcNow;
+            if (_recordClock is null)
+            {
+                _recordClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _recordClock.Tick += (_, _) => UpdateRecordingBadge();
+            }
+
+            UpdateRecordingBadge();
+            _recordClock.Start();
+        }
+        else
+        {
+            _recordClock?.Stop();
+            RecordingBadgeText = string.Empty;
+        }
+        if (!value && _recordTask is { } orphan)
+        {
+            // 录屏不是经由「结束录屏」收尾的（投屏中断、退出等）。
+            _recordTask = null;
+            orphan.Complete(RunningTaskStatus.Failed, Loc.T("录屏被中断"));
+        }
+    }
 
     partial void OnIsMirrorFullscreenChanged(bool value)
     {
@@ -231,8 +348,42 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
         if (_devices.Current?.Serial != value.Serial)
         {
+            if (IsRecording)
+            {
+                if (!ConfirmSwitchWhileRecording())
+                {
+                    _suppressSelect = true;
+                    SelectedDevice = _devices.Current;
+                    _suppressSelect = false;
+                    return;
+                }
+
+                _ = SwitchAfterRecordingAsync(value.Serial);
+                return;
+            }
+
             _devices.Select(value.Serial);
         }
+    }
+
+    private void UpdateRecordingBadge()
+    {
+        var elapsed = DateTime.UtcNow - _recordStartedUtc;
+        var clock = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}");
+        RecordingBadgeText = Loc.F($"录屏 {clock}");
+    }
+
+    private static bool ConfirmSwitchWhileRecording() =>
+        ModalSession.Alert(
+            Loc.T("正在录屏。切换设备会结束录屏并保存文件，继续吗？"),
+            Loc.T("切换设备"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+
+    private async Task SwitchAfterRecordingAsync(string serial)
+    {
+        await FinishRecordingAsync(restartMirror: false).ConfigureAwait(true);
+        _devices.Select(serial);
     }
 
     partial void OnCurrentPageChanged(AppPage value)
@@ -262,7 +413,40 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         }
     }
 
-    partial void OnNavCollapsedChanged(bool value) => _settings.Current.NavCollapsed = value;
+    private bool _navTransient;
+    private bool _navAutoCollapsed;
+
+    partial void OnNavCollapsedChanged(bool value)
+    {
+        // 窄窗口自动折叠只是临时状态，不写回用户偏好
+        if (!_navTransient)
+        {
+            _settings.Current.NavCollapsed = value;
+        }
+    }
+
+    /// <summary>窗口过窄时临时折叠导航，变宽后按用户偏好恢复。</summary>
+    public void ApplyNarrowLayout(bool narrow)
+    {
+        _navTransient = true;
+        try
+        {
+            if (narrow && !NavCollapsed)
+            {
+                NavCollapsed = true;
+                _navAutoCollapsed = true;
+            }
+            else if (!narrow && _navAutoCollapsed)
+            {
+                NavCollapsed = _settings.Current.NavCollapsed;
+                _navAutoCollapsed = false;
+            }
+        }
+        finally
+        {
+            _navTransient = false;
+        }
+    }
 
     partial void OnMirrorWidthChanged(double value)
     {
@@ -291,7 +475,12 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     }
 
     [RelayCommand]
-    private void ToggleNav() => NavCollapsed = !NavCollapsed;
+    private void ToggleNav()
+    {
+        // 用户主动切换即视为新的偏好
+        _navAutoCollapsed = false;
+        NavCollapsed = !NavCollapsed;
+    }
 
     [RelayCommand]
     private void ToggleDeviceMenu() => IsDeviceMenuOpen = !IsDeviceMenuOpen;
@@ -310,8 +499,18 @@ public sealed partial class MainViewModel : LocalizedObservableObject
             return;
         }
 
-        _devices.Select(item.Serial);
         IsDeviceMenuOpen = false;
+        if (IsRecording && !string.Equals(_devices.Current?.Serial, item.Serial, StringComparison.Ordinal))
+        {
+            if (ConfirmSwitchWhileRecording())
+            {
+                _ = SwitchAfterRecordingAsync(item.Serial);
+            }
+
+            return;
+        }
+
+        _devices.Select(item.Serial);
     }
 
     [RelayCommand]
@@ -384,6 +583,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
             {
                 _recordingPath = recordPath;
                 IsRecording = true;
+                _recordTask = _tasks.Start(Loc.T("录屏"), serial, notifyOnSuccess: false);
             }
 
             MirrorStatus = _mirror.WindowHandle == IntPtr.Zero
@@ -658,19 +858,29 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         else if (_mirror.State == MirrorSessionState.Running)
         {
             _reconnectAttempts = 0;
+            MirrorReconnectText = string.Empty;
         }
     }
 
     private void ScheduleReconnect()
     {
         if (!_preferMirrorRunning) return;
-        if (_reconnectAttempts >= 5) return;
+        if (_reconnectAttempts >= 5)
+        {
+            MirrorReconnectText = string.Empty;
+            MirrorStatus = Loc.T("投屏已断开，点「启动投屏」重试");
+            return;
+        }
+
         if (_mirror.State is MirrorSessionState.Starting) return;
         _reconnectCts?.Cancel();
         _reconnectCts = new CancellationTokenSource();
         var token = _reconnectCts.Token;
         var delayMs = Math.Min(8000, 800 * (1 << _reconnectAttempts));
         _reconnectAttempts++;
+        MirrorReconnectText = _reconnectAttempts >= 2
+            ? Loc.F($"正在重新连接…（第 {_reconnectAttempts} 次）")
+            : Loc.T("正在重新连接…");
         _ = Task.Run(async () =>
         {
             try
@@ -730,6 +940,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private async Task StopMirrorAsync()
     {
         _preferMirrorRunning = false;
+        MirrorReconnectText = string.Empty;
         _reconnectCts?.Cancel();
         StopOrientationWatch();
         _reconnectAttempts = 0;
@@ -753,6 +964,8 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private async Task FinishRecordingAsync(bool restartMirror)
     {
         var path = _recordingPath;
+        var task = _recordTask;
+        _recordTask = null;
         _recordHandoff = true;
         _reconnectCts?.Cancel();
         _mirrorEpoch++;
@@ -769,7 +982,13 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
         if (!string.IsNullOrWhiteSpace(path))
         {
+            var saved = System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > 0;
+            task?.Complete(saved ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, null, saved ? path : null);
             SavedFileNotice.Show(Loc.T("录屏"), path);
+        }
+        else
+        {
+            task?.Complete(RunningTaskStatus.Cancelled);
         }
 
         if (restartMirror && _preferMirrorRunning)
@@ -940,11 +1159,13 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
     private void OnCurrentChanged()
     {
+        var previous = CurrentIdentity;
         _suppressSelect = true;
         SelectedDevice = _devices.Current;
         _suppressSelect = false;
         RebuildDeviceMenu();
         UpdateChip();
+        NotifyTasksLeftBehind(previous);
         UpdateStatus();
         // 换机后清空方向缓存，避免沿用上一台的 Texture 比例
         _aspectTrustedFromVideo = false;
@@ -977,7 +1198,8 @@ public sealed partial class MainViewModel : LocalizedObservableObject
                 d,
                 string.Equals(d.Serial, currentSerial, StringComparison.Ordinal),
                 android,
-                build));
+                build,
+                _identities.Get(d)));
         }
     }
 
@@ -1021,9 +1243,25 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         });
     }
 
+    /// <summary>切换设备时，提醒旧设备上仍在运行的任务（不阻断切换）。</summary>
+    private void NotifyTasksLeftBehind(DeviceIdentity? previous)
+    {
+        if (previous is null || string.Equals(previous.Serial, CurrentIdentity?.Serial, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var left = _tasks.ActiveFor(previous.Serial).Count;
+        if (left > 0)
+        {
+            _notifier.Info(Loc.F($"{left} 个任务仍在 {previous.FullLabel} 上运行"), Loc.T("查看"), () => _tasks.IsOpen = true);
+        }
+    }
+
     private void UpdateChip(IReadOnlyDictionary<string, (string Android, string Build)>? enrich = null)
     {
         var cur = _devices.Current;
+        CurrentIdentity = cur is null ? null : _identities.Get(cur);
         if (cur is null)
         {
             ChipPrimaryText = Loc.T("未连接设备");

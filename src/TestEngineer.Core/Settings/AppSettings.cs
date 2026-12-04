@@ -17,6 +17,18 @@ public sealed class ToolPathSettings
     public string? Scrcpy { get; set; }
 }
 
+/// <summary>一键证据：logcat 时长与需要 root 的附加项；目录为空时用「文档\TestEngineer\Evidence」。</summary>
+public sealed class EvidenceOptions
+{
+    public int LogcatMinutes { get; set; } = 2;
+
+    public bool IncludeDmesg { get; set; }
+
+    public bool IncludeAnr { get; set; }
+
+    public string? Directory { get; set; }
+}
+
 /// <summary>settings.json 的内存形态，直接用于 JSON 序列化。</summary>
 public sealed class AppSettings
 {
@@ -46,4 +58,10 @@ public sealed class AppSettings
     public List<SigningProfile> SigningProfiles { get; set; } = [];
 
     public List<string> SprdPemHistory { get; set; } = [];
+
+    /// <summary>一键证据的采集选项。</summary>
+    public EvidenceOptions Evidence { get; set; } = new();
+
+    /// <summary>设备序列号 → 色标序号（0..5）。同一台设备每次连接颜色不变。</summary>
+    public Dictionary<string, int> DeviceTags { get; set; } = new(StringComparer.Ordinal);
 }

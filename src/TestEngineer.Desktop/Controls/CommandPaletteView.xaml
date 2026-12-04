@@ -1,0 +1,78 @@
+﻿<UserControl x:Class="TestEngineer.Desktop.Controls.CommandPaletteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:TestEngineer.Desktop.Services"
+             IsVisibleChanged="OnIsVisibleChanged">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </UserControl.Resources>
+  <!-- 命令面板：放在工作区内（不会被投屏原生窗口遮挡）；点空白处或 Esc 关闭。 -->
+  <Grid Background="#66000000" MouseLeftButtonDown="OnBackdropClick">
+    <Border Width="480" MaxHeight="420" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,56,0,0"
+            Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+            BorderThickness="1" CornerRadius="8" MouseLeftButtonDown="OnPanelClick"
+            AutomationProperties.Name="{Binding Placeholder}">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.35" />
+      </Border.Effect>
+      <DockPanel>
+        <TextBox x:Name="QueryBox" DockPanel.Dock="Top" Margin="10" Padding="8,6" FontSize="14"
+                 Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                 PreviewKeyDown="OnQueryKeyDown"
+                 AutomationProperties.Name="{Binding Placeholder}" />
+        <TextBlock DockPanel.Dock="Top" Margin="14,4,14,14" FontSize="12"
+                   Foreground="{DynamicResource Brush.TextSecondary}" Text="{Binding EmptyText}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasResults}" Value="False">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <ListBox x:Name="ResultList" ItemsSource="{Binding Results}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                 BorderThickness="0" Background="Transparent" Margin="4,0,4,6"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                 PreviewMouseLeftButtonUp="OnListClick">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Padding" Value="10,7" />
+              <Setter Property="Focusable" Value="False" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="bd" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="Transparent">
+                      <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
+                      </Trigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource Brush.Raised}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type svc:PaletteCommand}">
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FontSize="11" Margin="12,0,0,0"
+                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Group}" FontSize="11" Width="64"
+                           Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

@@ -6,6 +6,7 @@ using Microsoft.Win32;
 using TestEngineer.Adb;
 using TestEngineer.Core.Abstractions;
 using TestEngineer.Core.Models;
+using TestEngineer.Desktop.Services;
 using TestEngineer.Desktop.Views;
 
 namespace TestEngineer.Desktop.ViewModels;
@@ -242,11 +243,11 @@ public sealed partial class AppsPageViewModel : LocalizedObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
 
-        if (MessageBox.Show(
-                Loc.F($"确认卸载「{pkg.DisplayName}」？\n{pkg.PackageName}"),
+        if (!DangerConfirm.Ask(new DangerRequest(
                 Loc.T("卸载"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                Body: Loc.F($"「{pkg.DisplayName}」及其数据会从设备上移除。"),
+                Items: [pkg.PackageName],
+                Serial: serial)))
         {
             return;
         }
@@ -267,11 +268,11 @@ public sealed partial class AppsPageViewModel : LocalizedObservableObject
         if (pkg is null) return;
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
-        if (MessageBox.Show(
-                Loc.F($"确认强制停止「{pkg.DisplayName}」？\n{pkg.PackageName}"),
+        if (!DangerConfirm.Ask(new DangerRequest(
                 Loc.T("强制停止"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                Body: Loc.F($"「{pkg.DisplayName}」的进程会立即结束，未保存的内容可能丢失。"),
+                Command: $"adb -s {serial} shell am force-stop {pkg.PackageName}",
+                Serial: serial)))
         {
             return;
         }
@@ -287,11 +288,11 @@ public sealed partial class AppsPageViewModel : LocalizedObservableObject
         if (pkg is null) return;
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
-        if (MessageBox.Show(
-                Loc.F($"确认清除「{pkg.DisplayName}」的用户数据？\n{pkg.PackageName}"),
-                Loc.T("清数据"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!DangerConfirm.Ask(new DangerRequest(
+                Loc.T("清除数据"),
+                Body: Loc.F($"「{pkg.DisplayName}」的全部用户数据会被删除，无法恢复。"),
+                Command: $"adb -s {serial} shell pm clear {pkg.PackageName}",
+                Serial: serial)))
         {
             return;
         }

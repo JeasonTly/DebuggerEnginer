@@ -17,7 +17,7 @@ public sealed partial class DebugPageViewModel
     {
         if (_bootloaderRunning)
         {
-            ModalSession.Alert(Loc.T("已有解锁或上锁任务正在执行，请先等待完成。"), Loc.T(cmd.Title), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("已有解锁或上锁任务正在执行，请先等待完成。"));
             return;
         }
         _bootloaderRunning = true;

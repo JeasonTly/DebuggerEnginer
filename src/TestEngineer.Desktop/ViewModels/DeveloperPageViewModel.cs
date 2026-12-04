@@ -236,7 +236,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
     {
         if (string.IsNullOrWhiteSpace(ConvertSource))
         {
-            ModalSession.Alert(Loc.T("先选择图片。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("先选择图片。"));
             return;
         }
 
@@ -246,7 +246,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
             : OutputName.Trim();
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            ModalSession.Alert(Loc.T("输出名不能包含路径或特殊字符。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("输出名不能包含路径或特殊字符。"));
             return;
         }
 
@@ -276,7 +276,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (error is not null || bytes is null)
         {
             ConvertStatus = Loc.T("转换失败");
-            ModalSession.Alert(error ?? Loc.T("转换失败。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("格式转换失败"), error ?? Loc.T("转换失败。"));
             return;
         }
 
@@ -316,12 +316,12 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
 
             var summary = companionPath is null ? saved : saved + "\n" + companionPath;
             ConvertStatus = Loc.T("已生成 ") + summary.Replace('\n', '；');
-            ModalSession.Alert(Loc.T("生成成功。\n\n已写出：\n") + summary, Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Success(Loc.F($"已生成 {Path.GetFileName(saved)}"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(saved));
         }
         catch (Exception ex)
         {
             ConvertStatus = Loc.T("写入失败");
-            ModalSession.Alert(Loc.T("生成失败。\n原因：无法写入文件。\n") + ex.Message, Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("格式转换失败"), Loc.T("无法写入文件。\n") + ex.Message);
         }
     }
 
@@ -366,7 +366,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (_bootFiles.Count == 0)
         {
             BootStatus = Loc.T("生成失败：还没有选择图片");
-            ModalSession.Alert(Loc.T("生成失败。\n原因：还没有选择图片或文件夹。"), Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("还没有选择图片或文件夹。"));
             return;
         }
 
@@ -401,7 +401,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (error is not null || zip is null || summary is null)
         {
             BootStatus = Loc.T("生成失败：") + error;
-            ModalSession.Alert(Loc.T("生成失败。\n原因：") + error, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("生成开机动画失败"), error ?? Loc.T("生成失败。"));
             return;
         }
 
@@ -424,13 +424,13 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         {
             var path = save.FileName;
             await Task.Run(() => File.WriteAllBytes(path, zip));
-            BootStatus = Loc.T("生成成功：") + path;
-            ModalSession.Alert(Loc.T("生成成功。\n") + summary + Loc.T("\n\n已写出：\n") + path, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Information);
+            BootStatus = Loc.T("生成成功：") + path + " · " + summary.ReplaceLineEndings(" ");
+            Notifier.Current?.Success(Loc.F($"已生成 {Path.GetFileName(path)}"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(path));
         }
         catch (Exception ex)
         {
             BootStatus = Loc.T("生成失败：无法写入");
-            ModalSession.Alert(Loc.T("生成失败。\n原因：无法写入文件。\n") + ex.Message, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("生成开机动画失败"), Loc.T("无法写入文件。\n") + ex.Message);
         }
     }
 
@@ -479,14 +479,14 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
     {
         if (string.IsNullOrWhiteSpace(PresetApk) || !File.Exists(PresetApk))
         {
-            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("先选择 APK。"));
             return;
         }
 
         var moduleName = ModuleName.Trim();
         if (!PresetPackage.IsValidModuleName(moduleName))
         {
-            ModalSession.Alert(Loc.T("模块名只能包含字母、数字、下划线、点和短横线。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("模块名只能包含字母、数字、下划线、点和短横线。"));
             return;
         }
 
@@ -545,7 +545,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (error is not null || result is null)
         {
             PresetStatus = Loc.T("生成预置包失败");
-            ModalSession.Alert(error ?? Loc.T("生成失败。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("生成预置包失败"), error ?? Loc.T("生成失败。"));
             return;
         }
 
@@ -614,7 +614,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
     {
         if (string.IsNullOrWhiteSpace(AnalyzeApk) || !File.Exists(AnalyzeApk))
         {
-            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("应用分析"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("先选择 APK。"));
             return;
         }
 
@@ -631,7 +631,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         {
             ClearAnalyzeGroups();
             AnalyzeStatus = Loc.T("分析失败");
-            ModalSession.Alert(ex.Message, Loc.T("应用分析"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("应用分析失败"), ex.Message);
         }
         finally
         {
@@ -889,13 +889,13 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
     {
         if (string.IsNullOrWhiteSpace(SignApk) || !File.Exists(SignApk))
         {
-            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("先选择 APK。"));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(SignKeystore))
         {
-            ModalSession.Alert(Loc.T("先选择签名文件。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("先选择签名文件。"));
             return;
         }
 
@@ -907,7 +907,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (!File.Exists(SignKeystore))
         {
             SignStatus = Loc.T("签名文件不存在");
-            ModalSession.Alert(Loc.T("签名文件不存在：\n") + SignKeystore + Loc.T("\n请重新选择。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("重新签名失败"), Loc.T("签名文件不存在：\n") + SignKeystore + Loc.T("\n请重新选择。"));
             return;
         }
 
@@ -915,7 +915,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         if (string.IsNullOrWhiteSpace(apksigner))
         {
             SignStatus = Loc.T("未找到 apksigner");
-            ModalSession.Alert(Loc.T("未找到 apksigner。\n请安装 Android SDK Build-Tools，或设置 ANDROID_HOME。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("重新签名失败"), Loc.T("未找到 apksigner。\n请安装 Android SDK Build-Tools，或设置 ANDROID_HOME。"));
             return;
         }
 
@@ -939,7 +939,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
                 else if (aliases.Count == 0)
                 {
                     SignStatus = Loc.T("没有读出密钥别名");
-                    ModalSession.Alert(Loc.T("没有读出密钥别名。请填写别名。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
+                    Notifier.Current?.Warn(Loc.T("没有读出密钥别名。请填写别名。"));
                     return;
                 }
                 else
@@ -952,7 +952,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
             catch (ApkSigningException ex)
             {
                 SignStatus = Loc.T("无法读取签名文件");
-                ModalSession.Alert(ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ErrorDialog.Show(Loc.T("重新签名失败"), ex.Message);
                 return;
             }
             finally
@@ -998,19 +998,19 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
             }
 
             SignStatus = Loc.T("已签名 ") + output;
-            ModalSession.Alert(Loc.T("签名完成。\n") + output, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Success(Loc.T("签名完成"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(output));
         }
         catch (ApkSigningException ex)
         {
             DeleteSigningTemp(replaceSource, target);
             SignStatus = Loc.T("签名失败");
-            ModalSession.Alert(ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("重新签名失败"), ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             DeleteSigningTemp(replaceSource, target);
             SignStatus = Loc.T("签名失败");
-            ModalSession.Alert(Loc.T("签名失败。\n无法写入文件。\n") + ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("重新签名失败"), Loc.T("无法写入文件。\n") + ex.Message);
         }
         finally
         {
@@ -1037,7 +1037,7 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             SignStatus = Loc.T("无法保存签名配置");
-            ModalSession.Alert(Loc.T("无法把签名配置写入本机设置。\n") + ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorDialog.Show(Loc.T("无法保存签名配置"), Loc.T("无法把签名配置写入本机设置。\n") + ex.Message);
             return false;
         }
     }

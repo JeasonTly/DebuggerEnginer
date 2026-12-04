@@ -163,7 +163,7 @@ public sealed partial class DriverPageViewModel : LocalizedObservableObject
             StatusBanner = msg;
             if (!ok)
             {
-                MessageBox.Show(msg, "adb root", MessageBoxButton.OK, MessageBoxImage.Information);
+                ErrorDialog.Show(Loc.T("adb root 失败"), msg);
             }
         }
         catch (Exception ex)
@@ -196,7 +196,7 @@ public sealed partial class DriverPageViewModel : LocalizedObservableObject
             StatusBanner = msg;
             if (!ok)
             {
-                MessageBox.Show(msg, Loc.T("SELinux 切换"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ErrorDialog.Show(Loc.T("SELinux 切换失败"), msg);
             }
         }
         catch (Exception ex)
@@ -227,7 +227,7 @@ public sealed partial class DriverPageViewModel : LocalizedObservableObject
         var serial = GetOnlineSerial();
         if (serial is null)
         {
-            MessageBox.Show(Loc.T("请先连接并选择一台在线设备。"), Loc.T("导出驱动样本"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("请先连接并选择一台在线设备。"));
             return;
         }
 
@@ -264,7 +264,7 @@ public sealed partial class DriverPageViewModel : LocalizedObservableObject
             }
             else
             {
-                MessageBox.Show(msg, Loc.T("导出驱动样本失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ErrorDialog.Show(Loc.T("导出驱动样本失败"), msg);
             }
         }
         finally

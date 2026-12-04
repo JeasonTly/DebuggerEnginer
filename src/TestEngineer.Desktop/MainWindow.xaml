@@ -5,18 +5,34 @@
         xmlns:views="clr-namespace:TestEngineer.Desktop.Views"
         xmlns:conv="clr-namespace:TestEngineer.Desktop.Converters"
         xmlns:ctrl="clr-namespace:TestEngineer.Desktop.Controls"
-        Title="TestEngineer"
+        Title="{Binding WindowTitle}"
         Icon="pack://application:,,,/Assets/AppIcon.png"
         Width="1280" Height="800"
-        MinWidth="1100" MinHeight="700"
+        MinWidth="960" MinHeight="700"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.Background}"
         Foreground="{DynamicResource Brush.Text}"
         FontFamily="Segoe UI, Microsoft YaHei UI"
         FontSize="14">
+  <Window.InputBindings>
+    <KeyBinding Modifiers="Ctrl+Shift" Key="E" Command="{Binding CaptureEvidenceCommand}" />
+    <KeyBinding Modifiers="Ctrl+Shift" Key="S" Command="{Binding ScreenshotCommand}" />
+    <KeyBinding Modifiers="Ctrl" Key="K" Command="{Binding TogglePaletteCommand}" />
+    <KeyBinding Modifiers="Ctrl" Key="B" Command="{Binding ToggleNavCommand}" />
+    <KeyBinding Modifiers="Ctrl" Key="D1" Command="{Binding NavigateCommand}" CommandParameter="Device" />
+    <KeyBinding Modifiers="Ctrl" Key="D2" Command="{Binding NavigateCommand}" CommandParameter="Apps" />
+    <KeyBinding Modifiers="Ctrl" Key="D3" Command="{Binding NavigateCommand}" CommandParameter="Files" />
+    <KeyBinding Modifiers="Ctrl" Key="D4" Command="{Binding NavigateCommand}" CommandParameter="Debug" />
+    <KeyBinding Modifiers="Ctrl" Key="D5" Command="{Binding NavigateCommand}" CommandParameter="Console" />
+    <KeyBinding Modifiers="Ctrl" Key="D6" Command="{Binding NavigateCommand}" CommandParameter="Cast" />
+    <KeyBinding Modifiers="Ctrl" Key="D7" Command="{Binding NavigateCommand}" CommandParameter="Developer" />
+    <KeyBinding Modifiers="Ctrl" Key="D8" Command="{Binding NavigateCommand}" CommandParameter="Driver" />
+    <KeyBinding Modifiers="Ctrl" Key="D9" Command="{Binding NavigateCommand}" CommandParameter="Nmea" />
+  </Window.InputBindings>
   <Window.Resources>
     <conv:NavWidthConverter x:Key="NavWidthConverter" />
     <conv:NavToggleTextConverter x:Key="NavToggleTextConverter" />
+    <conv:LocTextConverter x:Key="LocText" />
     <conv:NavLabelVisibilityConverter x:Key="NavLabelVisibility" />
     <conv:PageActiveConverter x:Key="PageActive" />
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
@@ -69,6 +85,25 @@
       <Setter Property="FontSize" Value="14" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
       <Setter Property="Visibility" Value="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NavLabelVisibility}}" />
+    </Style>
+    <!-- 导航分组：展开时显示小标题，折叠时显示细分隔线。 -->
+    <Style x:Key="NavGroupLabel" TargetType="TextBlock">
+      <Setter Property="Margin" Value="10,12,0,4" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Visibility" Value="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NavLabelVisibility}}" />
+    </Style>
+    <Style x:Key="NavGroupLine" TargetType="Border">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Margin" Value="8,8" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Border}" />
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+          <Setter Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="NavToggleIcon" TargetType="ContentControl" BasedOn="{StaticResource Icon.Glyph}">
       <Setter Property="Content" Value="{StaticResource Icon.Nav.Collapse}" />
@@ -174,6 +209,7 @@
                     </Ellipse.Style>
                   </Ellipse>
                 </Grid>
+                <ctrl:DeviceTagBadge Identity="{Binding CurrentIdentity}" LabelMode="None" Margin="0,0,6,0" />
                 <TextBlock Text="{Binding ChipPrimaryText}" FontSize="12"
                            Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" />
                 <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="4" VerticalAlignment="Center"
@@ -215,9 +251,8 @@
                             <Setter Property="Template">
                               <Setter.Value>
                                 <ControlTemplate TargetType="ItemsControl">
-                                  <TextBlock Margin="12,16" FontSize="12"
-                                             Foreground="{DynamicResource Brush.TextSecondary}"
-                                             Text="{DynamicResource Loc.7fac7b8b33689a49}" />
+                                  <ctrl:EmptyState Kind="NoDevice"
+                                                   ActionCommand="{Binding DataContext.RefreshDevicesCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                                 </ControlTemplate>
                               </Setter.Value>
                             </Setter>
@@ -266,7 +301,10 @@
                               </Ellipse.Style>
                             </Ellipse>
                             <StackPanel Grid.Column="1" Margin="8,0">
-                              <TextBlock FontWeight="SemiBold" FontSize="13" Text="{Binding ModelName}" />
+                              <StackPanel Orientation="Horizontal">
+                                <ctrl:DeviceTagBadge Identity="{Binding Identity}" LabelMode="None" Margin="0,0,6,0" />
+                                <TextBlock FontWeight="SemiBold" FontSize="13" Text="{Binding ModelName}" VerticalAlignment="Center" />
+                              </StackPanel>
                               <TextBlock FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource Brush.TextSecondary}">
                                 <Run Text="Android "/><Run Text="{Binding AndroidVersion, Mode=OneWay}"/>
                                 <Run Text=" · "/><Run Text="{Binding Channel, Mode=OneWay}"/>
@@ -306,7 +344,7 @@
     <Grid x:Name="BodyGrid" Grid.Row="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="NavColumn" Width="Auto" />
-        <ColumnDefinition x:Name="WorkColumn" Width="*" MinWidth="300" />
+        <ColumnDefinition x:Name="WorkColumn" Width="*" MinWidth="480" />
         <ColumnDefinition x:Name="SplitterColumn" Width="5" />
         <ColumnDefinition x:Name="MirrorColumn" Width="320" MinWidth="240" MaxWidth="720" />
       </Grid.ColumnDefinitions>
@@ -334,6 +372,7 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                         VerticalAlignment="Stretch">
           <StackPanel>
+            <TextBlock Style="{StaticResource NavGroupLabel}" Text="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource LocText}, ConverterParameter=设备}" />
             <Button Style="{StaticResource NavItemStyle}" ToolTip="{DynamicResource Loc.6c07bb6fd4b612d1}" AutomationProperties.Name="{DynamicResource Loc.6c07bb6fd4b612d1}"
                     Command="{Binding NavigateCommand}" CommandParameter="Device"
                     Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Device, Mode=OneWay}">
@@ -358,6 +397,8 @@
                 <TextBlock Style="{StaticResource NavLabel}" Text="{DynamicResource Loc.b3bd5ac7cc4d668b}" />
               </StackPanel>
             </Button>
+            <Border Style="{StaticResource NavGroupLine}" />
+            <TextBlock Style="{StaticResource NavGroupLabel}" Text="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource LocText}, ConverterParameter=调试}" />
             <Button Style="{StaticResource NavItemStyle}" ToolTip="{DynamicResource Loc.6eec62f86b8a8d3d}" AutomationProperties.Name="{DynamicResource Loc.6eec62f86b8a8d3d}"
                     Command="{Binding NavigateCommand}" CommandParameter="Debug"
                     Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Debug, Mode=OneWay}">
@@ -382,6 +423,8 @@
                 <TextBlock Style="{StaticResource NavLabel}" Text="{DynamicResource Loc.ee252ddab888f626}" />
               </StackPanel>
             </Button>
+            <Border Style="{StaticResource NavGroupLine}" />
+            <TextBlock Style="{StaticResource NavGroupLabel}" Text="{Binding DataContext.NavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource LocText}, ConverterParameter=专项}" />
             <Button Style="{StaticResource NavItemStyle}" ToolTip="{DynamicResource Loc.34bd7e4f0db19269}" AutomationProperties.Name="{DynamicResource Loc.34bd7e4f0db19269}"
                     Command="{Binding NavigateCommand}" CommandParameter="Developer"
                     Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Developer, Mode=OneWay}">
@@ -418,6 +461,11 @@
             <TranslateTransform x:Name="PageHostSlide" />
           </ContentControl.RenderTransform>
         </ContentControl>
+        <!-- 提示条：工作区右下角，不压在投屏原生窗口上。 -->
+        <ctrl:CommandPaletteView DataContext="{Binding Palette}" Panel.ZIndex="20"
+                                 Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}" />
+        <ctrl:ToastHost DataContext="{Binding Notifier}" Panel.ZIndex="10"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" />
       </Grid>
 
       <GridSplitter x:Name="MirrorSplitter" Grid.Column="2" Width="5" HorizontalAlignment="Stretch"
@@ -434,6 +482,16 @@
         <DockPanel>
           <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="8">
             <StackPanel>
+                <!-- 录屏计时：原生投屏窗口上无法叠加 WPF 元素，所以放在工具栏最上方；圆点不闪烁（MOTION 1）。 -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
+                            Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}"
+                            AutomationProperties.LiveSetting="Polite"
+                            AutomationProperties.Name="{Binding RecordingBadgeText}">
+                  <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
+                  <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12"
+                             FontFamily="{DynamicResource Font.Mono}"
+                             Foreground="{DynamicResource Brush.Danger}" Text="{Binding RecordingBadgeText}" />
+                </StackPanel>
                 <WrapPanel>
                   <Button Margin="0,0,6,0" Style="{StaticResource Button.Primary}" Command="{Binding StartMirrorCommand}"
                           ToolTip="{DynamicResource Loc.8f4399fa6983e74c}" AutomationProperties.Name="{DynamicResource Loc.8f4399fa6983e74c}">
@@ -498,6 +556,17 @@
                         Command="{Binding StartMirrorRecordCommand}">
                   <ContentControl Style="{StaticResource Icon.Glyph}" Width="16" Height="16" Content="{StaticResource Icon.Mirror.Record}" />
                 </Button>
+                <!-- 一键证据：点按钮直接采集；右侧小箭头打开配置菜单。 -->
+                <Button Style="{StaticResource Button.Icon}" Margin="4,0,0,0"
+                        ToolTip="{Binding EvidenceToolTip}" AutomationProperties.Name="{Binding EvidenceLabel}"
+                        Command="{Binding CaptureEvidenceCommand}">
+                  <ContentControl Style="{StaticResource Icon.Glyph}" Width="16" Height="16" Content="{StaticResource Icon.Evidence}" />
+                </Button>
+                <Button x:Name="EvidenceMenuButton" Style="{StaticResource Button.Icon}" Width="18" MinWidth="18" Padding="0"
+                        ToolTip="{Binding EvidenceOptionsLabel}" AutomationProperties.Name="{Binding EvidenceOptionsLabel}"
+                        Click="OnEvidenceMenuClick">
+                  <ContentControl Style="{StaticResource Icon.Glyph}" Width="10" Height="10" Content="{StaticResource Icon.Chevron.Down}" />
+                </Button>
                 <Button Style="{StaticResource Button.Icon}" Margin="4,0,0,0"
                         ToolTip="{Binding CopyDeviceTextToolTip}" AutomationProperties.Name="{Binding CopyDeviceTextLabel}"
                         Command="{Binding CopyDeviceTextCommand}">
@@ -542,6 +611,9 @@
                          TextAlignment="Center" Foreground="{DynamicResource Brush.TextSecondary}" />
               <ctrl:ScrcpyHwndHost x:Name="MirrorHost" Margin="0"
                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+              <!-- 重连期间显示的最后一帧（WPF 位图，原生窗口此时已隐藏）。 -->
+              <Image x:Name="MirrorLastFrame" Stretch="Uniform" Visibility="Collapsed" Panel.ZIndex="3"
+                     RenderOptions.BitmapScalingMode="HighQuality" />
               <Border x:Name="MirrorLoading" Visibility="Collapsed" Background="{DynamicResource Brush.Background}" Panel.ZIndex="4">
                 <Border MaxWidth="220" Margin="12" Padding="18,16" MinHeight="96"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -554,6 +626,19 @@
                   <StackPanel>
                     <TextBlock Text="{DynamicResource Loc.45c62a4d0c56383f}" FontSize="14" FontWeight="SemiBold"
                                HorizontalAlignment="Center" Foreground="{DynamicResource Brush.Text}" />
+                    <TextBlock Margin="0,6,0,0" FontSize="12" HorizontalAlignment="Center" TextWrapping="Wrap"
+                               TextAlignment="Center" Foreground="{DynamicResource Brush.TextSecondary}"
+                               Text="{Binding MirrorReconnectText}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding MirrorReconnectText}" Value="">
+                              <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
                     <ProgressBar Margin="0,14,0,0" Height="6" IsIndeterminate="True"
                                  Style="{StaticResource ProgressBar.Meter}"
                                  Foreground="{DynamicResource Brush.Accent}" />
@@ -567,8 +652,84 @@
     </Grid>
 
     <Border Grid.Row="2" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0">
-      <TextBlock Margin="12,0" VerticalAlignment="Center" FontSize="11"
-                 Foreground="{DynamicResource Brush.TextSecondary}" Text="{Binding StatusText}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Margin="12,0" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource Brush.TextSecondary}" Text="{Binding StatusText}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center"
+                    Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+          <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
+          <TextBlock Margin="5,0,0,0" FontSize="11" FontFamily="{DynamicResource Font.Mono}"
+                     Foreground="{DynamicResource Brush.Danger}" Text="{Binding RecordingBadgeText}" />
+        </StackPanel>
+        <ctrl:DeviceTagBadge Grid.Column="2" Identity="{Binding CurrentIdentity}" LabelMode="Full"
+                             Margin="0,0,12,0" FontSize="11"
+                             Foreground="{DynamicResource Brush.TextSecondary}" />
+        <!-- 任务中心入口：点开向上弹出面板；面板打开时禁止再次点击，避免 StaysOpen=False 的关了又开。 -->
+        <ToggleButton x:Name="TaskCenterToggle" Grid.Column="3" Height="28" Padding="10,0"
+                      DataContext="{Binding Tasks}"
+                      IsChecked="{Binding IsOpen, Mode=TwoWay}"
+                      Background="Transparent" BorderThickness="1,0,0,0"
+                      BorderBrush="{DynamicResource Brush.Border}"
+                      Foreground="{DynamicResource Brush.TextSecondary}"
+                      AutomationProperties.Name="{Binding SummaryText}"
+                      ToolTip="{Binding SummaryText}">
+          <ToggleButton.Style>
+            <Style TargetType="ToggleButton">
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="bg" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+                      <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="bg" Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="bg" Property="Background" Value="{DynamicResource Brush.AccentMuted}" />
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOpen, ElementName=TaskCenterPopup}" Value="True">
+                  <Setter Property="IsHitTestVisible" Value="False" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </ToggleButton.Style>
+          <StackPanel Orientation="Horizontal">
+            <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14"
+                            Content="{StaticResource Icon.Task}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+            <TextBlock Margin="6,0,0,0" FontSize="11" VerticalAlignment="Center" Text="{Binding SummaryText}" />
+            <Border Margin="6,0,0,0" Padding="5,0" CornerRadius="7" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.DangerBg}"
+                    Visibility="{Binding HasUnseenFailures, Converter={StaticResource BoolToVis}}">
+              <TextBlock FontSize="11" Foreground="{DynamicResource Brush.Danger}" Text="{Binding FailureBadgeText}" />
+            </Border>
+          </StackPanel>
+        </ToggleButton>
+        <Popup x:Name="TaskCenterPopup" Grid.Column="3"
+               DataContext="{Binding Tasks}"
+               IsOpen="{Binding IsOpen, Mode=TwoWay}"
+               PlacementTarget="{Binding ElementName=TaskCenterToggle}"
+               Placement="Top" HorizontalOffset="-300" VerticalOffset="-6"
+               AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade">
+          <ctrl:TaskCenterPanel Margin="8" />
+        </Popup>
+      </Grid>
     </Border>
   </Grid>
 </Window>

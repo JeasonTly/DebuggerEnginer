@@ -502,7 +502,7 @@ public sealed partial class DriverPageViewModel
     {
         if (string.IsNullOrWhiteSpace(KernelLogText))
         {
-            MessageBox.Show(Loc.T("当前没有可导出的内核日志文本。"), Loc.T("导出日志"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("当前没有可导出的内核日志文本。"));
             return;
         }
 
@@ -524,11 +524,12 @@ public sealed partial class DriverPageViewModel
         var serial = GetOnlineSerial();
         if (serial is null) return;
 
-        if (MessageBox.Show(
-                Loc.F($"确认立即重启设备 {serial} 并在重连后校验 boot_id 抓取早启动内核日志？"),
+        if (!DangerConfirm.Ask(new DangerRequest(
                 Loc.T("重启并抓早启动日志"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                Body: Loc.T("设备会立即重启，重连后校验 boot_id 并抓取早启动内核日志。"),
+                Command: $"adb -s {serial} reboot && adb -s {serial} wait-for-device",
+                Serial: serial,
+                ConfirmLabel: Loc.T("重启"))))
         {
             return;
         }
@@ -1383,7 +1384,7 @@ public sealed partial class DriverPageViewModel
             }
             else
             {
-                MessageBox.Show(msg, Loc.T("写入 tinymix 失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ErrorDialog.Show(Loc.T("写入 tinymix 失败"), msg);
             }
         }
         finally
@@ -1498,7 +1499,7 @@ public sealed partial class DriverPageViewModel
         var ep = SelectedPlaybackEndpoint;
         if (serial is null || ep is null)
         {
-            MessageBox.Show(Loc.T("请先选择一个可用的播放 PCM 端点。"), Loc.T("音频播放"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("请先选择一个可用的播放 PCM 端点。"));
             return;
         }
 
@@ -1590,7 +1591,7 @@ public sealed partial class DriverPageViewModel
                 }
                 else
                 {
-                    MessageBox.Show(fin.SummaryMessage, Loc.T("录音拉取失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ErrorDialog.Show(Loc.T("录音拉取失败"), fin.SummaryMessage);
                 }
             }
             finally
@@ -1605,7 +1606,7 @@ public sealed partial class DriverPageViewModel
         var ep = SelectedCaptureEndpoint;
         if (serial is null || ep is null)
         {
-            MessageBox.Show(Loc.T("请先选择一个支持录制的 PCM 端点。"), Loc.T("设备端录音"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Notifier.Current?.Warn(Loc.T("请先选择一个支持录制的 PCM 端点。"));
             return;
         }
 
@@ -1634,7 +1635,7 @@ public sealed partial class DriverPageViewModel
             }
             else
             {
-                MessageBox.Show(msg, Loc.T("启动录音失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ErrorDialog.Show(Loc.T("启动录音失败"), msg);
             }
         }
         finally
