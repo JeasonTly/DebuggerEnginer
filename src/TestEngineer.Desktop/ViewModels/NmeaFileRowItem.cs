@@ -6,7 +6,7 @@ using TestEngineer.Core.Gnss;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class NmeaFileRowItem : ObservableObject
+public sealed partial class NmeaFileRowItem : LocalizedObservableObject
 {
     public NmeaFileRowItem(NmeaFileStats stats)
     {
@@ -14,7 +14,6 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         RelativePath = stats.RelativePath;
         FullPath = stats.Path;
         Verdict = stats.Verdict;
-        StatusText = FormatVerdict(stats);
         GgaCount = stats.Counts.TotalGga;
         AnomalyCount = stats.Counts.AnomalyLines;
         FixedPercent = Percent(stats.Counts.Fixed, stats.Counts.TotalGga);
@@ -40,10 +39,6 @@ public sealed partial class NmeaFileRowItem : ObservableObject
         OtherStar = Star(stats.Counts.Other, stats.Counts.TotalGga);
 
         DistributionDetails = BuildDistributionDetails(stats.Counts);
-        DistributionToolTip = string.Join(
-            Environment.NewLine,
-            DistributionDetails.Select(d => $"{d.Label}  {d.Count}  ({d.PercentText})"));
-        TimeRangeText = FormatTimeRange(stats.FirstUtcTime, stats.LastUtcTime);
         AnomalySamples = stats.AnomalySamples;
         IsValid = stats.IsIncludedInAggregate;
         HasAnomalies = stats.Verdict == NmeaFileVerdict.ValidWithAnomalies || stats.Counts.AnomalyLines > 0;
@@ -59,7 +54,7 @@ public sealed partial class NmeaFileRowItem : ObservableObject
 
     public NmeaFileVerdict Verdict { get; }
 
-    public string StatusText { get; }
+    public string StatusText => FormatVerdict(Stats);
 
     public int GgaCount { get; }
 
@@ -101,11 +96,12 @@ public sealed partial class NmeaFileRowItem : ObservableObject
 
     public GridLength OtherStar { get; }
 
-    public string DistributionToolTip { get; }
+    public string DistributionToolTip => string.Join(Environment.NewLine,
+        DistributionDetails.Select(d => $"{d.Label}  {d.Count}  ({d.PercentText})"));
 
     public IReadOnlyList<NmeaDistributionDetail> DistributionDetails { get; }
 
-    public string TimeRangeText { get; }
+    public string TimeRangeText => FormatTimeRange(Stats.FirstUtcTime, Stats.LastUtcTime);
 
     public IReadOnlyList<NmeaAnomalySample> AnomalySamples { get; }
 
@@ -146,27 +142,27 @@ public sealed partial class NmeaFileRowItem : ObservableObject
     {
         if (counts.TotalGga <= 0)
         {
-            return [new NmeaDistributionDetail("无 GGA", 0, "—", "#9AA8BA")];
+            return [new NmeaDistributionDetail(Loc.T("无 GGA"), 0, "—", "#9AA8BA")];
         }
 
         return
         [
-            new("固定", counts.Fixed, Percent(counts.Fixed, counts.TotalGga), "#1F7A4C"),
-            new("浮点", counts.Float, Percent(counts.Float, counts.TotalGga), "#2F6FED"),
-            new("差分", counts.Dgps, Percent(counts.Dgps, counts.TotalGga), "#A15C12"),
-            new("单点", counts.Single, Percent(counts.Single, counts.TotalGga), "#C4873A"),
-            new("未定位", counts.Invalid, Percent(counts.Invalid, counts.TotalGga), "#C23B4A"),
-            new("其他", counts.Other, Percent(counts.Other, counts.TotalGga), "#9AA8BA"),
+            new(Loc.T("固定"), counts.Fixed, Percent(counts.Fixed, counts.TotalGga), "#1F7A4C"),
+            new(Loc.T("浮点"), counts.Float, Percent(counts.Float, counts.TotalGga), "#2F6FED"),
+            new(Loc.T("差分"), counts.Dgps, Percent(counts.Dgps, counts.TotalGga), "#A15C12"),
+            new(Loc.T("单点"), counts.Single, Percent(counts.Single, counts.TotalGga), "#C4873A"),
+            new(Loc.T("未定位"), counts.Invalid, Percent(counts.Invalid, counts.TotalGga), "#C23B4A"),
+            new(Loc.T("其他"), counts.Other, Percent(counts.Other, counts.TotalGga), "#9AA8BA"),
         ];
     }
 
     private static string FormatVerdict(NmeaFileStats stats) => stats.Verdict switch
     {
-        NmeaFileVerdict.Valid => "有效",
-        NmeaFileVerdict.ValidWithAnomalies => $"有效·含异常({stats.Counts.AnomalyLines})",
-        NmeaFileVerdict.NoGga => "跳过·无 GGA",
-        NmeaFileVerdict.NotNmea => "跳过·非 NMEA",
-        NmeaFileVerdict.ReadFailed => "读取失败",
+        NmeaFileVerdict.Valid => Loc.T("有效"),
+        NmeaFileVerdict.ValidWithAnomalies => Loc.F($"有效·含异常({stats.Counts.AnomalyLines})"),
+        NmeaFileVerdict.NoGga => Loc.T("跳过·无 GGA"),
+        NmeaFileVerdict.NotNmea => Loc.T("跳过·非 NMEA"),
+        NmeaFileVerdict.ReadFailed => Loc.T("读取失败"),
         _ => stats.Verdict.ToString(),
     };
 
@@ -183,11 +179,11 @@ public sealed partial class NmeaFileRowItem : ObservableObject
     }
 }
 
-public sealed class NmeaDistributionDetail
+public sealed class NmeaDistributionDetail : LocalizedObservableObject
 {
     public NmeaDistributionDetail(string label, int count, string percentText, string colorHex)
     {
-        Label = label;
+        _label = label;
         Count = count;
         PercentText = percentText;
         var color = (Color)ColorConverter.ConvertFromString(colorHex)!;
@@ -195,7 +191,8 @@ public sealed class NmeaDistributionDetail
         Swatch.Freeze();
     }
 
-    public string Label { get; }
+    private readonly string _label;
+    public string Label => Loc.Refresh(_label);
 
     public int Count { get; }
 
@@ -205,9 +202,10 @@ public sealed class NmeaDistributionDetail
 }
 
 /// <summary>汇总区横向条分段。</summary>
-public sealed class NmeaShareSegment
+public sealed class NmeaShareSegment : LocalizedObservableObject
 {
-    public required string Label { get; init; }
+    private string _label = "";
+    public required string Label { get => Loc.Refresh(_label); init => _label = value; }
 
     public required string PercentText { get; init; }
 

@@ -24,7 +24,7 @@ public enum AppPage
     About,
 }
 
-public sealed partial class DeviceListItem : ObservableObject
+public sealed partial class DeviceListItem : LocalizedObservableObject
 {
     public DeviceListItem(AndroidDevice device, bool isCurrent, string? androidVersion = null, string? buildType = null)
     {
@@ -35,9 +35,6 @@ public sealed partial class DeviceListItem : ObservableObject
         ModelName = !string.IsNullOrWhiteSpace(device.Model)
             ? device.Model.Replace('_', '-')
             : (device.Product ?? device.Serial);
-        Channel = ResolveChannel(device);
-        StatusLabel = FormatStatusLabel(device.State);
-        ChipPrimary = $"{ModelName} · Android {AndroidVersion} · {Channel}";
     }
 
     internal static string ResolveChannel(AndroidDevice device)
@@ -49,7 +46,7 @@ public sealed partial class DeviceListItem : ObservableObject
 
         if (device.Serial.Contains(':', StringComparison.Ordinal))
         {
-            return "网络";
+            return Loc.T("网络");
         }
 
         return "USB";
@@ -57,36 +54,36 @@ public sealed partial class DeviceListItem : ObservableObject
 
     internal static string FormatStatusLabel(DeviceState state) => state switch
     {
-        DeviceState.Device => "在线",
-        DeviceState.Unauthorized or DeviceState.Authorizing => "待授权",
-        DeviceState.Offline => "离线",
-        DeviceState.Connecting => "连接中",
-        DeviceState.NoPermissions => "无权限",
-        _ => "不可用",
+        DeviceState.Device => Loc.T("在线"),
+        DeviceState.Unauthorized or DeviceState.Authorizing => Loc.T("待授权"),
+        DeviceState.Offline => Loc.T("离线"),
+        DeviceState.Connecting => Loc.T("连接中"),
+        DeviceState.NoPermissions => Loc.T("无权限"),
+        _ => Loc.T("不可用"),
     };
 
     /// <summary>选择未就绪设备时的提示（未认证单独说明）。</summary>
     internal static (string Title, string Message) FormatUnavailablePrompt(string displayName, DeviceState state) =>
         state is DeviceState.Unauthorized or DeviceState.Authorizing
-            ? ("等待设备授权",
-                $"「{displayName}」已开启 USB 调试，但尚未授权本电脑。\n请在手机上点击「允许 USB 调试」后再试。")
-            : ("设备不可用",
-                $"「{displayName}」当前不可用（{FormatStatusLabel(state)}）。");
+            ? (Loc.T("等待设备授权"),
+                Loc.F($"「{displayName}」已开启 USB 调试，但尚未授权本电脑。\n请在手机上点击「允许 USB 调试」后再试。"))
+            : (Loc.T("设备不可用"),
+                Loc.F($"「{displayName}」当前不可用（{FormatStatusLabel(state)}）。"));
 
     public AndroidDevice Device { get; }
     public bool IsCurrent { get; }
     public string ModelName { get; }
     public string AndroidVersion { get; }
     public string BuildType { get; }
-    public string Channel { get; }
-    public string StatusLabel { get; }
-    public string ChipPrimary { get; }
+    public string Channel => ResolveChannel(Device);
+    public string StatusLabel => FormatStatusLabel(Device.State);
+    public string ChipPrimary => $"{ModelName} · Android {AndroidVersion} · {Channel}";
     public string Serial => Device.Serial;
     public bool IsOnline => Device.IsOnline;
     public DeviceState State => Device.State;
 }
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
     private readonly IAppSettings _settings;
@@ -195,24 +192,24 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private AppPage _currentPage;
     [ObservableProperty] private bool _navCollapsed;
     [ObservableProperty] private double _mirrorWidth = 320;
-    [ObservableProperty] private string _statusText = "就绪";
-    [ObservableProperty] private string _mirrorStatus = "投屏未启动";
+    [ObservableProperty] private string _statusText = Loc.T("就绪");
+    [ObservableProperty] private string _mirrorStatus = Loc.T("投屏未启动");
     [ObservableProperty] private object? _currentPageViewModel;
     [ObservableProperty] private bool _isDeviceMenuOpen;
-    [ObservableProperty] private string _chipPrimaryText = "未连接设备";
+    [ObservableProperty] private string _chipPrimaryText = Loc.T("未连接设备");
     [ObservableProperty] private string _chipBuildTag = "—";
-    [ObservableProperty] private string _chipStatusText = "离线";
+    [ObservableProperty] private string _chipStatusText = Loc.T("离线");
     [ObservableProperty] private bool _chipIsOnline;
     [ObservableProperty] private bool _isMirrorFullscreen;
-    [ObservableProperty] private string _mirrorFullscreenLabel = "全屏";
+    [ObservableProperty] private string _mirrorFullscreenLabel = Loc.T("全屏");
     [ObservableProperty] private bool _isRecording;
-    [ObservableProperty] private string _recordActionLabel = "录屏开始";
+    [ObservableProperty] private string _recordActionLabel = Loc.T("录屏开始");
 
-    partial void OnIsRecordingChanged(bool value) => RecordActionLabel = value ? "录屏结束" : "录屏开始";
+    partial void OnIsRecordingChanged(bool value) => RecordActionLabel = value ? Loc.T("录屏结束") : Loc.T("录屏开始");
 
     partial void OnIsMirrorFullscreenChanged(bool value)
     {
-        MirrorFullscreenLabel = value ? "退出全屏" : "全屏";
+        MirrorFullscreenLabel = value ? Loc.T("退出全屏") : Loc.T("全屏");
         MirrorLayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -346,7 +343,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_devices.Current is null || !_devices.Current.IsOnline)
         {
-            MirrorStatus = "无在线设备";
+            MirrorStatus = Loc.T("无在线设备");
             return;
         }
 
@@ -360,11 +357,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (record)
             {
                 recordPath = _castPage.CreateRecordPath(serial);
-                MirrorStatus = "正在启动投屏并录制…";
+                MirrorStatus = Loc.T("正在启动投屏并录制…");
             }
             else
             {
-                MirrorStatus = "正在启动 scrcpy…";
+                MirrorStatus = Loc.T("正在启动 scrcpy…");
             }
 
             // dumpsys 在旋转瞬间常滞后；若已有 Texture 确认的比例，禁止被旧 dumpsys 覆盖
@@ -390,8 +387,8 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             MirrorStatus = _mirror.WindowHandle == IntPtr.Zero
-                ? "已启动（等待窗口嵌入）"
-                : "投屏运行中";
+                ? Loc.T("已启动（等待窗口嵌入）")
+                : Loc.T("投屏运行中");
             MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
             UpdateStatus();
             StartOrientationWatch(serial, epoch);
@@ -399,7 +396,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             if (epoch != _mirrorEpoch) return;
-            MirrorStatus = "启动失败：" + ex.Message;
+            MirrorStatus = Loc.T("启动失败：") + ex.Message;
             if (record)
             {
                 IsRecording = false;
@@ -488,7 +485,7 @@ public sealed partial class MainViewModel : ObservableObject
         _restartingForOrient = true;
         try
         {
-            MirrorStatus = "方向已切换，正在重建投屏…";
+            MirrorStatus = Loc.T("方向已切换，正在重建投屏…");
             await StartMirrorCoreAsync(record: false);
         }
         finally
@@ -517,8 +514,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (changed || Math.Abs(MirrorWidth - before) > 0.5)
         {
             MirrorStatus = aspect >= 1.0
-                ? (fromVideo ? "投屏运行中（横屏）" : "投屏运行中（横屏自适应）")
-                : (fromVideo ? "投屏运行中（竖屏）" : "投屏运行中（竖屏自适应）");
+                ? (fromVideo ? Loc.T("投屏运行中（横屏）") : Loc.T("投屏运行中（横屏自适应）"))
+                : (fromVideo ? Loc.T("投屏运行中（竖屏）") : Loc.T("投屏运行中（竖屏自适应）"));
             MirrorLayoutChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -655,7 +652,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (_mirror.State == MirrorSessionState.Failed && _preferMirrorRunning)
         {
-            MirrorStatus = "投屏中断，正在重连…";
+            MirrorStatus = Loc.T("投屏中断，正在重连…");
             ScheduleReconnect();
         }
         else if (_mirror.State == MirrorSessionState.Running)
@@ -716,7 +713,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (_preferMirrorRunning)
         {
-            MirrorStatus = "正在加载投屏…";
+            MirrorStatus = Loc.T("正在加载投屏…");
             MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -747,7 +744,7 @@ public sealed partial class MainViewModel : ObservableObject
             await _mirror.StopAsync();
         }
 
-        MirrorStatus = "投屏已停止";
+        MirrorStatus = Loc.T("投屏已停止");
         MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
         UpdateStatus();
     }
@@ -772,7 +769,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!string.IsNullOrWhiteSpace(path))
         {
-            SavedFileNotice.Show("录屏", path);
+            SavedFileNotice.Show(Loc.T("录屏"), path);
         }
 
         if (restartMirror && _preferMirrorRunning)
@@ -789,6 +786,29 @@ public sealed partial class MainViewModel : ObservableObject
         await _adb.RunAsync(["shell", "input", "keyevent", keycode], serial, TimeSpan.FromSeconds(10));
     }
 
+    public string CopyDeviceTextLabel => Loc.T("复制设备文字");
+    public string CopyDeviceTextToolTip => Loc.T("先在设备中选中文字，再复制到 Windows 剪贴板");
+
+    private bool CanCopyDeviceText() => _devices.Current?.IsOnline == true && _mirror.State == MirrorSessionState.Running;
+
+    [RelayCommand(CanExecute = nameof(CanCopyDeviceText))]
+    private async Task CopyDeviceTextAsync()
+    {
+        if (!CanCopyDeviceText()) return;
+        var serial = _devices.Current!.Serial;
+        try
+        {
+            var result = await _adb.RunAsync(["shell", "input", "keyevent", "KEYCODE_COPY"], serial, TimeSpan.FromSeconds(10));
+            MirrorStatus = result.Succeeded
+                ? Loc.T("已请求设备复制；请在 Windows 中粘贴。未更新时请先在设备中选中文字。")
+                : Loc.T("复制请求失败，请检查设备连接后重试：") + result.FailureMessage;
+        }
+        catch (Exception ex)
+        {
+            MirrorStatus = Loc.T("复制请求失败，请检查设备连接后重试：") + ex.Message;
+        }
+    }
+
     [RelayCommand]
     private async Task ScreenshotAsync()
     {
@@ -802,13 +822,13 @@ public sealed partial class MainViewModel : ObservableObject
         var result = await _debug.CaptureScreenshotAsync(serial, path);
         if (result.Succeeded)
         {
-            MirrorStatus = "投屏运行中";
-            SavedFileNotice.Show("截屏", path);
+            MirrorStatus = Loc.T("投屏运行中");
+            SavedFileNotice.Show(Loc.T("截屏"), path);
         }
         else
         {
-            MirrorStatus = "截屏失败：" + result.FailureMessage;
-            SavedFileNotice.Show("截屏", path, failed: true, detail: result.FailureMessage);
+            MirrorStatus = Loc.T("截屏失败：") + result.FailureMessage;
+            SavedFileNotice.Show(Loc.T("截屏"), path, failed: true, detail: result.FailureMessage);
         }
     }
 
@@ -848,7 +868,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _activeMirrorSerial = null;
                 StopOrientationWatch();
                 await _mirror.StopAsync();
-                MirrorStatus = "无在线设备";
+                MirrorStatus = Loc.T("无在线设备");
                 MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
                 UpdateStatus();
             }
@@ -1006,9 +1026,9 @@ public sealed partial class MainViewModel : ObservableObject
         var cur = _devices.Current;
         if (cur is null)
         {
-            ChipPrimaryText = "未连接设备";
+            ChipPrimaryText = Loc.T("未连接设备");
             ChipBuildTag = "—";
-            ChipStatusText = "离线";
+            ChipStatusText = Loc.T("离线");
             ChipIsOnline = false;
             return;
         }
@@ -1042,12 +1062,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpdateStatus()
     {
+        CopyDeviceTextCommand.NotifyCanExecuteChanged();
         var online = Devices.Count(d => d.IsOnline);
-        var cur = _devices.Current?.DisplayName ?? "未选择设备";
-        StatusText = $"在线 {online}/{Devices.Count} · 当前 {cur} · 投屏 {_mirror.State}";
+        var cur = _devices.Current?.DisplayName ?? Loc.T("未选择设备");
+        StatusText = Loc.F($"在线 {online}/{Devices.Count} · 当前 {cur} · 投屏 {_mirror.State}");
         if (_mirror.State == MirrorSessionState.Running && string.IsNullOrWhiteSpace(MirrorStatus))
         {
-            MirrorStatus = "投屏运行中";
+            MirrorStatus = Loc.T("投屏运行中");
         }
     }
 

@@ -99,7 +99,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         if (rootMsg.Contains("cannot run as root in production builds", StringComparison.OrdinalIgnoreCase))
         {
             var current = await SafeProbeAsync(serial, cancellationToken).ConfigureAwait(false);
-            return (false, "当前为量产 user 固件，adbd 拒绝切换为 root。", current);
+            return (false, Loc.T("当前为量产 user 固件，adbd 拒绝切换为 root。"), current);
         }
 
         _ = await _runner.RunAsync(["wait-for-device"], serial, TimeSpan.FromSeconds(15), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -107,8 +107,8 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
 
         var updated = await ProbeEnvironmentAsync(serial, cancellationToken).ConfigureAwait(false);
         return updated.IsRoot
-            ? (true, "已切换为 root (uid=0)。", updated)
-            : (false, string.IsNullOrWhiteSpace(rootMsg) ? "执行 adb root 后仍非 uid=0。" : rootMsg.Trim(), updated);
+            ? (true, Loc.T("已切换为 root (uid=0)。"), updated)
+            : (false, string.IsNullOrWhiteSpace(rootMsg) ? Loc.T("执行 adb root 后仍非 uid=0。") : rootMsg.Trim(), updated);
     }
 
     public async Task<(bool Succeeded, string CurrentMode, string Message)> SetSeLinuxEnforcingAsync(
@@ -138,8 +138,8 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         var expected = enforcing ? "Enforcing" : "Permissive";
         var ok = mode.Equals(expected, StringComparison.OrdinalIgnoreCase);
         var msg = ok
-            ? $"SELinux 已切换为 {mode}。"
-            : $"SELinux 切换未生效（当前：{mode}）：{FirstNonEmpty(res.StandardError, res.StandardOutput, res.FailureMessage).Trim()}";
+            ? Loc.F($"SELinux 已切换为 {mode}。")
+            : Loc.F($"SELinux 切换未生效（当前：{mode}）：{FirstNonEmpty(res.StandardError, res.StandardOutput, res.FailureMessage).Trim()}");
         return (ok, mode, msg);
     }
 
@@ -203,7 +203,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                 return dmesgRes;
             }
 
-            onLine($"[驱动诊断提示] dmesg -w 提前退出（退出码 {dmesgRes.ExitCode}），尝试回退至 /dev/kmsg 独立读取器…");
+            onLine(Loc.F($"[驱动诊断提示] dmesg -w 提前退出（退出码 {dmesgRes.ExitCode}），尝试回退至 /dev/kmsg 独立读取器…"));
         }
 
         if (preferredMode is KernelLogFollowMode.DevKmsg or KernelLogFollowMode.DmesgFollow)
@@ -224,7 +224,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                     if (seq.HasValue && lastSeq.HasValue && seq.Value > lastSeq.Value + 1)
                     {
                         var skipped = seq.Value - lastSeq.Value - 1;
-                        onLine($"[kmsg 缓冲提示] 内核环形缓冲覆盖，跳过 {skipped} 条记录（seq {lastSeq.Value} -> {seq.Value}）");
+                        onLine(Loc.F($"[kmsg 缓冲提示] 内核环形缓冲覆盖，跳过 {skipped} 条记录（seq {lastSeq.Value} -> {seq.Value}）"));
                     }
 
                     if (seq.HasValue)
@@ -261,20 +261,20 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serial);
 
-        onProgress?.Invoke($"正在向 {serial} 发送重启指令（原 boot_id={previousBootId ?? "未知"}）…");
+        onProgress?.Invoke(Loc.F($"正在向 {serial} 发送重启指令（原 boot_id={previousBootId ?? Loc.T("未知")}）…"));
         var rebootRes = await _runner.RunAsync(["reboot"], serial, TimeSpan.FromSeconds(15), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!rebootRes.Succeeded)
         {
-            return (false, $"下发 adb reboot 失败：{rebootRes.FailureMessage}", null);
+            return (false, Loc.F($"下发 adb reboot 失败：{rebootRes.FailureMessage}"), null);
         }
 
         await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
-        onProgress?.Invoke("等待目标设备重新枚举并上线（wait-for-device）…");
+        onProgress?.Invoke(Loc.T("等待目标设备重新枚举并上线（wait-for-device）…"));
 
         var waitRes = await _runner.RunAsync(["wait-for-device"], serial, TimeSpan.FromSeconds(90), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!waitRes.Succeeded)
         {
-            return (false, $"等待设备重连超时或失败：{waitRes.FailureMessage}", null);
+            return (false, Loc.F($"等待设备重连超时或失败：{waitRes.FailureMessage}"), null);
         }
 
         DriverEnvironmentInfo? newEnv = null;
@@ -292,7 +292,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
 
         if (tryAutoRoot && newEnv is { CanRequestAdbRoot: true, IsRoot: false })
         {
-            onProgress?.Invoke("检测到调试固件，正在自动执行 adb root…");
+            onProgress?.Invoke(Loc.T("检测到调试固件，正在自动执行 adb root…"));
             var rootAttempt = await RequestAdbRootAsync(serial, cancellationToken).ConfigureAwait(false);
             if (rootAttempt.UpdatedEnv is not null)
             {
@@ -304,10 +304,10 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
             && !string.IsNullOrWhiteSpace(newEnv?.BootId)
             && string.Equals(previousBootId, newEnv.BootId, StringComparison.OrdinalIgnoreCase))
         {
-            return (false, $"设备已在线但 boot_id 未变化（{newEnv.BootId}），可能未发生真实冷启动。", newEnv);
+            return (false, Loc.F($"设备已在线但 boot_id 未变化（{newEnv.BootId}），可能未发生真实冷启动。"), newEnv);
         }
 
-        return (true, $"设备已完成重启并上线（新 boot_id={newEnv?.BootId ?? "未提供"}）。", newEnv);
+        return (true, Loc.F($"设备已完成重启并上线（新 boot_id={newEnv?.BootId ?? Loc.T("未提供")}）。"), newEnv);
     }
 
     public async Task<GpioSnapshot> CaptureGpioSnapshotAsync(
@@ -338,7 +338,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         {
             return new BusDeviceSnapshot(
                 meta, DriverFieldStatus.TransportFailed,
-                $"总线扫描失败：{rawRes.FailureMessage} 请重试「扫描总线」。",
+                Loc.F($"总线扫描失败：{rawRes.FailureMessage} 请重试「扫描总线」。"),
                 [], rawRes.CombinedOutput);
         }
 
@@ -355,7 +355,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
 
         if (!sysfsPath.StartsWith("/sys/", StringComparison.Ordinal))
         {
-            return "仅允许只读查看 /sys/ 下的节点目录。";
+            return Loc.T("仅允许只读查看 /sys/ 下的节点目录。");
         }
 
         var quoted = QuoteSingle(sysfsPath);
@@ -494,9 +494,9 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         var (status, controls) = TinyAlsaParser.ParseTinyMixControls(cardId, raw, baselineByCtlId);
         var msg = status switch
         {
-            DriverFieldStatus.Available => $"已加载声卡 {cardId} 的 {controls.Count} 个 Mixer 控件。",
-            DriverFieldStatus.PermissionDenied => $"无权限打开 /dev/snd/controlC{cardId}（常见于 user 固件 shell 组未加入 audio）。",
-            _ => string.IsNullOrWhiteSpace(raw) ? "tinymix 未返回控件列表。" : raw.Trim(),
+            DriverFieldStatus.Available => Loc.F($"已加载声卡 {cardId} 的 {controls.Count} 个 Mixer 控件。"),
+            DriverFieldStatus.PermissionDenied => Loc.F($"无权限打开 /dev/snd/controlC{cardId}（常见于 user 固件 shell 组未加入 audio）。"),
+            _ => string.IsNullOrWhiteSpace(raw) ? Loc.T("tinymix 未返回控件列表。") : raw.Trim(),
         };
 
         return (status, msg, controls, raw);
@@ -549,12 +549,12 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         var (isValid, validationError, steps) = TinyAlsaParser.ParseRouteSteps(defaultCardId, rawLines);
         if (!isValid)
         {
-            return new AudioRouteBatchResult(false, [], validationError ?? "通路步骤语法校验失败。");
+            return new AudioRouteBatchResult(false, [], validationError ?? Loc.T("通路步骤语法校验失败。"));
         }
 
         if (steps.Count == 0)
         {
-            return new AudioRouteBatchResult(false, [], "未包含任何可执行的 tinymix 步骤。");
+            return new AudioRouteBatchResult(false, [], Loc.T("未包含任何可执行的 tinymix 步骤。"));
         }
 
         var results = new List<AudioRouteStep>(steps.Count);
@@ -586,11 +586,11 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                 return new AudioRouteBatchResult(
                     false,
                     results,
-                    $"步骤 [{step.TargetControl} = {step.TargetValue}] 失败：{msg}（已记录已执行步骤的原值，可点击一键恢复）");
+                    Loc.F($"步骤 [{step.TargetControl} = {step.TargetValue}] 失败：{msg}（已记录已执行步骤的原值，可点击一键恢复）"));
             }
         }
 
-        return new AudioRouteBatchResult(true, results, $"已成功应用 {results.Count} 步通路配置并保存原值。");
+        return new AudioRouteBatchResult(true, results, Loc.F($"已成功应用 {results.Count} 步通路配置并保存原值。"));
     }
 
     public async Task<AudioRouteBatchResult> RestoreAudioRouteStepsAsync(
@@ -616,8 +616,8 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
 
             if (string.IsNullOrWhiteSpace(step.OriginalValue))
             {
-                errors.Add($"{step.TargetControl}: 无已保存原值");
-                restored.Add(step with { Succeeded = false, ErrorMessage = "无已保存原值" });
+                errors.Add(Loc.F($"{step.TargetControl}: 无已保存原值"));
+                restored.Add(step with { Succeeded = false, ErrorMessage = Loc.T("无已保存原值") });
                 continue;
             }
 
@@ -644,8 +644,8 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         }
 
         return errors.Count == 0
-            ? new AudioRouteBatchResult(true, restored, $"已按逆序恢复 {restored.Count} 项控件原值。")
-            : new AudioRouteBatchResult(false, restored, "部分控件恢复失败：" + string.Join("；", errors));
+            ? new AudioRouteBatchResult(true, restored, Loc.F($"已按逆序恢复 {restored.Count} 项控件原值。"))
+            : new AudioRouteBatchResult(false, restored, Loc.T("部分控件恢复失败：") + string.Join("；", errors));
     }
 
     public async Task<string> QueryPcmInfoAsync(string serial, int cardId, int deviceId, CancellationToken cancellationToken = default)
@@ -669,7 +669,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
 
         if (!File.Exists(localWavPath))
         {
-            return (false, $"本地音频文件不存在：{localWavPath}", null);
+            return (false, Loc.F($"本地音频文件不存在：{localWavPath}"), null);
         }
 
         var sessionId = Guid.NewGuid().ToString("N")[..12];
@@ -683,13 +683,13 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
             var mkRes = await RunPosixShellAsync(serial, $"mkdir -p {QuoteSingle(remoteDir)}", ControlTimeout, cancellationToken).ConfigureAwait(false);
             if (!mkRes.Succeeded)
             {
-                return (false, $"创建设备临时目录失败：{mkRes.FailureMessage}", null);
+                return (false, Loc.F($"创建设备临时目录失败：{mkRes.FailureMessage}"), null);
             }
 
             var pushRes = await PushFileAsciiSafeAsync(serial, localWavPath, remoteWav, cancellationToken).ConfigureAwait(false);
             if (!pushRes.Succeeded)
             {
-                return (false, $"推送测试音频失败：{pushRes.FailureMessage}", null);
+                return (false, Loc.F($"推送测试音频失败：{pushRes.FailureMessage}"), null);
             }
 
             var playScript = $$"""
@@ -723,8 +723,8 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                     cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 return streamRes.Succeeded
-                    ? (true, "测试音频播放完成。", streamRes)
-                    : (false, $"tinyplay 退出：{streamRes.FailureMessage}", streamRes);
+                    ? (true, Loc.T("测试音频播放完成。"), streamRes)
+                    : (false, Loc.F($"tinyplay 退出：{streamRes.FailureMessage}"), streamRes);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -733,7 +733,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                     await TerminateIsolatedSessionPidAsync(serial, remotePid.Value, remoteStart, remoteWav).ConfigureAwait(false);
                 }
 
-                return (false, "已停止测试音频播放。", new AdbStreamResult(-1, string.Empty, 0, 0, Cancelled: true));
+                return (false, Loc.T("已停止测试音频播放。"), new AdbStreamResult(-1, string.Empty, 0, 0, Cancelled: true));
             }
         }
         finally
@@ -763,7 +763,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         var mkRes = await RunPosixShellAsync(serial, $"mkdir -p {QuoteSingle(remoteDir)}", ControlTimeout, cancellationToken).ConfigureAwait(false);
         if (!mkRes.Succeeded)
         {
-            return (false, $"创建远端录音会话目录失败：{mkRes.FailureMessage}", null, null);
+            return (false, Loc.F($"创建远端录音会话目录失败：{mkRes.FailureMessage}"), null, null);
         }
 
         var timeOpt = durationSeconds is > 0 ? $" -T {durationSeconds.Value.ToString(CultureInfo.InvariantCulture)}" : string.Empty;
@@ -814,18 +814,18 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                 RemotePid: pid,
                 ProcStartIdentity: startId,
                 StartedAt: DateTimeOffset.Now);
-            return (true, $"录音已启动（PID={pid}，声卡 {cardId} 设备 {deviceId}）。", session, runningTask);
+            return (true, Loc.F($"录音已启动（PID={pid}，声卡 {cardId} 设备 {deviceId}）。"), session, runningTask);
         }
 
         if (completed == runningTask)
         {
             var early = await runningTask.ConfigureAwait(false);
             _ = await RunPosixShellAsync(serial, $"rm -rf {QuoteSingle(remoteDir)}", TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
-            return (false, $"tinycap 启动即退出：{early.FailureMessage}", null, null);
+            return (false, Loc.F($"tinycap 启动即退出：{early.FailureMessage}"), null, null);
         }
 
         _ = await RunPosixShellAsync(serial, $"rm -rf {QuoteSingle(remoteDir)}", TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
-        return (false, "等待 tinycap 会话 PID 超时。", null, null);
+        return (false, Loc.T("等待 tinycap 会话 PID 超时。"), null, null);
     }
 
     public async Task<AudioCaptureFinalizeResult> StopAndPullCaptureAudioAsync(
@@ -865,7 +865,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                     destinationWavPath,
                     null,
                     null,
-                    "远端未生成有效非空 WAV 录音文件（请检查通路 Mixer 是否已打通）。");
+                    Loc.T("远端未生成有效非空 WAV 录音文件（请检查通路 Mixer 是否已打通）。"));
             }
 
             var parent = Path.GetDirectoryName(destinationWavPath);
@@ -882,13 +882,13 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
                     destinationWavPath,
                     null,
                     null,
-                    $"拉取录音文件失败：{pullRes.FailureMessage}");
+                    Loc.F($"拉取录音文件失败：{pullRes.FailureMessage}"));
             }
 
             var (inspection, repairedCopyPath) = WavToneGenerator.InspectAndCreateRepairedCopyIfNeeded(destinationWavPath);
             var summary = repairedCopyPath is not null
-                ? $"录音已拉取；检测到头部/尾帧未收尾，已保留原件并生成修复副本：{Path.GetFileName(repairedCopyPath)}"
-                : $"录音已完整拉取并校验通过：{destinationWavPath}";
+                ? Loc.F($"录音已拉取；检测到头部/尾帧未收尾，已保留原件并生成修复副本：{Path.GetFileName(repairedCopyPath)}")
+                : Loc.F($"录音已完整拉取并校验通过：{destinationWavPath}");
 
             return new AudioCaptureFinalizeResult(
                 true,
@@ -919,7 +919,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         var check = DeviceShellHelper.CheckInteractive(rawShellCommand);
         if (check.IsBlocked)
         {
-            var msg = check.Reason ?? "不支持纯交互式命令。";
+            var msg = check.Reason ?? Loc.T("不支持纯交互式命令。");
             onOutput?.Invoke(msg);
             return Task.FromResult(AdbStreamResult.Failure(msg, exitCode: 126));
         }
@@ -976,7 +976,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
             WriteZipEntry(archive, "05-sensorservice.txt", sensorRaw.StandardOutput);
             WriteZipEntry(archive, "06-audio-topology.txt", audioSnap.RawOutput);
 
-            return (true, $"已导出驱动诊断原始样本包：{destinationZipPath}");
+            return (true, Loc.F($"已导出驱动诊断原始样本包：{destinationZipPath}"));
         }
         catch (OperationCanceledException)
         {
@@ -984,7 +984,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
         }
         catch (Exception ex)
         {
-            return (false, $"导出驱动诊断样本失败：{ex.Message}");
+            return (false, Loc.F($"导出驱动诊断样本失败：{ex.Message}"));
         }
     }
 
@@ -1261,7 +1261,7 @@ public sealed class DriverAnalysisService : IDriverAnalysisService
             return (false, readbackClean, FirstNonEmpty(setRes.StandardOutput, setRes.StandardError, setRes.FailureMessage).Trim());
         }
 
-        return (true, readbackClean, $"已写入并回读：{readbackClean}");
+        return (true, readbackClean, Loc.F($"已写入并回读：{readbackClean}"));
     }
 
     private async Task<string?> ReadSingleTinyMixControlTextAsync(

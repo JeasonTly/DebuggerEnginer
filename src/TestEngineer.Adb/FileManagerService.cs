@@ -44,7 +44,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var entries = LsOutputParser.Parse(result.StandardOutput, dir);
         if (entries.Count == 0 && !result.Succeeded)
         {
-            throw new DeviceCommandException($"无法列出 {dir}：{result.FailureMessage}", result);
+            throw new DeviceCommandException(Loc.F($"无法列出 {dir}：{result.FailureMessage}"), result);
         }
 
         var sorted = Sort(entries);
@@ -103,7 +103,7 @@ public sealed partial class FileManagerService : IFileManagerService
             var localRoot = Directory.Exists(localPath)
                 ? Path.Combine(localPath, RemotePath.GetName(remote))
                 : localPath;
-            var directoryState = RunningTaskState.Begin($"拉取 {RemotePath.GetName(remote)}");
+            var directoryState = RunningTaskState.Begin(Loc.F($"拉取 {RemotePath.GetName(remote)}"));
             progress?.Report(directoryState);
             return await PullDirectoryAsync(serial, remote, localRoot, progress, directoryState, cancellationToken).ConfigureAwait(false);
         }
@@ -111,7 +111,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var localTarget = Directory.Exists(localPath)
             ? Path.Combine(localPath, RemotePath.GetName(remote))
             : localPath;
-        var state = RunningTaskState.Begin($"拉取 {RemotePath.GetName(remote)}");
+        var state = RunningTaskState.Begin(Loc.F($"拉取 {RemotePath.GetName(remote)}"));
         progress?.Report(state);
         var result = await PullOneFileAsync(serial, remote, localTarget, progress, state, cancellationToken).ConfigureAwait(false);
         progress?.Report(state.Finish(Status(result), result.Succeeded ? null : result.FailureMessage));
@@ -123,14 +123,14 @@ public sealed partial class FileManagerService : IFileManagerService
         ArgumentException.ThrowIfNullOrWhiteSpace(localPath);
         if (!File.Exists(localPath) && !Directory.Exists(localPath))
         {
-            return AdbCommandResult.Failure($"本地路径不存在：{localPath}");
+            return AdbCommandResult.Failure(Loc.F($"本地路径不存在：{localPath}"));
         }
 
         var remote = RemotePath.Normalize(remoteDirectory);
         EnsureNotProtectedForWrite(remote, allowExactDirectory: true);
 
         var localName = Path.GetFileName(localPath.TrimEnd('\\', '/'));
-        var state = RunningTaskState.Begin($"推送 {localName}");
+        var state = RunningTaskState.Begin(Loc.F($"推送 {localName}"));
         progress?.Report(state);
 
         if (Directory.Exists(localPath))
@@ -189,17 +189,17 @@ public sealed partial class FileManagerService : IFileManagerService
         ArgumentException.ThrowIfNullOrWhiteSpace(zipPath);
         if (remotePaths.Count == 0)
         {
-            return AdbCommandResult.Failure("没有选择任何文件。");
+            return AdbCommandResult.Failure(Loc.T("没有选择任何文件。"));
         }
 
         var staging = Path.Combine(Path.GetTempPath(), "TestEngineer", "evidence-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
-        var state = RunningTaskState.Begin("生成证据包");
+        var state = RunningTaskState.Begin(Loc.T("生成证据包"));
         progress?.Report(state);
         var manifest = new StringBuilder();
-        manifest.AppendLine($"TestEngineer 证据包");
-        manifest.AppendLine($"设备序列号: {serial}");
-        manifest.AppendLine($"生成时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}");
+        manifest.AppendLine(Loc.F($"TestEngineer 证据包"));
+        manifest.AppendLine(Loc.F($"设备序列号: {serial}"));
+        manifest.AppendLine(Loc.F($"生成时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}"));
         manifest.AppendLine();
 
         var failures = new List<string>();
@@ -235,8 +235,8 @@ public sealed partial class FileManagerService : IFileManagerService
         }
 
         var summary = failures.Count == 0
-            ? $"已生成 {zipPath}（{remotePaths.Count} 项）"
-            : $"已生成 {zipPath}，其中 {failures.Count} 项失败";
+            ? Loc.F($"已生成 {zipPath}（{remotePaths.Count} 项）")
+            : Loc.F($"已生成 {zipPath}，其中 {failures.Count} 项失败");
         progress?.Report(state.Finish(failures.Count == 0 ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, summary));
         return new AdbCommandResult(failures.Count == 0 ? 0 : 1, summary, string.Join(Environment.NewLine, failures));
     }
@@ -313,7 +313,7 @@ public sealed partial class FileManagerService : IFileManagerService
 
             if (!Directory.Exists(pullTarget) && !File.Exists(pullTarget))
             {
-                return AdbCommandResult.Failure($"已从设备读取，但没有得到本地目录：{localRoot}");
+                return AdbCommandResult.Failure(Loc.F($"已从设备读取，但没有得到本地目录：{localRoot}"));
             }
 
             try
@@ -329,7 +329,7 @@ public sealed partial class FileManagerService : IFileManagerService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                var failed = AdbCommandResult.Failure($"无法写入 {localRoot}：{ex.Message}");
+                var failed = AdbCommandResult.Failure(Loc.F($"无法写入 {localRoot}：{ex.Message}"));
                 progress?.Report(state.Finish(RunningTaskStatus.Failed, failed.FailureMessage));
                 return failed;
             }
@@ -453,7 +453,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var tarExe = Path.Combine(Environment.SystemDirectory, "tar.exe");
         if (!File.Exists(tarExe))
         {
-            var missing = AdbCommandResult.Failure("路径过长，且系统没有 tar.exe，无法整夹推送。");
+            var missing = AdbCommandResult.Failure(Loc.T("路径过长，且系统没有 tar.exe，无法整夹推送。"));
             progress?.Report(state.Finish(RunningTaskStatus.Failed, missing.FailureMessage));
             return missing;
         }
@@ -463,7 +463,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var parent = Path.GetDirectoryName(localDirectory.TrimEnd('\\', '/')) ?? localDirectory;
         try
         {
-            progress?.Report(state.Update(0, "正在打包 " + folderName));
+            progress?.Report(state.Update(0, Loc.T("正在打包 ") + folderName));
             var packed = await RunLocalAsync(tarExe, ["-cf", archive, "-C", parent, folderName], cancellationToken).ConfigureAwait(false);
             if (!packed.Succeeded)
             {
@@ -530,7 +530,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var tarExe = Path.Combine(Environment.SystemDirectory, "tar.exe");
         if (!File.Exists(tarExe))
         {
-            var missing = AdbCommandResult.Failure("本地路径过长，且系统没有 tar.exe，无法整夹导出。");
+            var missing = AdbCommandResult.Failure(Loc.T("本地路径过长，且系统没有 tar.exe，无法整夹导出。"));
             progress?.Report(state.Finish(RunningTaskStatus.Failed, missing.FailureMessage));
             return missing;
         }
@@ -547,7 +547,7 @@ public sealed partial class FileManagerService : IFileManagerService
         var destParent = Path.GetDirectoryName(localRoot);
         try
         {
-            progress?.Report(state.Update(0, "正在打包 " + name));
+            progress?.Report(state.Update(0, Loc.T("正在打包 ") + name));
             var packed = await _runner.ShellAsync(
                 serial,
                 $"tar -cf {ShellQuote.Quote(remoteTar)} -C {ShellQuote.Quote(parent)} {ShellQuote.Quote(name)}",
@@ -576,7 +576,7 @@ public sealed partial class FileManagerService : IFileManagerService
                 Directory.CreateDirectory(destParent);
             }
 
-            progress?.Report(state.Update(null, "正在解包 " + name));
+            progress?.Report(state.Update(null, Loc.T("正在解包 ") + name));
             var extracted = await RunLocalAsync(tarExe, ["-xf", localTar, "-C", destParent ?? "."], cancellationToken).ConfigureAwait(false);
             progress?.Report(state.Finish(Status(extracted), extracted.Succeeded ? null : extracted.FailureMessage));
             return extracted;
@@ -682,7 +682,7 @@ public sealed partial class FileManagerService : IFileManagerService
         using var process = Process.Start(psi);
         if (process is null)
         {
-            return AdbCommandResult.Failure("无法启动 " + file);
+            return AdbCommandResult.Failure(Loc.T("无法启动 ") + file);
         }
 
         await using var _ = cancellationToken.Register(() =>
@@ -766,7 +766,7 @@ public sealed partial class FileManagerService : IFileManagerService
 
             if (!File.Exists(pullTarget))
             {
-                return AdbCommandResult.Failure($"已从设备读取，但没有得到本地文件：{localFile}");
+                return AdbCommandResult.Failure(Loc.F($"已从设备读取，但没有得到本地文件：{localFile}"));
             }
 
             try
@@ -775,7 +775,7 @@ public sealed partial class FileManagerService : IFileManagerService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                return AdbCommandResult.Failure($"无法写入 {localFile}：{ex.Message}");
+                return AdbCommandResult.Failure(Loc.F($"无法写入 {localFile}：{ex.Message}"));
             }
 
             return transferred;
@@ -930,7 +930,7 @@ public sealed partial class FileManagerService : IFileManagerService
     {
         if (!allowExactDirectory && ProtectedPaths.Contains(path))
         {
-            throw new InvalidOperationException($"拒绝对受保护路径执行写操作：{path}");
+            throw new InvalidOperationException(Loc.F($"拒绝对受保护路径执行写操作：{path}"));
         }
 
         if (allowExactDirectory && path == RemotePath.Root)
@@ -943,7 +943,7 @@ public sealed partial class FileManagerService : IFileManagerService
         {
             if (path == system || RemotePath.IsUnder(path, system))
             {
-                throw new InvalidOperationException($"拒绝对系统路径执行写操作：{path}");
+                throw new InvalidOperationException(Loc.F($"拒绝对系统路径执行写操作：{path}"));
             }
         }
     }

@@ -100,7 +100,7 @@ public sealed class DeviceTracker : IDeviceTracker
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // 首次枚举失败（如未找到 adb）不阻止后台循环，错误已记录到 LastError。
-            _logger.LogWarning(ex, "首次设备枚举失败");
+            _logger.LogWarning(ex, Loc.T("首次设备枚举失败"));
         }
 
         lock (_stateGate)
@@ -213,7 +213,7 @@ public sealed class DeviceTracker : IDeviceTracker
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "track-devices 异常退出");
+                _logger.LogWarning(ex, Loc.T("track-devices 异常退出"));
                 SetError(ex.Message);
             }
 
@@ -225,7 +225,7 @@ public sealed class DeviceTracker : IDeviceTracker
             quickFailures = started.Elapsed < StableStreamThreshold ? quickFailures + 1 : 0;
             if (quickFailures >= 2)
             {
-                _logger.LogInformation("track-devices 不稳定，降级为轮询");
+                _logger.LogInformation(Loc.T("track-devices 不稳定，降级为轮询"));
                 await PollingPhaseAsync(token).ConfigureAwait(false);
                 quickFailures = 0;
             }
@@ -323,7 +323,7 @@ public sealed class DeviceTracker : IDeviceTracker
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "设备枚举失败");
+            _logger.LogDebug(ex, Loc.T("设备枚举失败"));
             SetError(ex.Message);
         }
     }
@@ -364,7 +364,7 @@ public sealed class DeviceTracker : IDeviceTracker
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "DevicesChanged 订阅者抛出异常");
+            _logger.LogError(ex, Loc.T("DevicesChanged 订阅者抛出异常"));
         }
     }
 }

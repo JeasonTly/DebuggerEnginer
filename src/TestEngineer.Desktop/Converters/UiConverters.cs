@@ -10,7 +10,7 @@ namespace TestEngineer.Desktop.Converters;
 public sealed class NavWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is true ? 56.0 : 168.0;
+        => value is true ? 56.0 : Loc.Language == "en-US" ? 192.0 : 168.0;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;
@@ -29,7 +29,7 @@ public sealed class InverseBoolToVisibilityConverter : IValueConverter
 public sealed class NavToggleTextConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is true ? "展开导航" : "折叠导航";
+        => value is true ? Loc.T("展开导航") : Loc.T("折叠导航");
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;
@@ -104,7 +104,7 @@ public sealed class AvailableToUsedRatioConverter : IMultiValueConverter
 public sealed class NullToDashConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is null or "" ? "—" : value;
+        => value is null or "" ? "—" : value is string text ? Loc.Refresh(text) : value;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;

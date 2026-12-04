@@ -12,16 +12,16 @@
       <Border DockPanel.Dock="Top" Padding="16,12,16,10"
               BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
         <StackPanel>
-          <TextBlock Text="调试指令" Style="{StaticResource Text.PageTitle}" />
-          <TextBlock Text="快捷操作 · 结果弹窗 · 作用于当前设备"
+          <TextBlock Text="{DynamicResource Loc.6eec62f86b8a8d3d}" Style="{StaticResource Text.PageTitle}" />
+          <TextBlock Text="{DynamicResource Loc.1ae4c148955e9b75}"
                      Style="{StaticResource Text.PageSubtitle}" />
           <StackPanel Margin="0,10,0,0"
                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
             <DockPanel LastChildFill="True">
-              <Button DockPanel.Dock="Right" Content="取消" Margin="12,0,0,0"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.2cd0f3be8738a86c}" Margin="12,0,0,0"
                       Style="{StaticResource Button.Secondary}" MinWidth="64" Height="26"
                       Command="{Binding CancelRunningTaskCommand}"
-                      AutomationProperties.Name="取消当前指令" />
+                      AutomationProperties.Name="{DynamicResource Loc.feb55e04a7cc4468}" />
               <TextBlock Text="{Binding TaskTitle}" FontSize="13" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.Text}" VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis" />
@@ -96,7 +96,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
-            <TextBlock Text="此分类暂无指令" Panel.ZIndex="1"
+            <TextBlock Text="{DynamicResource Loc.552a6c12c0e53ea6}" Panel.ZIndex="1"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Foreground="{DynamicResource Brush.TextSecondary}" FontSize="12"
                        Visibility="{Binding IsEmptyCategory, Converter={StaticResource BoolToVis}}" />

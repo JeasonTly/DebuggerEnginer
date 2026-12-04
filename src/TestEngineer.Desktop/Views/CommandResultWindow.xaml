@@ -12,10 +12,10 @@
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0"
             Background="{DynamicResource Brush.Surface}">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="复制" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}" Click="OnCopyClick"
-                AutomationProperties.Name="复制输出" />
-        <Button Content="关闭" Style="{StaticResource Button.Primary}" IsDefault="True" Click="OnCloseClick"
-                AutomationProperties.Name="关闭" />
+        <Button Content="{DynamicResource Loc.63d90d977348ab1f}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}" Click="OnCopyClick"
+                AutomationProperties.Name="{DynamicResource Loc.10ef549f29ab49a2}" />
+        <Button Content="{DynamicResource Loc.3fd47edce45b3603}" Style="{StaticResource Button.Primary}" IsDefault="True" Click="OnCloseClick"
+                AutomationProperties.Name="{DynamicResource Loc.3fd47edce45b3603}" />
       </StackPanel>
     </Border>
 

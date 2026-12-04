@@ -39,7 +39,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         CancellationToken cancellationToken = default)
     {
         var adbPath = _locator.FindAdb()
-            ?? throw new AdbNotFoundException("未找到 adb.exe。请将 platform-tools 放入 tools/third-party/platform-tools，或在设置中指定 adb 路径。");
+            ?? throw new AdbNotFoundException(Loc.T("未找到 adb.exe。请将 platform-tools 放入 tools/third-party/platform-tools，或在设置中指定 adb 路径。"));
 
         var startInfo = BuildStartInfo(adbPath, arguments, serial);
         var effectiveTimeout = timeout ?? DefaultTimeout;
@@ -52,8 +52,8 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            _logger.LogError(ex, "无法启动 adb：{Path}", adbPath);
-            return AdbCommandResult.Failure($"无法启动 adb（{adbPath}）：{ex.Message}");
+            _logger.LogError(ex, Loc.T("无法启动 adb：{Path}"), adbPath);
+            return AdbCommandResult.Failure(Loc.F($"无法启动 adb（{adbPath}）：{ex.Message}"));
         }
 
         // adb 不应等待 stdin；立即关闭以防交互式子命令挂起。
@@ -99,7 +99,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         }
         catch (TimeoutException)
         {
-            _logger.LogDebug("adb 输出管道未在 {Timeout} 内关闭，已放弃等待", PipeDrainTimeout);
+            _logger.LogDebug(Loc.T("adb 输出管道未在 {Timeout} 内关闭，已放弃等待"), PipeDrainTimeout);
         }
 
         stopwatch.Stop();
@@ -124,7 +124,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         CancellationToken cancellationToken = default)
     {
         var adbPath = _locator.FindAdb()
-            ?? throw new AdbNotFoundException("未找到 adb.exe。请将 platform-tools 放入 tools/third-party/platform-tools，或在设置中指定 adb 路径。");
+            ?? throw new AdbNotFoundException(Loc.T("未找到 adb.exe。请将 platform-tools 放入 tools/third-party/platform-tools，或在设置中指定 adb 路径。"));
 
         var effectiveOptions = options ?? new AdbStreamOptions();
         var maxLine = Math.Max(256, effectiveOptions.MaxLineLength);
@@ -140,8 +140,8 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            _logger.LogError(ex, "无法启动流式 adb：{Path}", adbPath);
-            return AdbStreamResult.Failure($"无法启动 adb（{adbPath}）：{ex.Message}");
+            _logger.LogError(ex, Loc.T("无法启动流式 adb：{Path}"), adbPath);
+            return AdbStreamResult.Failure(Loc.F($"无法启动 adb（{adbPath}）：{ex.Message}"));
         }
 
         try
@@ -177,7 +177,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         }
         catch (TimeoutException)
         {
-            _logger.LogDebug("流式 adb 输出管道未在 {Timeout} 内关闭，已放弃等待", PipeDrainTimeout);
+            _logger.LogDebug(Loc.T("流式 adb 输出管道未在 {Timeout} 内关闭，已放弃等待"), PipeDrainTimeout);
         }
 
         stopwatch.Stop();
@@ -198,7 +198,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
         ArgumentNullException.ThrowIfNull(arguments);
         if (arguments.Count == 0)
         {
-            throw new ArgumentException("adb 参数不能为空。", nameof(arguments));
+            throw new ArgumentException(Loc.T("adb 参数不能为空。"), nameof(arguments));
         }
 
         var startInfo = new ProcessStartInfo(adbPath)
@@ -422,7 +422,7 @@ public sealed class AdbProcessRunner : IAdbProcessRunner
                     pending.Append(ch);
                     if (pending.Length >= maxLineLength)
                     {
-                        EmitBoundedLine(pending.ToString() + " …[单行超长已截断]", truncated: true, callback, stats);
+                        EmitBoundedLine(pending.ToString() + Loc.T(" …[单行超长已截断]"), truncated: true, callback, stats);
                         pending.Clear();
                         discardingUntilNewline = true;
                     }

@@ -77,17 +77,17 @@
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
         <StackPanel>
-          <TextBlock Text="控制台" Style="{StaticResource Text.PageTitle}" />
-          <TextBlock Text="自由 adb · 常用权限/日志快捷填入 · ↑↓ 历史"
+          <TextBlock Text="{DynamicResource Loc.d0d07d1531619036}" Style="{StaticResource Text.PageTitle}" />
+          <TextBlock Text="{DynamicResource Loc.c7d4a0a809504284}"
                      Style="{StaticResource Text.PageSubtitle}" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-          <Button Content="清屏" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+          <Button Content="{DynamicResource Loc.9f695490d4481261}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                   Command="{Binding ClearOutputCommand}"
-                  AutomationProperties.Name="清屏" />
-          <Button Content="清除历史" Style="{StaticResource Button.Danger}"
+                  AutomationProperties.Name="{DynamicResource Loc.9f695490d4481261}" />
+          <Button Content="{DynamicResource Loc.b1e04656e9637ce6}" Style="{StaticResource Button.Danger}"
                   Command="{Binding ClearHistoryCommand}"
-                  AutomationProperties.Name="清除历史" />
+                  AutomationProperties.Name="{DynamicResource Loc.b1e04656e9637ce6}" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -141,7 +141,7 @@
                    VerticalScrollBarVisibility="Auto"
                    HorizontalScrollBarVisibility="Disabled"
                    ScrollViewer.ScrollChanged="OnOutputScrollChanged"
-                   AutomationProperties.Name="控制台输出（可选中复制）" />
+                   AutomationProperties.Name="{DynamicResource Loc.439a85c573e9f3d3}" />
 
           <!-- 输入行：$ | 输入 | 历史 | 运行 -->
           <Border Grid.Row="1" Padding="10,8"
@@ -166,7 +166,7 @@
                          IsEnabled="{Binding IsInputEnabled}"
                          ToolTip="{Binding InputToolTip}"
                          PreviewKeyDown="OnInputPreviewKeyDown"
-                         AutomationProperties.Name="控制台输入" />
+                         AutomationProperties.Name="{DynamicResource Loc.8d4e94edeb0416ea}" />
                 <TextBlock Text="shell getprop ro.build.type" IsHitTestVisible="False"
                            VerticalAlignment="Center" Margin="2,0,0,0"
                            FontFamily="{DynamicResource Font.Mono}" FontSize="12"
@@ -186,9 +186,9 @@
                   </TextBlock.Style>
                 </TextBlock>
               </Grid>
-              <Button Grid.Column="4" Content="历史" Style="{StaticResource Button.Secondary}"
+              <Button Grid.Column="4" Content="{DynamicResource Loc.b0385cfe4b424d83}" Style="{StaticResource Button.Secondary}"
                       Command="{Binding ToggleHistoryCommand}"
-                      AutomationProperties.Name="历史" />
+                      AutomationProperties.Name="{DynamicResource Loc.b0385cfe4b424d83}" />
               <Button Grid.Column="6" MinWidth="64"
                       Content="{Binding RunButtonLabel}"
                       Style="{StaticResource Button.Primary}"
@@ -207,7 +207,7 @@
               Visibility="{Binding IsHistoryVisible, Converter={StaticResource BoolToVis}}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock Text="暂无历史" Margin="10,8" FontSize="12"
+            <TextBlock Text="{DynamicResource Loc.c84999752d52e9ef}" Margin="10,8" FontSize="12"
                        Foreground="{DynamicResource Brush.TextSecondary}"
                        Visibility="{Binding IsHistoryEmpty, Converter={StaticResource BoolToVis}}" />
             <ItemsControl ItemsSource="{Binding HistoryItems}">
@@ -216,7 +216,7 @@
                   <Border Padding="10,6"
                           BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1"
                           Cursor="Hand"
-                          ToolTip="点击填入输入框"
+                          ToolTip="{DynamicResource Loc.e4fadbcdb466472f}"
                           MouseLeftButtonUp="OnHistoryItemClick">
                     <Border.Style>
                       <Style TargetType="Border">
@@ -229,12 +229,12 @@
                       </Style>
                     </Border.Style>
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Content="移除" Style="{StaticResource Button.Ghost}"
+                      <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.6135d4159e892541}" Style="{StaticResource Button.Ghost}"
                               Height="24" Padding="8,2"
                               Command="{Binding DataContext.RemoveHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                               CommandParameter="{Binding}"
-                              ToolTip="从历史中删除此命令"
-                              AutomationProperties.Name="移除历史命令"
+                              ToolTip="{DynamicResource Loc.46da3cf9b0c8a83a}"
+                              AutomationProperties.Name="{DynamicResource Loc.52e681c38b0edc54}"
                               PreviewMouseLeftButtonDown="OnHistoryRemovePreviewDown" />
                       <TextBlock Text="{Binding}" FontFamily="{DynamicResource Font.Mono}" FontSize="11"
                                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis"

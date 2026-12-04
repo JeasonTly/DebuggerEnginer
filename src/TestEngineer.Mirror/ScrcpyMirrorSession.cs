@@ -113,6 +113,8 @@ public sealed partial class ScrcpyMirrorSession : IMirrorSession
         // - 初始窗口用宿主客户区尺寸；运行期由宿主铺满，letterbox 交给 scrcpy
         psi.ArgumentList.Add("--disable-screensaver");
         psi.ArgumentList.Add("--mouse=sdk");
+        // Preserve scrcpy's Unicode clipboard path for Ctrl+V and device-to-Windows autosync.
+        psi.ArgumentList.Add("--keyboard=sdk");
         psi.ArgumentList.Add("--video-codec=h264");
         if (options.WindowWidth > 0 && options.WindowHeight > 0)
         {

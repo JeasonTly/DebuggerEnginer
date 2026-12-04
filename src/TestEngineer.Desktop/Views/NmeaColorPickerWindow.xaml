@@ -1,7 +1,7 @@
 <Window x:Class="TestEngineer.Desktop.Views.NmeaColorPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="轨迹颜色"
+        Title="{DynamicResource Loc.b40a3a5a395010c9}"
         Icon="pack://application:,,,/Assets/AppIcon.png"
         Width="560" Height="420" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterOwner"
@@ -12,14 +12,14 @@
     <Border DockPanel.Dock="Top" Padding="16,14,16,10"
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="全部随机" Style="{StaticResource Button.Ghost}"
+        <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.edddf2ff6a6f6bd1}" Style="{StaticResource Button.Ghost}"
                 Command="{Binding RandomizeAllCommand}"
-                AutomationProperties.Name="全部随机配色" />
+                AutomationProperties.Name="{DynamicResource Loc.7c0cbe26a045079a}" />
         <StackPanel>
-          <TextBlock Text="为每个有效文件指定 KML 轨迹颜色" FontSize="14" FontWeight="SemiBold"
+          <TextBlock Text="{DynamicResource Loc.2c2e586d46dd5c0f}" FontSize="14" FontWeight="SemiBold"
                      Foreground="{DynamicResource Brush.Text}" />
           <TextBlock Margin="0,4,0,0" FontSize="12"
-                     Text="色板与 nmea_to_kml 对齐；随机时尽量互不重复"
+                     Text="{DynamicResource Loc.ac803f1583a97628}"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
         </StackPanel>
       </DockPanel>
@@ -28,10 +28,10 @@
     <Border DockPanel.Dock="Bottom" Padding="12,10"
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="取消" Margin="0,0,8,0" MinWidth="72" Style="{StaticResource Button.Secondary}"
-                IsCancel="True" Click="OnCancelClick" AutomationProperties.Name="取消" />
-        <Button Content="确定" MinWidth="72" Style="{StaticResource Button.Primary}"
-                IsDefault="True" Click="OnOkClick" AutomationProperties.Name="确定" />
+        <Button Content="{DynamicResource Loc.2cd0f3be8738a86c}" Margin="0,0,8,0" MinWidth="72" Style="{StaticResource Button.Secondary}"
+                IsCancel="True" Click="OnCancelClick" AutomationProperties.Name="{DynamicResource Loc.2cd0f3be8738a86c}" />
+        <Button Content="{DynamicResource Loc.fac2a67ad87807c4}" MinWidth="72" Style="{StaticResource Button.Primary}"
+                IsDefault="True" Click="OnOkClick" AutomationProperties.Name="{DynamicResource Loc.fac2a67ad87807c4}" />
       </StackPanel>
     </Border>
 
@@ -44,15 +44,15 @@
               BorderBrush="{DynamicResource Brush.Border}"
               AlternationCount="2">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="文件" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True"
+        <DataGridTextColumn Header="{DynamicResource Loc.39932f24fe11a6ba}" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True"
                             ElementStyle="{StaticResource {x:Type TextBlock}}" />
-        <DataGridTemplateColumn Header="颜色" Width="200">
+        <DataGridTemplateColumn Header="{DynamicResource Loc.070a8016fcc3dffb}" Width="200">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate>
               <ComboBox ItemsSource="{Binding Palette}"
                         SelectedItem="{Binding SelectedColor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         Margin="4,2" VerticalContentAlignment="Center"
-                        AutomationProperties.Name="选择轨迹颜色">
+                        AutomationProperties.Name="{DynamicResource Loc.dbe9e44066366c4a}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate>
                     <StackPanel Orientation="Horizontal">
@@ -72,10 +72,10 @@
         <DataGridTemplateColumn Header="" Width="72">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate>
-              <Button Content="随机" Style="{StaticResource Button.Ghost}" Margin="2,0"
+              <Button Content="{DynamicResource Loc.75ca4f921437f9a8}" Style="{StaticResource Button.Ghost}" Margin="2,0"
                       Command="{Binding DataContext.RandomizeRowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                       CommandParameter="{Binding}"
-                      AutomationProperties.Name="随机颜色" />
+                      AutomationProperties.Name="{DynamicResource Loc.1cc4dc7ca6a4116d}" />
             </DataTemplate>
           </DataGridTemplateColumn.CellTemplate>
         </DataGridTemplateColumn>

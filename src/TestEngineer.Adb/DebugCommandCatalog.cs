@@ -25,6 +25,13 @@ public static partial class DebugCommandCatalog
 
     public static IReadOnlyList<DebugCommandDefinition> Default { get; } =
     [
+        new("reboot-bootloader-direct", "重启到 Bootloader", "解锁与上锁", "adb reboot bootloader · 重启后可执行 fastboot 操作", ["reboot", "bootloader"], IsDangerous: true),
+        new("bootloader.sprd.unlock", "展讯解锁 Bootloader", "解锁与上锁", "读取 token · 选择机型 PEM 签名 · 音量－确认", [], IsDangerous: true, Kind: "sprd-unlock"),
+        new("bootloader.sprd.lock", "展讯上锁 Bootloader", "解锁与上锁", "fastboot flashing lock · 启用启动验证", [], IsDangerous: true, Kind: "sprd-lock"),
+        new("bootloader.mtk.unlock", "MTK 解锁 Bootloader", "解锁与上锁", "fastboot flashing unlock · 音量＋确认", [], IsDangerous: true, Kind: "mtk-unlock"),
+        new("bootloader.mtk.lock", "MTK 上锁 Bootloader", "解锁与上锁", "fastboot flashing lock · 启用启动验证", [], IsDangerous: true, Kind: "mtk-lock"),
+        new("bootloader.qcom.unlock", "高通解锁 Bootloader", "解锁与上锁", "fastboot flashing unlock · 音量＋/－选择 · 电源键确认 · 设备自行重启", [], IsDangerous: true, Kind: "qcom-unlock"),
+        new("bootloader.qcom.lock", "高通上锁 Bootloader", "解锁与上锁", "fastboot flashing lock · 音量＋/－选择 · 电源键确认 · 设备自行重启", [], IsDangerous: true, Kind: "qcom-lock"),
         new("key.home", "返回桌面", "按键", "发送 HOME 键。", ["shell", "input", "keyevent", "KEYCODE_HOME"]),
         new("key.back", "返回键", "按键", "发送 BACK 键。", ["shell", "input", "keyevent", "KEYCODE_BACK"]),
         new("key.wakeup", "唤醒屏幕", "按键", "发送 WAKEUP 键。", ["shell", "input", "keyevent", "KEYCODE_WAKEUP"]),

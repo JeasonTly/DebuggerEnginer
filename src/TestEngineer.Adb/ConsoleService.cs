@@ -74,7 +74,7 @@ public static class ConsoleCommandLine
 
         if (quote is not null)
         {
-            throw new FormatException("引号未闭合。");
+            throw new FormatException(Loc.T("引号未闭合。"));
         }
 
         if (inToken)
@@ -102,13 +102,13 @@ public static class ConsoleCommandLine
 
         if (tokens.Count == 0)
         {
-            throw new FormatException("请输入 adb 命令，例如：shell getprop ro.build.version.release");
+            throw new FormatException(Loc.T("请输入 adb 命令，例如：shell getprop ro.build.version.release"));
         }
 
         var subcommand = tokens[0].Text;
         if (subcommand == "shell" && tokens.Count == 1)
         {
-            throw new FormatException("控制台不支持交互式 shell，请直接给出命令，例如：shell ls /sdcard");
+            throw new FormatException(Loc.T("控制台不支持交互式 shell，请直接给出命令，例如：shell ls /sdcard"));
         }
 
         if (subcommand == "shell" || subcommand == "exec-out")
@@ -170,7 +170,7 @@ public sealed class ConsoleService : IConsoleService
         var serial = parsed.Serial ?? (parsed.NeedsDevice ? boundSerial : null);
         if (parsed.NeedsDevice && string.IsNullOrWhiteSpace(serial))
         {
-            var failure = AdbCommandResult.Failure("未选择设备：请先选择设备，或在命令中使用 -s <序列号>。", exitCode: 2);
+            var failure = AdbCommandResult.Failure(Loc.T("未选择设备：请先选择设备，或在命令中使用 -s <序列号>。"), exitCode: 2);
             CommandCompleted?.Invoke(this, new ConsoleCommandCompletedEventArgs(commandLine, null, failure));
             return failure;
         }

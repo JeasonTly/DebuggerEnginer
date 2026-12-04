@@ -58,6 +58,8 @@ public interface IFileManagerService
 
 public interface IDebugCommandService
 {
+    Task<string> ResolveFastbootSerialAsync(string adbSerial, CancellationToken cancellationToken = default);
+
     IReadOnlyList<DebugCommandDefinition> Commands { get; }
 
     /// <summary>控制台快捷指令。</summary>

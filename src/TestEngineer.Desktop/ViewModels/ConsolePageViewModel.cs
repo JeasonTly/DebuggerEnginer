@@ -10,7 +10,7 @@ using TestEngineer.Core.Models;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class ConsolePageViewModel : ObservableObject
+public sealed partial class ConsolePageViewModel : LocalizedObservableObject
 {
     private static readonly HashSet<string> FillOnlyChipIds = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -46,7 +46,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         _history = [.. historyStore.Items];
         foreach (var chip in debug.ConsoleChips)
         {
-            Chips.Add(chip);
+            Chips.Add(chip with { Title = Loc.T(chip.Title) });
         }
 
         foreach (var line in _history)
@@ -60,22 +60,29 @@ public sealed partial class ConsolePageViewModel : ObservableObject
     }
 
     public ObservableCollection<ConsoleChipDefinition> Chips { get; } = [];
+
+    protected override void OnLanguageChanged()
+    {
+        for (var i = 0; i < Chips.Count; i++)
+            Chips[i] = Chips[i] with { Title = Loc.Refresh(Chips[i].Title) };
+        base.OnLanguageChanged();
+    }
     public ObservableCollection<string> HistoryItems { get; } = [];
 
     public event EventHandler? OutputAppended;
 
     [ObservableProperty] private string _input = "";
     [ObservableProperty] private string _output = "";
-    [ObservableProperty] private string _status = "自由 adb · 常用权限/日志快捷填入 · ↑↓ 历史";
+    [ObservableProperty] private string _status = Loc.T("自由 adb · 常用权限/日志快捷填入 · ↑↓ 历史");
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _isHistoryVisible;
     [ObservableProperty] private bool _isInputEnabled = true;
     [ObservableProperty] private string? _inputToolTip;
-    [ObservableProperty] private string _runButtonLabel = "运行";
+    [ObservableProperty] private string _runButtonLabel = Loc.T("运行");
 
     public bool IsHistoryEmpty => HistoryItems.Count == 0;
 
-    partial void OnIsRunningChanged(bool value) => RunButtonLabel = value ? "中止" : "运行";
+    partial void OnIsRunningChanged(bool value) => RunButtonLabel = value ? Loc.T("中止") : Loc.T("运行");
 
     [RelayCommand]
     private async Task RunOrCancelAsync()
@@ -91,7 +98,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
                 // ignore
             }
 
-            Status = "正在中止…";
+            Status = Loc.T("正在中止…");
             return;
         }
 
@@ -105,7 +112,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         {
             if (command.Length == 0)
             {
-                Status = "请输入 adb 命令后再运行";
+                Status = Loc.T("请输入 adb 命令后再运行");
             }
 
             return;
@@ -115,7 +122,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         Remember(command);
         _runCts = new CancellationTokenSource();
         IsRunning = true;
-        Status = "执行中…（可点「中止」）";
+        Status = Loc.T("执行中…（可点「中止」）");
 
         // 保留既有输出；命令之间空一行，并回显 `$ 命令`，便于对应输入/输出
         var prefix = string.IsNullOrWhiteSpace(Output)
@@ -164,15 +171,15 @@ public sealed partial class ConsolePageViewModel : ObservableObject
 
             if (result.Cancelled || _runCts.IsCancellationRequested)
             {
-                AppendSystemLine("← 已中止");
-                Status = "已中止";
+                AppendSystemLine(Loc.T("← 已中止"));
+                Status = Loc.T("已中止");
                 return;
             }
 
             if (result.TimedOut)
             {
-                AppendSystemLine("← 超时 — " + result.FailureMessage);
-                Status = "超时：" + result.FailureMessage;
+                AppendSystemLine(Loc.T("← 超时 — ") + result.FailureMessage);
+                Status = Loc.T("超时：") + result.FailureMessage;
                 return;
             }
 
@@ -196,28 +203,28 @@ public sealed partial class ConsolePageViewModel : ObservableObject
 
             if (streamed == 0)
             {
-                AppendSystemLine("← (无输出)");
+                AppendSystemLine(Loc.T("← (无输出)"));
             }
 
             AppendSystemLine(result.Succeeded
                 ? $"← exit {result.ExitCode} · {result.Duration.TotalSeconds:0.0}s"
-                : $"← 失败 · {result.FailureMessage}");
+                : Loc.F($"← 失败 · {result.FailureMessage}"));
 
             Status = result.Succeeded
-                ? $"完成（{result.Duration.TotalSeconds:0.0}s）"
-                : ("失败：" + result.FailureMessage);
+                ? Loc.F($"完成（{result.Duration.TotalSeconds:0.0}s）")
+                : (Loc.T("失败：") + result.FailureMessage);
         }
         catch (OperationCanceledException)
         {
             FlushOutputToUi(force: true);
-            AppendSystemLine("← 已中止");
-            Status = "已中止";
+            AppendSystemLine(Loc.T("← 已中止"));
+            Status = Loc.T("已中止");
         }
         catch (Exception ex)
         {
             FlushOutputToUi(force: true);
-            AppendSystemLine("← 异常 — " + ex.Message);
-            Status = "异常：" + ex.Message;
+            AppendSystemLine(Loc.T("← 异常 — ") + ex.Message);
+            Status = Loc.T("异常：") + ex.Message;
         }
         finally
         {
@@ -299,7 +306,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
     [RelayCommand]
     private void ClearHistory()
     {
-        if (MessageBox.Show("确认清除命令历史？", "清除历史", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(Loc.T("确认清除命令历史？"), Loc.T("清除历史"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -309,8 +316,8 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         HistoryItems.Clear();
         _historyIndex = -1;
         OnPropertyChanged(nameof(IsHistoryEmpty));
-        Status = "命令历史已清空";
-        MessageBox.Show("命令历史已清空", "控制台", MessageBoxButton.OK, MessageBoxImage.Information);
+        Status = Loc.T("命令历史已清空");
+        MessageBox.Show(Loc.T("命令历史已清空"), Loc.T("控制台"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     [RelayCommand]
@@ -333,7 +340,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         }
 
         SyncHistoryUi();
-        Status = "已从历史移除";
+        Status = Loc.T("已从历史移除");
     }
 
     [RelayCommand]
@@ -343,8 +350,8 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         if (chip.RequiresUserdebug || chip.RequiresRoot)
         {
             Status = chip.RequiresUserdebug
-                ? "该指令通常需要 userdebug/eng"
-                : "该指令通常需要 root";
+                ? Loc.T("该指令通常需要 userdebug/eng")
+                : Loc.T("该指令通常需要 root");
         }
 
         if (string.Equals(chip.Kind, "logcat-filter", StringComparison.OrdinalIgnoreCase))
@@ -356,13 +363,13 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(chip.Line)) return;
 
         var fillOnly = FillOnlyChipIds.Contains(chip.Id)
-                       || string.Equals(chip.Title, "logcat 仅 Error", StringComparison.Ordinal)
-                       || string.Equals(chip.Title, "禁用验证 (AVB)", StringComparison.Ordinal)
-                       || string.Equals(chip.Title, "禁用验证 AVB", StringComparison.Ordinal);
+                       || string.Equals(chip.Title, Loc.T("logcat 仅 Error"), StringComparison.Ordinal)
+                       || string.Equals(chip.Title, Loc.T("禁用验证 (AVB)"), StringComparison.Ordinal)
+                       || string.Equals(chip.Title, Loc.T("禁用验证 AVB"), StringComparison.Ordinal);
 
         if (chip.IsDangerous && !fillOnly)
         {
-            if (MessageBox.Show($"确认执行：{chip.Title}？\n{chip.Line}", "高危指令", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (MessageBox.Show(Loc.F($"确认执行：{chip.Title}？\n{chip.Line}"), Loc.T("高危指令"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
                 return;
             }
@@ -379,7 +386,7 @@ public sealed partial class ConsolePageViewModel : ObservableObject
     {
         var dialog = new Window
         {
-            Title = "logcat 关键字过滤",
+            Title = Loc.T("logcat 关键字过滤"),
             Width = 480,
             Height = 220,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -413,11 +420,11 @@ public sealed partial class ConsolePageViewModel : ObservableObject
             Margin = new Thickness(0, 16, 0, 0),
         };
         System.Windows.Controls.DockPanel.SetDock(buttons, System.Windows.Controls.Dock.Bottom);
-        var cancelBtn = new System.Windows.Controls.Button { Content = "取消", Margin = new Thickness(0, 0, 8, 0), MinWidth = 72 };
+        var cancelBtn = new System.Windows.Controls.Button { Content = Loc.T("取消"), Margin = new Thickness(0, 0, 8, 0), MinWidth = 72 };
         cancelBtn.Click += (_, _) => dialog.Close();
         var runBtn = new System.Windows.Controls.Button
         {
-            Content = "填入并运行",
+            Content = Loc.T("填入并运行"),
             MinWidth = 96,
             Style = (Style)Application.Current.FindResource("Button.Primary"),
         };
@@ -428,14 +435,14 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         var body = new System.Windows.Controls.StackPanel();
         body.Children.Add(new System.Windows.Controls.TextBlock
         {
-            Text = "关键字（多关键字用 | 分隔，客户端过滤）",
+            Text = Loc.T("关键字（多关键字用 | 分隔，客户端过滤）"),
             FontSize = 12,
             Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Brush.TextSecondary"),
         });
         body.Children.Add(kw);
         body.Children.Add(new System.Windows.Controls.TextBlock
         {
-            Text = "级别",
+            Text = Loc.T("级别"),
             FontSize = 12,
             Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Brush.TextSecondary"),
         });
@@ -454,8 +461,8 @@ public sealed partial class ConsolePageViewModel : ObservableObject
         // 不用管道；关键字在输出回调里按 | 或匹配。-d 抓缓冲，可中止。
         Input = $"logcat -d -v threadtime {lv}";
         Status = _outputFilterTerms is null
-            ? "已填入 logcat -d"
-            : $"logcat -d；输出仅保留含「{keyword}」的行";
+            ? Loc.T("已填入 logcat -d")
+            : Loc.F($"logcat -d；输出仅保留含「{keyword}」的行");
         _ = RunOrCancelAsync();
     }
 
@@ -522,6 +529,6 @@ public sealed partial class ConsolePageViewModel : ObservableObject
     {
         var online = _devices.Current?.IsOnline == true;
         IsInputEnabled = online;
-        InputToolTip = online ? null : "设备已断开";
+        InputToolTip = online ? null : Loc.T("设备已断开");
     }
 }

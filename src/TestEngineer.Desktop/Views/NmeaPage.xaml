@@ -122,16 +122,16 @@
           <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource Text.PageSubtitle}" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Content="取消" Margin="0,0,8,0" Style="{StaticResource Button.Ghost}"
+          <Button Content="{DynamicResource Loc.2cd0f3be8738a86c}" Margin="0,0,8,0" Style="{StaticResource Button.Ghost}"
                   Command="{Binding CancelScanCommand}"
                   Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"
-                  AutomationProperties.Name="取消扫描" />
-          <Button Content="清空" Margin="0,0,8,0" Style="{StaticResource Button.Ghost}"
+                  AutomationProperties.Name="{DynamicResource Loc.323d825eab5db27b}" />
+          <Button Content="{DynamicResource Loc.1ef3de06b32e521b}" Margin="0,0,8,0" Style="{StaticResource Button.Ghost}"
                   Command="{Binding ClearCommand}"
-                  AutomationProperties.Name="清空定位日志选择" />
-          <Button Content="选择目录" Style="{StaticResource Button.Primary}"
+                  AutomationProperties.Name="{DynamicResource Loc.154e00213b3eb231}" />
+          <Button Content="{DynamicResource Loc.e5fe24ca742f83d9}" Style="{StaticResource Button.Primary}"
                   Command="{Binding BrowseFolderCommand}"
-                  AutomationProperties.Name="选择定位日志目录" />
+                  AutomationProperties.Name="{DynamicResource Loc.9f8523c92849c1f2}" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -143,7 +143,7 @@
           Visibility="{Binding HasResults, Converter={StaticResource InvBoolToVis}}"
           AllowDrop="True"
           PreviewDragOver="OnFolderDragOver" PreviewDrop="OnFolderDrop"
-          AutomationProperties.Name="定位日志拖放区">
+          AutomationProperties.Name="{DynamicResource Loc.7ba352119ec3e108}">
       <Rectangle RadiusX="8" RadiusY="8"
                  Stroke="{DynamicResource Brush.Border}" StrokeThickness="1.5"
                  StrokeDashArray="4 3"
@@ -164,15 +164,15 @@
                    Foreground="{DynamicResource Brush.TextSecondary}"
                    Text="{Binding Status}" />
         <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-          <CheckBox Content="含子目录" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,16,0"
-                    VerticalAlignment="Center" AutomationProperties.Name="含子目录" />
-          <CheckBox Content="含 .log / .nmea" IsChecked="{Binding IncludeLogAndNmea}"
-                    VerticalAlignment="Center" AutomationProperties.Name="包含 log 与 nmea" />
+          <CheckBox Content="{DynamicResource Loc.f6899f78754fd953}" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,16,0"
+                    VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Loc.f6899f78754fd953}" />
+          <CheckBox Content="{DynamicResource Loc.09daac01d8bbac5e}" IsChecked="{Binding IncludeLogAndNmea}"
+                    VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Loc.9048ecfed8b3c6c1}" />
         </StackPanel>
-        <Button Margin="0,16,0,0" Content="选择目录" HorizontalAlignment="Center"
+        <Button Margin="0,16,0,0" Content="{DynamicResource Loc.e5fe24ca742f83d9}" HorizontalAlignment="Center"
                 Style="{StaticResource Button.Secondary}"
                 Command="{Binding BrowseFolderCommand}"
-                AutomationProperties.Name="空状态选择定位日志目录" />
+                AutomationProperties.Name="{DynamicResource Loc.8fe56bc07e0b5ae8}" />
         <ProgressBar Margin="0,16,0,0" Width="280" Height="6"
                      Minimum="0" Maximum="100" Value="{Binding ScanProgress}"
                      Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
@@ -195,40 +195,40 @@
               Background="{DynamicResource Brush.Surface}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Content="导出报告" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+            <Button Content="{DynamicResource Loc.f854d12d3f698b95}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                     Command="{Binding ExportCsvCommand}"
-                    ToolTip="导出 HTML 可视化报告（可另存 CSV）"
-                    AutomationProperties.Name="导出分析报告" />
-            <Button Content="导出 KML/KMZ" Style="{StaticResource Button.Primary}"
+                    ToolTip="{DynamicResource Loc.59bba448542102e6}"
+                    AutomationProperties.Name="{DynamicResource Loc.03c0277f23f5aeb2}" />
+            <Button Content="{DynamicResource Loc.49066471f7a2a3ef}" Style="{StaticResource Button.Primary}"
                     Command="{Binding ExportKmlCommand}"
-                    AutomationProperties.Name="导出 KML 或 KMZ" />
+                    AutomationProperties.Name="{DynamicResource Loc.d69162d1d8afd42a}" />
           </StackPanel>
           <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <CheckBox Content="含子目录" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,12,4"
+            <CheckBox Content="{DynamicResource Loc.f6899f78754fd953}" IsChecked="{Binding IncludeSubdirectories}" Margin="0,0,12,4"
                       VerticalAlignment="Center" />
-            <CheckBox Content="含 .log / .nmea" IsChecked="{Binding IncludeLogAndNmea}" Margin="0,0,16,4"
+            <CheckBox Content="{DynamicResource Loc.09daac01d8bbac5e}" IsChecked="{Binding IncludeLogAndNmea}" Margin="0,0,16,4"
                       VerticalAlignment="Center" />
-            <Button Content="全部" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
+            <Button Content="{DynamicResource Loc.5c55a67935af8f45}" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding SetFilterAllCommand}"
                     Selector.IsSelected="{Binding FilterKind, Converter={StaticResource StrEq}, ConverterParameter=All, Mode=OneWay}" />
-            <Button Content="有效" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
+            <Button Content="{DynamicResource Loc.11afd2a534395b18}" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding SetFilterValidCommand}"
                     Selector.IsSelected="{Binding FilterKind, Converter={StaticResource StrEq}, ConverterParameter=Valid, Mode=OneWay}" />
-            <Button Content="已跳过" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
+            <Button Content="{DynamicResource Loc.71e95b289aad1f6a}" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding SetFilterSkippedCommand}"
                     Selector.IsSelected="{Binding FilterKind, Converter={StaticResource StrEq}, ConverterParameter=Skipped, Mode=OneWay}" />
-            <Button Content="含异常" Margin="0,0,12,4" Style="{StaticResource Button.Segment}"
+            <Button Content="{DynamicResource Loc.3fd9cf35836c875d}" Margin="0,0,12,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding SetFilterAnomaliesCommand}"
                     Selector.IsSelected="{Binding FilterKind, Converter={StaticResource StrEq}, ConverterParameter=Anomalies, Mode=OneWay}" />
             <TextBox Width="160" Height="28" Margin="0,0,12,4" Padding="8,0"
                      VerticalContentAlignment="Center"
                      Text="{Binding NameFilter, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="按文件名过滤"
-                     AutomationProperties.Name="文件名过滤" />
-            <Button Content="表格" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
+                     ToolTip="{DynamicResource Loc.68ff68918456c4a8}"
+                     AutomationProperties.Name="{DynamicResource Loc.0f0ff51280e778cb}" />
+            <Button Content="{DynamicResource Loc.22d9e7c54b88cacd}" Margin="0,0,4,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding ShowTableCommand}"
                     Selector.IsSelected="{Binding IsTableView, Mode=OneWay}" />
-            <Button Content="图表" Margin="0,0,0,4" Style="{StaticResource Button.Segment}"
+            <Button Content="{DynamicResource Loc.8cb443ab83797881}" Margin="0,0,0,4" Style="{StaticResource Button.Segment}"
                     Command="{Binding ShowChartCommand}"
                     Selector.IsSelected="{Binding IsChartView, Mode=OneWay}" />
           </WrapPanel>
@@ -261,7 +261,7 @@
             <Border.ToolTip>
               <ToolTip MaxWidth="320" Padding="10,8">
                 <StackPanel>
-                  <TextBlock Text="汇总占比" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <TextBlock Text="{DynamicResource Loc.9bb1b9fa3d3e7bac}" FontWeight="SemiBold" Margin="0,0,0,6" />
                   <ItemsControl ItemsSource="{Binding SummaryDistributionDetails}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate DataType="{x:Type vm:NmeaDistributionDetail}">
@@ -342,9 +342,9 @@
                   RowHeaderWidth="0" Background="Transparent"
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                   EnableRowVirtualization="True"
-                  AutomationProperties.Name="定位日志文件表">
+                  AutomationProperties.Name="{DynamicResource Loc.481de58a65661a31}">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="文件名" Binding="{Binding FileName}" Width="2*" MinWidth="120">
+            <DataGridTextColumn Header="{DynamicResource Loc.a6e48adc26d686d7}" Binding="{Binding FileName}" Width="2*" MinWidth="120">
               <DataGridTextColumn.ElementStyle>
                 <Style TargetType="TextBlock">
                   <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -352,9 +352,9 @@
                 </Style>
               </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
-            <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="110" />
+            <DataGridTextColumn Header="{DynamicResource Loc.6320b4a8722a851f}" Binding="{Binding StatusText}" Width="110" />
             <DataGridTextColumn Header="GGA" Binding="{Binding GgaCount}" Width="56" />
-            <DataGridTemplateColumn Header="分布" Width="3*" MinWidth="220">
+            <DataGridTemplateColumn Header="{DynamicResource Loc.2af5889db487140d}" Width="3*" MinWidth="220">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <ContentPresenter Margin="4,2" Content="{Binding}"
@@ -362,7 +362,7 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="异常行" Binding="{Binding AnomalyCount}" Width="64" />
+            <DataGridTextColumn Header="{DynamicResource Loc.56df1bdc32e26137}" Binding="{Binding AnomalyCount}" Width="64" />
           </DataGrid.Columns>
         </DataGrid>
 
@@ -419,11 +419,11 @@
                 Visibility="{Binding IsDetailExpanded, Converter={StaticResource BoolToVis}}">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-              <Button DockPanel.Dock="Right" Content="收起" Height="24" Padding="8,0"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.afd4b783536b8297}" Height="24" Padding="8,0"
                       Style="{StaticResource Button.Ghost}"
                       Command="{Binding ToggleDetailCommand}"
-                      AutomationProperties.Name="收起选中详情" />
-              <TextBlock Text="选中详情" FontSize="12" FontWeight="SemiBold"
+                      AutomationProperties.Name="{DynamicResource Loc.8121925cbae0a990}" />
+              <TextBlock Text="{DynamicResource Loc.621dfc3b896163ea}" FontSize="12" FontWeight="SemiBold"
                          VerticalAlignment="Center"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </DockPanel>
@@ -435,7 +435,7 @@
                          Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock Margin="0,4,0,8" Text="{Binding SelectedRow.StatusText}" FontSize="12"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
-              <TextBlock Text="异常样本" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{DynamicResource Loc.e5c952230f0c6554}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,4,0,6" />
             </StackPanel>
             <ListBox ItemsSource="{Binding SelectedAnomalies}" BorderThickness="0"
@@ -465,48 +465,48 @@
               BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0"
               Background="{DynamicResource Brush.Surface}">
         <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="KML 选项" FontSize="12" FontWeight="SemiBold" Margin="0,0,12,4"
+          <TextBlock Text="{DynamicResource Loc.8903b574f22c04b8}" FontSize="12" FontWeight="SemiBold" Margin="0,0,12,4"
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
           <CheckBox Content="KMZ" IsChecked="{Binding ExportKmz}" Margin="0,0,12,4"
                     VerticalAlignment="Center" />
-          <CheckBox Content="绝对高度" IsChecked="{Binding ExportAbsoluteAltitude}" Margin="0,0,12,4"
+          <CheckBox Content="{DynamicResource Loc.8cfda63ca2a0c065}" IsChecked="{Binding ExportAbsoluteAltitude}" Margin="0,0,12,4"
                     VerticalAlignment="Center" />
-          <CheckBox Content="含逐点" IsChecked="{Binding ExportIncludePoints}" Margin="0,0,12,4"
+          <CheckBox Content="{DynamicResource Loc.c0c9dcc9cde53d1b}" IsChecked="{Binding ExportIncludePoints}" Margin="0,0,12,4"
                     VerticalAlignment="Center" />
-          <CheckBox Content="按质量着色" IsChecked="{Binding ExportColorByFixQuality}" Margin="0,0,8,4"
+          <CheckBox Content="{DynamicResource Loc.0aabe57208dbf8bb}" IsChecked="{Binding ExportColorByFixQuality}" Margin="0,0,8,4"
                     VerticalAlignment="Center"
-                    ToolTip="默认显示分色质量轨迹；悬停/点击路线弹出整轨名称与固定/浮点/差分/单点占比。全轨迹与按质量分点默认不勾选。" />
+                    ToolTip="{DynamicResource Loc.3206341838742860}" />
           <StackPanel Orientation="Horizontal" Margin="0,0,16,4" VerticalAlignment="Center"
                       Visibility="{Binding ExportColorByFixQuality, Converter={StaticResource BoolToVis}}">
-            <TextBlock Text="质量色" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
+            <TextBlock Text="{DynamicResource Loc.cd3e9b209bf89264}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
-            <TextBlock Text="固定" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <TextBlock Text="{DynamicResource Loc.d4b3f49cd2e4254f}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
             <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
                       ItemsSource="{Binding QualityColorPalette}"
                       SelectedItem="{Binding QualityColorFixed}"
-                      ToolTip="固定解（默认蓝）"
-                      AutomationProperties.Name="固定解颜色" />
-            <TextBlock Text="浮点" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+                      ToolTip="{DynamicResource Loc.76e0032db972eb6d}"
+                      AutomationProperties.Name="{DynamicResource Loc.2ebeb04cdf1e28fa}" />
+            <TextBlock Text="{DynamicResource Loc.9587a840fb4e9299}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
             <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
                       ItemsSource="{Binding QualityColorPalette}"
                       SelectedItem="{Binding QualityColorFloat}"
-                      ToolTip="浮点解（默认绿）"
-                      AutomationProperties.Name="浮点解颜色" />
-            <TextBlock Text="差分" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+                      ToolTip="{DynamicResource Loc.825578d5c86c9b43}"
+                      AutomationProperties.Name="{DynamicResource Loc.169d66b9cc971417}" />
+            <TextBlock Text="{DynamicResource Loc.4216a344f48ec87c}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
             <ComboBox Style="{StaticResource QualityColorCombo}" Margin="0,0,10,0"
                       ItemsSource="{Binding QualityColorPalette}"
                       SelectedItem="{Binding QualityColorDgps}"
-                      ToolTip="差分（默认黄）"
-                      AutomationProperties.Name="差分颜色" />
-            <TextBlock Text="单点" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+                      ToolTip="{DynamicResource Loc.ecd212683fe865b8}"
+                      AutomationProperties.Name="{DynamicResource Loc.279e4359c3ff1e1a}" />
+            <TextBlock Text="{DynamicResource Loc.2251eaf725bf69b4}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
             <ComboBox Style="{StaticResource QualityColorCombo}"
                       ItemsSource="{Binding QualityColorPalette}"
                       SelectedItem="{Binding QualityColorSingle}"
-                      ToolTip="单点（默认红）"
-                      AutomationProperties.Name="单点颜色" />
+                      ToolTip="{DynamicResource Loc.9f373b084a7518ef}"
+                      AutomationProperties.Name="{DynamicResource Loc.fa3b8a668695b6d5}" />
           </StackPanel>
-          <TextBlock Text="导出报告 / KML 时选择输出位置" FontSize="11" Margin="0,0,0,4"
+          <TextBlock Text="{DynamicResource Loc.0f63b3b3623263c0}" FontSize="11" Margin="0,0,0,4"
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
         </WrapPanel>

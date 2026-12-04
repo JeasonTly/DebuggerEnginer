@@ -15,7 +15,7 @@ using TestEngineer.Core.Models;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class FilesPageViewModel : ObservableObject
+public sealed partial class FilesPageViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
     private readonly IFileManagerService _files;
@@ -49,8 +49,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
     [ObservableProperty] private string _currentPath = "/sdcard";
     [ObservableProperty] private string _rootMode = "sdcard";
-    [ObservableProperty] private string _status = "等待加载";
-    [ObservableProperty] private string _selectionSummary = "已选 0（跨目录）";
+    [ObservableProperty] private string _status = Loc.T("等待加载");
+    [ObservableProperty] private string _selectionSummary = Loc.T("已选 0（跨目录）");
     [ObservableProperty] private string _selectionPathsSummary = "—";
     [ObservableProperty] private string _selectionPathsFull = "";
     [ObservableProperty] private string _clipboardSummary = "";
@@ -61,8 +61,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
     [ObservableProperty] private FileRowItem? _focusedEntry;
     [ObservableProperty] private string _emptyHint = "";
     [ObservableProperty] private bool _showEmptyHint;
-    [ObservableProperty] private string _pasteToolTip = "无可粘贴内容或目录只读";
-    [ObservableProperty] private string _writeToolTip = "目录只读";
+    [ObservableProperty] private string _pasteToolTip = Loc.T("无可粘贴内容或目录只读");
+    [ObservableProperty] private string _writeToolTip = Loc.T("目录只读");
     [ObservableProperty] private bool _isSelectionMode;
 
     private IReadOnlyList<string>? _dragExportPaths;
@@ -95,14 +95,14 @@ public sealed partial class FilesPageViewModel : ObservableObject
         CreateFolderCommand.NotifyCanExecuteChanged();
         ImportLocalCommand.NotifyCanExecuteChanged();
         ClearSelectionCommand.NotifyCanExecuteChanged();
-        PasteToolTip = CanPaste() ? "粘贴到当前目录" : "无可粘贴内容或目录只读";
-        WriteToolTip = CurrentDirectoryWritable ? "写入当前目录" : "目录只读";
+        PasteToolTip = CanPaste() ? Loc.T("粘贴到当前目录") : Loc.T("无可粘贴内容或目录只读");
+        WriteToolTip = CurrentDirectoryWritable ? Loc.T("写入当前目录") : Loc.T("目录只读");
     }
 
     private void RefreshSelectionUi()
     {
         HasSelection = _selection.Count > 0;
-        SelectionSummary = $"已选 {_selection.Count}（跨目录）";
+        SelectionSummary = Loc.F($"已选 {_selection.Count}（跨目录）");
         var paths = _selection.Paths;
         SelectionPathsFull = paths.Count == 0 ? "" : string.Join("\n", paths);
         SelectionPathsSummary = paths.Count == 0
@@ -129,8 +129,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
         {
             HasClipboard = true;
             ClipboardSummary = op.Op == "cut"
-                ? $"剪切：{op.Paths.Count} 项"
-                : $"复制：{op.Paths.Count} 项";
+                ? Loc.F($"剪切：{op.Paths.Count} 项")
+                : Loc.F($"复制：{op.Paths.Count} 项");
         }
 
         RefreshCommandStates();
@@ -171,8 +171,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
         {
             Entries.Clear();
             CurrentDirectoryWritable = false;
-            Status = "设备未连接";
-            EmptyHint = "设备已断开";
+            Status = Loc.T("设备未连接");
+            EmptyHint = Loc.T("设备已断开");
             ShowEmptyHint = true;
             RebuildBreadcrumbs();
             RefreshCommandStates();
@@ -180,7 +180,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         }
 
         IsBusy = true;
-        Status = "列出目录…";
+        Status = Loc.T("列出目录…");
         ShowEmptyHint = false;
         try
         {
@@ -205,10 +205,10 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
             RebuildBreadcrumbs();
             RefreshSelectionUi();
-            Status = $"{Entries.Count} 项 · {CurrentPath}" + (CurrentDirectoryWritable ? " 可写" : " 只读");
+            Status = Loc.F($"{Entries.Count} 项 · {CurrentPath}") + (CurrentDirectoryWritable ? Loc.T(" 可写") : Loc.T(" 只读"));
             if (Entries.Count == 0)
             {
-                EmptyHint = CurrentDirectoryWritable ? "此目录为空 · 可上传文件" : "此目录为空";
+                EmptyHint = CurrentDirectoryWritable ? Loc.T("此目录为空 · 可上传文件") : Loc.T("此目录为空");
                 ShowEmptyHint = true;
             }
             else
@@ -219,7 +219,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         catch (Exception ex)
         {
             Entries.Clear();
-            Status = "列出失败：" + ex.Message;
+            Status = Loc.T("列出失败：") + ex.Message;
             EmptyHint = Status;
             ShowEmptyHint = true;
             CurrentDirectoryWritable = false;
@@ -269,7 +269,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
         FocusedEntry = row;
         RefreshSelectionUi();
-        Status = "已进入多选";
+        Status = Loc.T("已进入多选");
     }
 
     [RelayCommand]
@@ -303,10 +303,10 @@ public sealed partial class FilesPageViewModel : ObservableObject
     private void ViewSelection()
     {
         var paths = _selection.Paths;
-        var body = paths.Count == 0 ? "(空)" : string.Join(Environment.NewLine, paths);
+        var body = paths.Count == 0 ? Loc.T("(空)") : string.Join(Environment.NewLine, paths);
         var result = MessageBox.Show(
-            body + Environment.NewLine + Environment.NewLine + "点「是」清空选中，点「否」关闭。",
-            $"跨目录已选 {_selection.Count}",
+            body + Environment.NewLine + Environment.NewLine + Loc.T("点「是」清空选中，点「否」关闭。"),
+            Loc.F($"跨目录已选 {_selection.Count}"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Information);
         if (result == MessageBoxResult.Yes)
@@ -363,7 +363,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
             SetClipboard(null);
         }
 
-        Status = $"粘贴完成：成功 {ok}，失败 {fail}";
+        Status = Loc.F($"粘贴完成：成功 {ok}，失败 {fail}");
         IsBusy = false;
         await RefreshAsync();
     }
@@ -380,7 +380,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var remote = RemotePath.Combine(CurrentPath, name.Trim());
         IsBusy = true;
         var result = await _files.MakeDirectoryAsync(serial, remote);
-        Status = result.Succeeded ? $"已创建：{remote}" : "新建失败：" + result.FailureMessage;
+        Status = result.Succeeded ? Loc.F($"已创建：{remote}") : Loc.T("新建失败：") + result.FailureMessage;
         IsBusy = false;
         await RefreshAsync();
     }
@@ -389,7 +389,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
     {
         var dialog = new Window
         {
-            Title = "新建文件夹",
+            Title = Loc.T("新建文件夹"),
             Width = 360,
             Height = 160,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -403,8 +403,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
             VerticalContentAlignment = VerticalAlignment.Center,
             Text = "NewFolder",
         };
-        var ok = new Button { Content = "创建", Width = 72, Height = 32, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "取消", Width = 72, Height = 32, IsCancel = true };
+        var ok = new Button { Content = Loc.T("创建"), Width = 72, Height = 32, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = Loc.T("取消"), Width = 72, Height = 32, IsCancel = true };
         string? result = null;
         ok.Click += (_, _) =>
         {
@@ -443,8 +443,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
         var list = string.Join(Environment.NewLine, paths);
         if (MessageBox.Show(
-                $"删除 {paths.Count} 项？{Environment.NewLine}{Environment.NewLine}{list}",
-                "确认删除",
+                Loc.F($"删除 {paths.Count} 项？{Environment.NewLine}{Environment.NewLine}{list}"),
+                Loc.T("确认删除"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
@@ -460,7 +460,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
             if (path is "/" or "/sdcard" or "/storage/emulated/0")
             {
                 fail++;
-                firstError ??= "不能删除该目录";
+                firstError ??= Loc.T("不能删除该目录");
                 continue;
             }
 
@@ -492,8 +492,8 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
         RefreshSelectionUi();
         Status = fail == 0
-            ? $"删除完成：成功 {ok}"
-            : $"删除完成：成功 {ok}，失败 {fail}" + (string.IsNullOrWhiteSpace(firstError) ? "" : " · " + firstError);
+            ? Loc.F($"删除完成：成功 {ok}")
+            : Loc.F($"删除完成：成功 {ok}，失败 {fail}") + (string.IsNullOrWhiteSpace(firstError) ? "" : " · " + firstError);
         IsBusy = false;
         await RefreshAsync();
     }
@@ -546,18 +546,18 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var paths = _selection.Count > 0 ? _selection.EffectiveRoots() : TargetsFor(FocusedEntry);
         if (paths.Count == 0)
         {
-            MessageBox.Show("长按一项进入多选，可跨目录累积后再导出。", "未选中", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("长按一项进入多选，可跨目录累积后再导出。"), Loc.T("未选中"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(serial)) return;
 
-        var dlg = new OpenFolderDialog { Title = "导出到本地目录" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("导出到本地目录") };
         if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
 
         var folder = dlg.FolderName;
         var targets = paths.ToList();
-        await RunTransferDialogAsync("正在导出", "导出完成", "导出失败", async (progress, token) =>
+        await RunTransferDialogAsync(Loc.T("正在导出"), Loc.T("导出完成"), Loc.T("导出失败"), async (progress, token) =>
         {
             var ok = 0;
             var fail = 0;
@@ -572,7 +572,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 }
 
                 var local = System.IO.Path.Combine(folder, name);
-                progress.Report(RunningTaskState.Begin("正在导出").Update((double)i / targets.Count, name));
+                progress.Report(RunningTaskState.Begin(Loc.T("正在导出")).Update((double)i / targets.Count, name));
                 var result = await _files.PullAsync(serial, remote, local, progress, token).ConfigureAwait(false);
                 if (result.Cancelled || token.IsCancellationRequested)
                 {
@@ -591,10 +591,10 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
             if (ok == 0 && fail > 0)
             {
-                throw new InvalidOperationException($"导出失败 {fail} 项");
+                throw new InvalidOperationException(Loc.F($"导出失败 {fail} 项"));
             }
 
-            return fail == 0 ? $"已导出 {ok} 项到 {folder}" : $"已导出 {ok} 项，失败 {fail} 项";
+            return fail == 0 ? Loc.F($"已导出 {ok} 项到 {folder}") : Loc.F($"已导出 {ok} 项，失败 {fail} 项");
         });
     }
 
@@ -603,7 +603,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
     {
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || !CurrentDirectoryWritable) return;
-        var dlg = new OpenFileDialog { Multiselect = true, Title = "导入到当前目录" };
+        var dlg = new OpenFileDialog { Multiselect = true, Title = Loc.T("导入到当前目录") };
         if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
         await PushLocalFilesAsync(dlg.FileNames);
     }
@@ -614,13 +614,13 @@ public sealed partial class FilesPageViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(serial)) return;
         if (!CurrentDirectoryWritable)
         {
-            Status = "目录只读，无法上传";
+            Status = Loc.T("目录只读，无法上传");
             return;
         }
 
         var list = localPaths.ToList();
         var remoteDirectory = CurrentPath;
-        await RunTransferDialogAsync("正在导入", "导入完成", "导入失败", async (progress, token) =>
+        await RunTransferDialogAsync(Loc.T("正在导入"), Loc.T("导入完成"), Loc.T("导入失败"), async (progress, token) =>
         {
             var ok = 0;
             var fail = 0;
@@ -635,7 +635,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
                     continue;
                 }
 
-                progress.Report(RunningTaskState.Begin("正在导入").Update(list.Count == 0 ? 0 : (double)i / list.Count, name));
+                progress.Report(RunningTaskState.Begin(Loc.T("正在导入")).Update(list.Count == 0 ? 0 : (double)i / list.Count, name));
                 var result = await _files.PushAsync(serial, local, remoteDirectory, progress, token).ConfigureAwait(false);
                 if (result.Cancelled || token.IsCancellationRequested)
                 {
@@ -654,10 +654,10 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
             if (ok == 0 && fail > 0)
             {
-                throw new InvalidOperationException($"导入失败 {fail} 项");
+                throw new InvalidOperationException(Loc.F($"导入失败 {fail} 项"));
             }
 
-            return fail == 0 ? $"已导入 {ok} 项" : $"已导入 {ok} 项，失败 {fail} 项";
+            return fail == 0 ? Loc.F($"已导入 {ok} 项") : Loc.F($"已导入 {ok} 项，失败 {fail} 项");
         });
         await RefreshAsync();
     }
@@ -695,14 +695,14 @@ public sealed partial class FilesPageViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            window.ShowFailure("已取消", failureTitle);
-            Status = title + "已取消";
+            window.ShowFailure(Loc.T("已取消"), failureTitle);
+            Status = title + Loc.T("已取消");
         }
         catch (Exception ex)
         {
             var message = ex.GetBaseException().Message;
             window.ShowFailure(message, failureTitle);
-            Status = title + "失败：" + message;
+            Status = title + Loc.T("失败：") + message;
         }
     }
 
@@ -718,13 +718,13 @@ public sealed partial class FilesPageViewModel : ObservableObject
         _dragExportPaths = null;
         if (string.IsNullOrWhiteSpace(serial) || paths.Count == 0)
         {
-            Status = "没有可导出的文件";
+            Status = Loc.T("没有可导出的文件");
             return;
         }
 
         if (!System.IO.Directory.Exists(targetDirectory))
         {
-            Status = "目标文件夹不存在";
+            Status = Loc.T("目标文件夹不存在");
             return;
         }
 
@@ -754,7 +754,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
                     }
 
                     var local = System.IO.Path.Combine(targetDirectory, name);
-                    progress.Report(RunningTaskState.Begin("正在导出到 " + targetDirectory).Update((double)i / paths.Count, name));
+                    progress.Report(RunningTaskState.Begin(Loc.T("正在导出到 ") + targetDirectory).Update((double)i / paths.Count, name));
                     var result = await _files.PullAsync(serial, remote, local, progress, cts.Token).ConfigureAwait(false);
                     if (result.Cancelled || cts.IsCancellationRequested)
                     {
@@ -763,7 +763,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
 
                     if (!result.Succeeded || (!System.IO.File.Exists(local) && !System.IO.Directory.Exists(local)))
                     {
-                        var reason = string.IsNullOrWhiteSpace(result.FailureMessage) ? "目标位置没有 " + name : result.FailureMessage;
+                        var reason = string.IsNullOrWhiteSpace(result.FailureMessage) ? Loc.T("目标位置没有 ") + name : result.FailureMessage;
                         throw new InvalidOperationException(reason);
                     }
 
@@ -772,18 +772,18 @@ public sealed partial class FilesPageViewModel : ObservableObject
             }, cts.Token).ConfigureAwait(true);
 
             var dest = written.Count == 1 ? written[0] : targetDirectory;
-            window.ShowCompleted("已导出到 " + dest);
-            Status = "已导出到 " + dest;
+            window.ShowCompleted(Loc.T("已导出到 ") + dest);
+            Status = Loc.T("已导出到 ") + dest;
         }
         catch (OperationCanceledException)
         {
-            window.ShowFailure("已取消");
-            Status = "导出已取消";
+            window.ShowFailure(Loc.T("已取消"));
+            Status = Loc.T("导出已取消");
         }
         catch (Exception ex)
         {
             window.ShowFailure(ex.GetBaseException().Message);
-            Status = "导出失败：" + ex.GetBaseException().Message;
+            Status = Loc.T("导出失败：") + ex.GetBaseException().Message;
         }
     }
 
@@ -806,7 +806,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
             DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         System.IO.Directory.CreateDirectory(tempRoot);
 
-        var state = RunningTaskState.Begin("正在从设备拖出");
+        var state = RunningTaskState.Begin(Loc.T("正在从设备拖出"));
         ReportDragProgress(progress, state);
         var locals = new List<string>();
         for (var i = 0; i < paths.Count; i++)
@@ -832,11 +832,11 @@ public sealed partial class FilesPageViewModel : ObservableObject
             }
             else if (!r.Succeeded && !r.Cancelled)
             {
-                throw new InvalidOperationException(string.IsNullOrWhiteSpace(r.FailureMessage) ? "拖出失败" : r.FailureMessage);
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(r.FailureMessage) ? Loc.T("拖出失败") : r.FailureMessage);
             }
         }
 
-        ReportDragProgress(progress, state.Update(1, $"已取出 {locals.Count} 项"));
+        ReportDragProgress(progress, state.Update(1, Loc.F($"已取出 {locals.Count} 项")));
         return locals;
     }
 
@@ -864,7 +864,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            Status = "设备未连接";
+            Status = Loc.T("设备未连接");
             return;
         }
 
@@ -872,7 +872,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var dlg = new SaveFileDialog
         {
-            Title = "保存缺陷证据包",
+            Title = Loc.T("保存缺陷证据包"),
             Filter = "Zip|*.zip",
             InitialDirectory = defaultDir,
             FileName = $"evidence-{serial}-{stamp}.zip",
@@ -884,28 +884,28 @@ public sealed partial class FilesPageViewModel : ObservableObject
             : TargetsFor(FocusedEntry);
 
         IsBusy = true;
-        Status = "组装缺陷证据包…";
+        Status = Loc.T("组装缺陷证据包…");
         var staging = System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),
             "TestEngineer",
             "evidence-pack-" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(staging);
         var notes = new StringBuilder();
-        notes.AppendLine("TestEngineer 缺陷证据包");
-        notes.AppendLine($"设备序列号: {serial}");
-        notes.AppendLine($"生成时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}");
+        notes.AppendLine(Loc.T("TestEngineer 缺陷证据包"));
+        notes.AppendLine(Loc.F($"设备序列号: {serial}"));
+        notes.AppendLine(Loc.F($"生成时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}"));
         notes.AppendLine();
 
         try
         {
             var shotPath = System.IO.Path.Combine(staging, "screencap.png");
-            Status = "截屏…";
+            Status = Loc.T("截屏…");
             var shot = await _debug.CaptureScreenshotAsync(serial, shotPath);
             notes.AppendLine(shot.Succeeded && System.IO.File.Exists(shotPath)
                 ? "OK   screencap.png"
                 : $"FAIL screencap.png — {shot.FailureMessage}");
 
-            Status = "导出 logcat…";
+            Status = Loc.T("导出 logcat…");
             var logcatZip = System.IO.Path.Combine(staging, "_logcat-temp.zip");
             var logcat = await _debug.ExportLogcatZipAsync(serial, logcatZip);
             if (logcat.Succeeded && System.IO.File.Exists(logcatZip))
@@ -924,7 +924,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 }
                 catch (Exception ex)
                 {
-                    notes.AppendLine("FAIL logcat 解压 — " + ex.Message);
+                    notes.AppendLine(Loc.T("FAIL logcat 解压 — ") + ex.Message);
                 }
                 finally
                 {
@@ -936,7 +936,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 notes.AppendLine("FAIL logcat — " + logcat.FailureMessage);
             }
 
-            Status = "采集设备摘要…";
+            Status = Loc.T("采集设备摘要…");
             try
             {
                 var snapshot = await _info.GetSnapshotAsync(serial);
@@ -954,11 +954,11 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 var remoteRoot = System.IO.Path.Combine(staging, "remote-files");
                 System.IO.Directory.CreateDirectory(remoteRoot);
                 notes.AppendLine();
-                notes.AppendLine("远程文件:");
+                notes.AppendLine(Loc.T("远程文件:"));
                 for (var i = 0; i < selected.Count; i++)
                 {
                     var remote = selected[i];
-                    Status = $"拉取远程文件 {i + 1}/{selected.Count}…";
+                    Status = Loc.F($"拉取远程文件 {i + 1}/{selected.Count}…");
                     var name = RemotePath.GetName(remote).Trim('/');
                     if (string.IsNullOrEmpty(name) || name == "/") name = $"item-{i + 1:D3}";
                     var local = System.IO.Path.Combine(remoteRoot, $"{i + 1:D3}_{SanitizeFileName(name)}");
@@ -973,7 +973,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
             else
             {
                 notes.AppendLine();
-                notes.AppendLine("远程文件: （无选中，仅含 screencap/logcat/摘要）");
+                notes.AppendLine(Loc.T("远程文件: （无选中，仅含 screencap/logcat/摘要）"));
             }
 
             await System.IO.File.WriteAllTextAsync(
@@ -981,13 +981,13 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 notes.ToString(),
                 new UTF8Encoding(false));
 
-            Status = "打包 ZIP…";
+            Status = Loc.T("打包 ZIP…");
             ZipPackHelper.CreateFromDirectory(staging, dlg.FileName);
-            Status = "证据包已保存：" + dlg.FileName;
+            Status = Loc.T("证据包已保存：") + dlg.FileName;
         }
         catch (Exception ex)
         {
-            Status = "证据包失败：" + ex.Message;
+            Status = Loc.T("证据包失败：") + ex.Message;
         }
         finally
         {
@@ -1003,7 +1003,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            Status = "设备未连接";
+            Status = Loc.T("设备未连接");
             return;
         }
 
@@ -1011,15 +1011,15 @@ public sealed partial class FilesPageViewModel : ObservableObject
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var dlg = new SaveFileDialog
         {
-            Title = "导出系统信息",
-            Filter = "文本|*.txt|Zip|*.zip",
+            Title = Loc.T("导出系统信息"),
+            Filter = Loc.T("文本|*.txt|Zip|*.zip"),
             InitialDirectory = defaultDir,
             FileName = $"sysinfo-{serial}-{stamp}.txt",
         };
         if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FileName)) return;
 
         IsBusy = true;
-        Status = "采集系统信息…";
+        Status = Loc.T("采集系统信息…");
         try
         {
             var snapshot = await _info.GetSnapshotAsync(serial);
@@ -1037,11 +1037,11 @@ public sealed partial class FilesPageViewModel : ObservableObject
                 await System.IO.File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
             }
 
-            Status = "系统信息已保存：" + path;
+            Status = Loc.T("系统信息已保存：") + path;
         }
         catch (Exception ex)
         {
-            Status = "系统信息导出失败：" + ex.Message;
+            Status = Loc.T("系统信息导出失败：") + ex.Message;
         }
         finally
         {
@@ -1056,7 +1056,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         for (var i = 0; i < segs.Count; i++)
         {
             var seg = segs[i];
-            var display = seg.Name is "/" or "" ? "根目录" : seg.Name;
+            var display = seg.Name is "/" or "" ? Loc.T("根目录") : seg.Name;
             Breadcrumbs.Add(new FilesBreadcrumbItem(display, seg.Path, IsCurrent: i == segs.Count - 1, ShowSeparator: i > 0));
         }
     }
@@ -1074,14 +1074,14 @@ public sealed partial class FilesPageViewModel : ObservableObject
     internal static string FormatDeviceSnapshot(DeviceSnapshot s)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("TestEngineer 系统信息 / 设备摘要");
-        sb.AppendLine($"采集时间: {s.CapturedAt:yyyy-MM-dd HH:mm:sszzz}");
-        sb.AppendLine($"序列号: {s.Serial}");
+        sb.AppendLine(Loc.T("TestEngineer 系统信息 / 设备摘要"));
+        sb.AppendLine(Loc.F($"采集时间: {s.CapturedAt:yyyy-MM-dd HH:mm:sszzz}"));
+        sb.AppendLine(Loc.F($"序列号: {s.Serial}"));
         sb.AppendLine();
-        sb.AppendLine("[基本]");
-        sb.AppendLine($"制造商: {s.Manufacturer ?? "-"}");
-        sb.AppendLine($"品牌: {s.Brand ?? "-"}");
-        sb.AppendLine($"型号: {s.Model ?? "-"}");
+        sb.AppendLine(Loc.T("[基本]"));
+        sb.AppendLine(Loc.F($"制造商: {s.Manufacturer ?? "-"}"));
+        sb.AppendLine(Loc.F($"品牌: {s.Brand ?? "-"}"));
+        sb.AppendLine(Loc.F($"型号: {s.Model ?? "-"}"));
         sb.AppendLine($"Android: {s.AndroidVersion ?? "-"} (SDK {s.SdkLevel})");
         sb.AppendLine($"BuildType: {s.BuildType ?? "-"}");
         sb.AppendLine($"BuildDisplayId: {s.BuildDisplayId ?? "-"}");
@@ -1090,44 +1090,44 @@ public sealed partial class FilesPageViewModel : ObservableObject
         sb.AppendLine($"Kernel: {s.Kernel ?? "-"}");
         sb.AppendLine($"Baseband: {s.Baseband ?? "-"}");
         sb.AppendLine();
-        sb.AppendLine("[电池]");
-        sb.AppendLine($"电量: {FormatNullable(s.BatteryLevel, "%")}");
-        sb.AppendLine($"状态: {s.BatteryStatus ?? "-"}");
-        sb.AppendLine($"充电中: {FormatBool(s.IsCharging)}");
-        sb.AppendLine($"温度: {(s.BatteryTemperatureC is { } t ? $"{t:0.0}°C" : "-")}");
-        sb.AppendLine($"电压: {FormatNullable(s.BatteryVoltageMv, " mV")}");
-        sb.AppendLine($"电源: {s.PowerSource ?? "-"}");
+        sb.AppendLine(Loc.T("[电池]"));
+        sb.AppendLine(Loc.F($"电量: {FormatNullable(s.BatteryLevel, "%")}"));
+        sb.AppendLine(Loc.F($"状态: {s.BatteryStatus ?? "-"}"));
+        sb.AppendLine(Loc.F($"充电中: {FormatBool(s.IsCharging)}"));
+        sb.AppendLine(Loc.F($"温度: {(s.BatteryTemperatureC is { } t ? $"{t:0.0}°C" : "-")}"));
+        sb.AppendLine(Loc.F($"电压: {FormatNullable(s.BatteryVoltageMv, " mV")}"));
+        sb.AppendLine(Loc.F($"电源: {s.PowerSource ?? "-"}"));
         sb.AppendLine();
-        sb.AppendLine("[存储 /data]");
-        sb.AppendLine($"总量: {FormatBytes(s.StorageTotalBytes)}");
-        sb.AppendLine($"已用: {FormatBytes(s.StorageUsedBytes)}");
-        sb.AppendLine($"可用: {FormatBytes(s.StorageFreeBytes)}");
+        sb.AppendLine(Loc.T("[存储 /data]"));
+        sb.AppendLine(Loc.F($"总量: {FormatBytes(s.StorageTotalBytes)}"));
+        sb.AppendLine(Loc.F($"已用: {FormatBytes(s.StorageUsedBytes)}"));
+        sb.AppendLine(Loc.F($"可用: {FormatBytes(s.StorageFreeBytes)}"));
         sb.AppendLine();
-        sb.AppendLine("[内存]");
-        sb.AppendLine($"总量: {FormatBytes(s.MemoryTotalBytes)}");
-        sb.AppendLine($"可用: {FormatBytes(s.MemoryAvailableBytes)}");
+        sb.AppendLine(Loc.T("[内存]"));
+        sb.AppendLine(Loc.F($"总量: {FormatBytes(s.MemoryTotalBytes)}"));
+        sb.AppendLine(Loc.F($"可用: {FormatBytes(s.MemoryAvailableBytes)}"));
         sb.AppendLine();
         sb.AppendLine("[CPU]");
-        sb.AppendLine($"型号: {s.CpuModel ?? "-"}");
-        sb.AppendLine($"核心: {s.CpuCores}");
+        sb.AppendLine(Loc.F($"型号: {s.CpuModel ?? "-"}"));
+        sb.AppendLine(Loc.F($"核心: {s.CpuCores}"));
         sb.AppendLine($"ABI: {s.CpuAbi ?? "-"}");
         sb.AppendLine();
-        sb.AppendLine("[屏幕]");
-        sb.AppendLine($"分辨率: {s.Resolution}");
-        sb.AppendLine($"密度: {s.Density}");
+        sb.AppendLine(Loc.T("[屏幕]"));
+        sb.AppendLine(Loc.F($"分辨率: {s.Resolution}"));
+        sb.AppendLine(Loc.F($"密度: {s.Density}"));
         sb.AppendLine();
-        sb.AppendLine("[网络]");
-        sb.AppendLine($"类型: {s.NetworkType ?? "-"}");
+        sb.AppendLine(Loc.T("[网络]"));
+        sb.AppendLine(Loc.F($"类型: {s.NetworkType ?? "-"}"));
         sb.AppendLine($"Wi-Fi SSID: {s.WifiSsid ?? "-"}");
         sb.AppendLine($"Wi-Fi MAC: {s.WifiMac ?? "-"}");
         sb.AppendLine($"IP: {s.IpAddress ?? "-"}");
         sb.AppendLine();
-        sb.AppendLine("[运行]");
+        sb.AppendLine(Loc.T("[运行]"));
         sb.AppendLine($"UptimeSec: {s.UptimeSec}");
         if (s.Warnings.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine("[警告]");
+            sb.AppendLine(Loc.T("[警告]"));
             foreach (var w in s.Warnings)
             {
                 sb.AppendLine("- " + w);
@@ -1137,7 +1137,7 @@ public sealed partial class FilesPageViewModel : ObservableObject
         return sb.ToString();
     }
 
-    private static string FormatBool(bool? value) => value is null ? "-" : value.Value ? "是" : "否";
+    private static string FormatBool(bool? value) => value is null ? "-" : value.Value ? Loc.T("是") : Loc.T("否");
 
     private static string FormatNullable(int? value, string suffix) =>
         value is null ? "-" : value.Value + suffix;

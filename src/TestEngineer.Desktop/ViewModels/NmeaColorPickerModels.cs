@@ -5,7 +5,7 @@ using TestEngineer.Desktop.Gnss;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class NmeaColorPickerRow : ObservableObject
+public sealed partial class NmeaColorPickerRow : LocalizedObservableObject
 {
     public NmeaColorPickerRow(string sourcePath, string displayName, KmlColorEntry initial)
     {
@@ -32,7 +32,7 @@ public sealed partial class NmeaColorPickerRow : ObservableObject
     }
 }
 
-public sealed partial class NmeaColorPickerViewModel : ObservableObject
+public sealed partial class NmeaColorPickerViewModel : LocalizedObservableObject
 {
     public NmeaColorPickerViewModel(IEnumerable<(string Path, string DisplayName)> files)
     {

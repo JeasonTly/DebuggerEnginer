@@ -51,13 +51,13 @@
     <DockPanel x:Name="SearchBar" Grid.Row="0" Margin="0,0,0,6" LastChildFill="True"
                Visibility="{Binding ShowSearchBar, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-        <CheckBox Content="区分大小写" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"
+        <CheckBox Content="{DynamicResource Loc.8c7e3447ec67023e}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11"
                   IsChecked="{Binding MatchCase, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
                   Foreground="{DynamicResource Brush.Text}" />
-        <Button Content="上一个" MinHeight="28" Padding="8,2" FontSize="11" Margin="0,0,4,0"
-                Click="OnFindPreviousClick" ToolTip="定位到上一处搜索结果" />
-        <Button Content="下一个" MinHeight="28" Padding="8,2" FontSize="11" Margin="0,0,8,0"
-                Click="OnFindNextClick" ToolTip="定位到下一处搜索结果" />
+        <Button Content="{DynamicResource Loc.bd4b9718f1f05dd4}" MinHeight="28" Padding="8,2" FontSize="11" Margin="0,0,4,0"
+                Click="OnFindPreviousClick" ToolTip="{DynamicResource Loc.3aec6a33f38956be}" />
+        <Button Content="{DynamicResource Loc.a898d7c3d78cb1c0}" MinHeight="28" Padding="8,2" FontSize="11" Margin="0,0,8,0"
+                Click="OnFindNextClick" ToolTip="{DynamicResource Loc.aaef2cbc1bc6e337}" />
         <TextBlock VerticalAlignment="Center" FontSize="11" MinWidth="72"
                    Foreground="{DynamicResource Brush.TextSecondary}"
                    Text="{Binding MatchStatusText, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -67,7 +67,7 @@
         <TextBox x:Name="SearchBox" MinHeight="28" FontSize="12" Padding="8,4"
                  VerticalContentAlignment="Center"
                  Text="{Binding SearchText, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 ToolTip="在当前控制台输出中搜索并高亮"
+                 ToolTip="{DynamicResource Loc.c4268ca69def5a27}"
                  Background="{DynamicResource Brush.Raised}"
                  Foreground="{DynamicResource Brush.Text}"
                  CaretBrush="{DynamicResource Brush.Text}"
@@ -90,7 +90,7 @@
             </ControlTemplate>
           </TextBox.Template>
         </TextBox>
-        <TextBlock Text="搜索控制台…" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12"
+        <TextBlock Text="{DynamicResource Loc.aa4224aa12912f2b}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12"
                    Foreground="{DynamicResource Brush.TextSecondary}" IsHitTestVisible="False">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
@@ -117,17 +117,17 @@
              SizeChanged="OnOutputSizeChanged">
       <TextBox.ContextMenu>
         <ContextMenu Opened="OnContextMenuOpened">
-          <MenuItem x:Name="PauseScrollMenuItem" Header="暂停滚动" Click="OnTogglePauseScrollClick" />
-          <MenuItem Header="清屏" Click="OnClearClick" />
+          <MenuItem x:Name="PauseScrollMenuItem" Header="{DynamicResource Loc.aae378a8328b8614}" Click="OnTogglePauseScrollClick" />
+          <MenuItem Header="{DynamicResource Loc.9f695490d4481261}" Click="OnClearClick" />
           <Separator />
-          <MenuItem Header="剪切" Command="ApplicationCommands.Cut"
+          <MenuItem Header="{DynamicResource Loc.410a8e8a6bf253ac}" Command="ApplicationCommands.Cut"
                     CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-          <MenuItem Header="复制" Command="ApplicationCommands.Copy"
+          <MenuItem Header="{DynamicResource Loc.63d90d977348ab1f}" Command="ApplicationCommands.Copy"
                     CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-          <MenuItem Header="粘贴" Command="ApplicationCommands.Paste"
+          <MenuItem Header="{DynamicResource Loc.33517926747180e6}" Command="ApplicationCommands.Paste"
                     CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
           <Separator />
-          <MenuItem Header="全选" Command="ApplicationCommands.SelectAll"
+          <MenuItem Header="{DynamicResource Loc.3a5040b68abf75f9}" Command="ApplicationCommands.SelectAll"
                     CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         </ContextMenu>
       </TextBox.ContextMenu>

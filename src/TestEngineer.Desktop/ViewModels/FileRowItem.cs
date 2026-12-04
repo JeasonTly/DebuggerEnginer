@@ -4,7 +4,7 @@ using TestEngineer.Core.Models;
 namespace TestEngineer.Desktop.ViewModels;
 
 /// <summary>文件列表行：包装 <see cref="FileEntry"/>，提供 IsSelected 与展示字段。</summary>
-public sealed partial class FileRowItem : ObservableObject
+public sealed partial class FileRowItem : LocalizedObservableObject
 {
     public FileRowItem(FileEntry entry, bool isSelected)
     {
@@ -31,7 +31,7 @@ public sealed partial class FileRowItem : ObservableObject
 
     /// <summary>权限标签文案：可读写 / 可读 / 不可读。</summary>
     public string AccessLabel =>
-        !Entry.CanRead ? "不可读" : Entry.CanWrite ? "可读写" : "可读";
+        !Entry.CanRead ? Loc.T("不可读") : Entry.CanWrite ? Loc.T("可读写") : Loc.T("可读");
 
     /// <summary>rw / r / none，供样式触发。</summary>
     public string AccessKind =>

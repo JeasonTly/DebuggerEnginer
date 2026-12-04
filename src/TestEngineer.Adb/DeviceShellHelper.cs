@@ -35,7 +35,7 @@ public static class DeviceShellHelper
     {
         if (string.IsNullOrWhiteSpace(rawLine))
         {
-            return new InteractiveCheckResult(true, "请输入设备端 shell 命令。");
+            return new InteractiveCheckResult(true, Loc.T("请输入设备端 shell 命令。"));
         }
 
         var trimmed = rawLine.Trim();
@@ -63,21 +63,21 @@ public static class DeviceShellHelper
 
             return new InteractiveCheckResult(
                 true,
-                "不支持交互式 su 会话。请使用顶部「adb root」，或改写为单次命令：su 0 sh -c '...' / su -c '...'。");
+                Loc.T("不支持交互式 su 会话。请使用顶部「adb root」，或改写为单次命令：su 0 sh -c '...' / su -c '...'。"));
         }
 
         if (PureInteractiveCommands.Contains(head) && index == parts.Length - 1)
         {
             return new InteractiveCheckResult(
                 true,
-                $"不支持纯交互式命令「{head}」（标准输入已关闭）。请直接输入具体命令。");
+                Loc.F($"不支持纯交互式命令「{head}」（标准输入已关闭）。请直接输入具体命令。"));
         }
 
         if (head is "vi" or "vim" or "nano")
         {
             return new InteractiveCheckResult(
                 true,
-                $"终端不支持全屏交互编辑器「{head}」。请使用 cat / sed / echo 重定向。");
+                Loc.F($"终端不支持全屏交互编辑器「{head}」。请使用 cat / sed / echo 重定向。"));
         }
 
         return new InteractiveCheckResult(false);

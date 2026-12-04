@@ -103,7 +103,7 @@ public sealed record DriverEnvironmentInfo(
 
     public string IdentityBadge => IsRoot ? "root (uid=0)" : $"shell (uid={Uid})";
 
-    public string KernelBadge => string.IsNullOrWhiteSpace(KernelRelease) ? "未知内核" : KernelRelease;
+    public string KernelBadge => string.IsNullOrWhiteSpace(KernelRelease) ? TestEngineer.Core.Localization.Loc.T("未知内核") : KernelRelease;
 
     public bool HasTool(string name) =>
         ToolPaths.TryGetValue(name, out var path) && !string.IsNullOrWhiteSpace(path);
@@ -243,16 +243,16 @@ public sealed record BusDeviceEntry(
 
     public string RoleLabel => Role switch
     {
-        DriverBusRole.Adapter => "控制器",
-        DriverBusRole.MuxChannel => "MUX 总线",
-        _ => "外设",
+        DriverBusRole.Adapter => TestEngineer.Core.Localization.Loc.T("控制器"),
+        DriverBusRole.MuxChannel => TestEngineer.Core.Localization.Loc.T("MUX 总线"),
+        _ => TestEngineer.Core.Localization.Loc.T("外设"),
     };
 
     public string BindingLabel => BindingState switch
     {
         DriverBindingState.Bound => DriverName,
-        DriverBindingState.Unbound => "未绑定",
-        _ => "权限受限(未知)",
+        DriverBindingState.Unbound => TestEngineer.Core.Localization.Loc.T("未绑定"),
+        _ => TestEngineer.Core.Localization.Loc.T("权限受限(未知)"),
     };
 
     public string NameOrCompatible
@@ -268,14 +268,14 @@ public sealed record BusDeviceEntry(
 
             if (!string.IsNullOrWhiteSpace(Name)) return Name;
             if (!string.IsNullOrWhiteSpace(Modalias)) return Modalias;
-            return NameStatus == DriverFieldStatus.PermissionDenied ? "（属性权限受限）" : "—";
+            return NameStatus == DriverFieldStatus.PermissionDenied ? TestEngineer.Core.Localization.Loc.T("（属性权限受限）") : "—";
         }
     }
 
     public string NodesSummary =>
         Nodes.Count == 0
             ? "—"
-            : string.Join(", ", Nodes.Select(n => n.AttributionConfirmed ? n.DisplayPath : n.DisplayPath + "(归属待核)"));
+            : string.Join(", ", Nodes.Select(n => n.AttributionConfirmed ? n.DisplayPath : n.DisplayPath + TestEngineer.Core.Localization.Loc.T("(归属待核)")));
 }
 
 public sealed record BusDeviceSnapshot(
@@ -305,11 +305,11 @@ public sealed record InputDeviceEntry(
 {
     public string KindLabel => Kind switch
     {
-        InputDeviceKind.Touchscreen => "TP 触摸屏",
-        InputDeviceKind.Touchpad => "触摸板",
-        InputDeviceKind.TouchCandidate => "触控候选",
-        InputDeviceKind.KeySwitch => "按键/开关",
-        _ => "其他输入",
+        InputDeviceKind.Touchscreen => TestEngineer.Core.Localization.Loc.T("TP 触摸屏"),
+        InputDeviceKind.Touchpad => TestEngineer.Core.Localization.Loc.T("触摸板"),
+        InputDeviceKind.TouchCandidate => TestEngineer.Core.Localization.Loc.T("触控候选"),
+        InputDeviceKind.KeySwitch => TestEngineer.Core.Localization.Loc.T("按键/开关"),
+        _ => TestEngineer.Core.Localization.Loc.T("其他输入"),
     };
 
     public string AxisSummary =>
@@ -375,7 +375,7 @@ public sealed record SensorRegistrationEntry(
     string SensorName,
     string PackageOrClient)
 {
-    public string ActionLabel => IsRegister ? "注册 (+)" : "注销 (-)";
+    public string ActionLabel => IsRegister ? TestEngineer.Core.Localization.Loc.T("注册 (+)") : TestEngineer.Core.Localization.Loc.T("注销 (-)");
 }
 
 public sealed record SensorServiceReport(
@@ -414,10 +414,10 @@ public sealed record PcmEndpointEntry(
 
     public string DirectionLabel => (SupportsPlayback, SupportsCapture) switch
     {
-        (true, true) => "播放 + 录制",
-        (true, false) => "仅播放 (p)",
-        (false, true) => "仅录制 (c)",
-        _ => "未知",
+        (true, true) => TestEngineer.Core.Localization.Loc.T("播放 + 录制"),
+        (true, false) => TestEngineer.Core.Localization.Loc.T("仅播放 (p)"),
+        (false, true) => TestEngineer.Core.Localization.Loc.T("仅录制 (c)"),
+        _ => TestEngineer.Core.Localization.Loc.T("未知"),
     };
 }
 
@@ -434,7 +434,7 @@ public sealed record TinyMixControl(
 {
     public bool HasDiff => BaselineValue is not null && !string.Equals(CurrentValue, BaselineValue, StringComparison.Ordinal);
 
-    public string DiffSummary => HasDiff ? $"基准: {BaselineValue} → 当前: {CurrentValue}" : CurrentValue;
+    public string DiffSummary => HasDiff ? TestEngineer.Core.Localization.Loc.F($"基准: {BaselineValue} → 当前: {CurrentValue}") : CurrentValue;
 }
 
 public sealed record AudioRouteStep(

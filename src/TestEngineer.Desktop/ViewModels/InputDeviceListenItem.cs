@@ -4,7 +4,7 @@ using TestEngineer.Core.Models;
 namespace TestEngineer.Desktop.ViewModels;
 
 /// <summary>输入设备列表行：在只读 <see cref="InputDeviceEntry"/> 上叠加「是否纳入监听」勾选状态。</summary>
-public sealed partial class InputDeviceListenItem : ObservableObject
+public sealed partial class InputDeviceListenItem : LocalizedObservableObject
 {
     public InputDeviceListenItem(InputDeviceEntry device, bool isSelected = false)
     {

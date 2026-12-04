@@ -17,7 +17,7 @@ public sealed record DriverShellChip(string Title, string CommandText, bool Devi
 /// - 支持一键切换至 $ ADB 宿主命令模式；
 /// - 独立持久化历史文件 driver-shell-history.txt，互不污染控制台历史。
 /// </summary>
-public sealed partial class DriverShellDrawerViewModel : ObservableObject
+public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObject
 {
     private const int MaxOutputChars = 160_000;
 
@@ -27,7 +27,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
     private readonly IConsoleHistory _historyStore;
     private readonly List<string> _history = [];
     private readonly object _gate = new();
-    private readonly StringBuilder _buffer = new("驱动终端就绪 · 默认 # Shell 直通设备端 /system/bin/sh（支持 | grep 等管道）\n");
+    private readonly StringBuilder _buffer = new(Loc.T("驱动终端就绪 · 默认 # Shell 直通设备端 /system/bin/sh（支持 | grep 等管道）\n"));
 
     private int _historyIndex = -1;
     private int _flushScheduled;
@@ -52,12 +52,12 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
 
         QuickChips =
         [
-            new("dmesg 错误过滤", "dmesg | grep -iE 'err|fail|defer|timeout|panic' | tail -n 80"),
-            new("延迟探测列表", "cat /sys/kernel/debug/devices_deferred 2>&1"),
-            new("I2C 总线枚举", "ls -l /sys/bus/i2c/devices"),
-            new("Input 节点能力", "getevent -lp"),
-            new("ALSA 声卡节点", "cat /proc/asound/cards 2>&1; ls -l /dev/snd"),
-            new("TinyMix 列表", "tinymix -D 0 -t 2>&1 || tinymix 2>&1"),
+            new(Loc.T("dmesg 错误过滤"), "dmesg | grep -iE 'err|fail|defer|timeout|panic' | tail -n 80"),
+            new(Loc.T("延迟探测列表"), "cat /sys/kernel/debug/devices_deferred 2>&1"),
+            new(Loc.T("I2C 总线枚举"), "ls -l /sys/bus/i2c/devices"),
+            new(Loc.T("Input 节点能力"), "getevent -lp"),
+            new(Loc.T("ALSA 声卡节点"), "cat /proc/asound/cards 2>&1; ls -l /dev/snd"),
+            new(Loc.T("TinyMix 列表"), "tinymix -D 0 -t 2>&1 || tinymix 2>&1"),
         ];
 
         Output = _buffer.ToString();
@@ -69,7 +69,13 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         RefreshDeviceState();
     }
 
-    public IReadOnlyList<DriverShellChip> QuickChips { get; }
+    public IReadOnlyList<DriverShellChip> QuickChips { get; private set; }
+
+    protected override void OnLanguageChanged()
+    {
+        QuickChips = QuickChips.Select(chip => chip with { Title = Loc.Refresh(chip.Title) }).ToArray();
+        base.OnLanguageChanged();
+    }
 
     public ObservableCollection<string> HistoryItems { get; } = [];
 
@@ -83,7 +89,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _isHistoryVisible;
     [ObservableProperty] private bool _isInputEnabled = true;
-    [ObservableProperty] private string _statusHint = "支持设备端管道与重定向";
+    [ObservableProperty] private string _statusHint = Loc.T("支持设备端管道与重定向");
 
     public bool IsHistoryEmpty => HistoryItems.Count == 0;
 
@@ -94,12 +100,12 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
     public string PromptSymbol => IsDeviceShellMode ? (IsRootPrompt ? "#" : "$") : "adb>";
 
     public string PlaceholderText => IsDeviceShellMode
-        ? "dmesg | grep -iE 'i2c|gpio|probe'   （设备端 sh 直通，↑↓ 翻阅历史）"
-        : "shell getprop ro.board.platform   （宿主 adb 子命令模式）";
+        ? Loc.T("dmesg | grep -iE 'i2c|gpio|probe'   （设备端 sh 直通，↑↓ 翻阅历史）")
+        : Loc.T("shell getprop ro.board.platform   （宿主 adb 子命令模式）");
 
-    public string RunButtonLabel => IsRunning ? "中止" : "执行";
+    public string RunButtonLabel => IsRunning ? Loc.T("中止") : Loc.T("执行");
 
-    public string ExpandToggleLabel => IsExpanded ? "收起终端" : "展开终端";
+    public string ExpandToggleLabel => IsExpanded ? Loc.T("收起终端") : Loc.T("展开终端");
 
     partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(ExpandToggleLabel));
 
@@ -108,7 +114,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         OnPropertyChanged(nameof(ModeBadge));
         OnPropertyChanged(nameof(PromptSymbol));
         OnPropertyChanged(nameof(PlaceholderText));
-        StatusHint = value ? "设备端 POSIX sh 直通（支持管道 | 与重定向 >）" : "宿主端 ADB 命令模式";
+        StatusHint = value ? Loc.T("设备端 POSIX sh 直通（支持管道 | 与重定向 >）") : Loc.T("宿主端 ADB 命令模式");
     }
 
     partial void OnIsRootPromptChanged(bool value)
@@ -181,7 +187,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
     {
         _historyStore.Clear();
         SyncHistory();
-        StatusHint = "已清空驱动终端历史";
+        StatusHint = Loc.T("已清空驱动终端历史");
     }
 
     [RelayCommand]
@@ -200,7 +206,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         if (IsRunning)
         {
             CancelRunningCommand();
-            StatusHint = "正在中止命令…";
+            StatusHint = Loc.T("正在中止命令…");
             return;
         }
 
@@ -255,7 +261,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            AppendLineThreadSafe("← 当前无在线设备，请先连接并选择目标设备。");
+            AppendLineThreadSafe(Loc.T("← 当前无在线设备，请先连接并选择目标设备。"));
             return;
         }
 
@@ -266,7 +272,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         using var cts = new CancellationTokenSource();
         _runCts = cts;
         IsRunning = true;
-        StatusHint = "运行中…（点击「中止」可立即停止流）";
+        StatusHint = Loc.T("运行中…（点击「中止」可立即停止流）");
 
         AppendLineThreadSafe(string.Empty);
         AppendLineThreadSafe($"{PromptSymbol} {cmd}");
@@ -283,20 +289,20 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
 
                 if (res.Cancelled || cts.IsCancellationRequested)
                 {
-                    AppendLineThreadSafe("← 已中止");
-                    StatusHint = "命令已中止";
+                    AppendLineThreadSafe(Loc.T("← 已中止"));
+                    StatusHint = Loc.T("命令已中止");
                 }
                 else
                 {
                     if (res.TruncatedLines > 0)
                     {
-                        AppendLineThreadSafe($"[提示] 有 {res.TruncatedLines} 行超长输出已被安全截断。");
+                        AppendLineThreadSafe(Loc.F($"[提示] 有 {res.TruncatedLines} 行超长输出已被安全截断。"));
                     }
 
                     AppendLineThreadSafe($"← exit {res.ExitCode} · {res.Duration.TotalSeconds:0.0}s");
                     StatusHint = res.Succeeded
-                        ? $"完成（{res.Duration.TotalSeconds:0.0}s）"
-                        : $"退出码 {res.ExitCode}";
+                        ? Loc.F($"完成（{res.Duration.TotalSeconds:0.0}s）")
+                        : Loc.F($"退出码 {res.ExitCode}");
                 }
             }
             else
@@ -308,20 +314,20 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
                     cts.Token).ConfigureAwait(true);
 
                 AppendLineThreadSafe(res.Cancelled
-                    ? "← 已中止"
+                    ? Loc.T("← 已中止")
                     : $"← exit {res.ExitCode} · {res.Duration.TotalSeconds:0.0}s");
-                StatusHint = res.Succeeded ? "完成" : res.FailureMessage;
+                StatusHint = res.Succeeded ? Loc.T("完成") : res.FailureMessage;
             }
         }
         catch (OperationCanceledException)
         {
-            AppendLineThreadSafe("← 已中止");
-            StatusHint = "命令已中止";
+            AppendLineThreadSafe(Loc.T("← 已中止"));
+            StatusHint = Loc.T("命令已中止");
         }
         catch (Exception ex)
         {
-            AppendLineThreadSafe("← 异常：" + ex.Message);
-            StatusHint = "异常：" + ex.Message;
+            AppendLineThreadSafe(Loc.T("← 异常：") + ex.Message);
+            StatusHint = Loc.T("异常：") + ex.Message;
         }
         finally
         {
@@ -350,7 +356,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
                 }
 
                 _buffer.Remove(0, nextNl > 0 ? nextNl : drop);
-                _buffer.Insert(0, "... [早期输出已滚动裁剪] ...\n");
+                _buffer.Insert(0, Loc.T("... [早期输出已滚动裁剪] ...\n"));
             }
         }
 
@@ -415,7 +421,7 @@ public sealed partial class DriverShellDrawerViewModel : ObservableObject
         IsInputEnabled = online;
         if (!online)
         {
-            StatusHint = "等待设备连接…";
+            StatusHint = Loc.T("等待设备连接…");
         }
     }
 }

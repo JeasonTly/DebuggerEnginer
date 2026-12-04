@@ -55,9 +55,9 @@
       <TextBox Style="{StaticResource AnalyzeLineBox}" Text="{Binding Mode=OneWay}">
         <TextBox.ContextMenu>
           <ContextMenu>
-            <MenuItem Header="复制" Command="ApplicationCommands.Copy"
+            <MenuItem Header="{DynamicResource Loc.63d90d977348ab1f}" Command="ApplicationCommands.Copy"
                       CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-            <MenuItem Header="全选" Command="ApplicationCommands.SelectAll"
+            <MenuItem Header="{DynamicResource Loc.3a5040b68abf75f9}" Command="ApplicationCommands.SelectAll"
                       CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
           </ContextMenu>
         </TextBox.ContextMenu>
@@ -111,11 +111,11 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
-        <Button DockPanel.Dock="Left" Content="返回" Margin="0,0,12,0" VerticalAlignment="Center"
+        <Button DockPanel.Dock="Left" Content="{DynamicResource Loc.572cf45ba43634b3}" Margin="0,0,12,0" VerticalAlignment="Center"
                 Style="{StaticResource Button.Secondary}"
                 Command="{Binding BackCommand}"
                 Visibility="{Binding IsHome, Converter={StaticResource InvBoolToVis}}"
-                AutomationProperties.Name="返回ROM定制" />
+                AutomationProperties.Name="{DynamicResource Loc.7f30364bc9176de8}" />
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Text.PageTitle}" />
           <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource Text.PageSubtitle}" />
@@ -131,23 +131,23 @@
                    Visibility="{Binding IsHome, Converter={StaticResource BoolToVis}}">
           <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="images"
-                  ToolTip="格式转换、开机动画" AutomationProperties.Name="图片处理">
+                  ToolTip="{DynamicResource Loc.91254df34bc78238}" AutomationProperties.Name="{DynamicResource Loc.3b8e67c02456aa4a}">
             <StackPanel>
               <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Image}" />
-              <TextBlock Text="图片处理" FontWeight="SemiBold" Margin="0,10,0,4" />
-              <TextBlock Text="格式转换、开机动画" FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource Loc.3b8e67c02456aa4a}" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="{DynamicResource Loc.91254df34bc78238}" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
           <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="apps"
-                  ToolTip="预置包、应用分析、重新签名" AutomationProperties.Name="应用处理">
+                  ToolTip="{DynamicResource Loc.36478efac0334ffe}" AutomationProperties.Name="{DynamicResource Loc.96802772bc05d802}">
             <StackPanel>
               <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Package}" />
-              <TextBlock Text="应用处理" FontWeight="SemiBold" Margin="0,10,0,4" />
-              <TextBlock Text="预置包、应用分析、重新签名" FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource Loc.96802772bc05d802}" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="{DynamicResource Loc.36478efac0334ffe}" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
@@ -159,7 +159,7 @@
                   Background="{DynamicResource Brush.Surface}"
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
             <StackPanel>
-              <TextBlock Text="格式转换" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+              <TextBlock Text="{DynamicResource Loc.aa28ba76404226f5}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -167,29 +167,29 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="源文件" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.b93a17bd4bf1febd}" />
                 <TextBox Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                          VerticalContentAlignment="Center" Padding="8,0"
                          Text="{Binding ConvertSource, Mode=OneWay}"
-                         AutomationProperties.Name="格式转换源文件" />
-                <Button Grid.Column="2" Content="选择" MinWidth="72"
+                         AutomationProperties.Name="{DynamicResource Loc.fcfcfa2eec8e3c41}" />
+                <Button Grid.Column="2" Content="{DynamicResource Loc.c11330b85234f9c0}" MinWidth="72"
                         Command="{Binding BrowseConvertSourceCommand}"
-                        AutomationProperties.Name="选择源图片" />
+                        AutomationProperties.Name="{DynamicResource Loc.a759a6a616022265}" />
               </Grid>
               <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <TextBlock Width="72" VerticalAlignment="Center" FontSize="12"
-                           Foreground="{DynamicResource Brush.TextSecondary}" Text="格式" />
+                           Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.0e8b1c78c5f335ba}" />
                 <Border CornerRadius="6" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                         Background="{DynamicResource Brush.Raised}" Padding="2">
                   <StackPanel Orientation="Horizontal">
-                    <Button Content="BMP 开机 Logo" Style="{StaticResource Button.Segment}"
+                    <Button Content="{DynamicResource Loc.55786a1fcd1a5213}" Style="{StaticResource Button.Segment}"
                             Command="{Binding SetImageFormatCommand}" CommandParameter="bmp"
                             Selector.IsSelected="{Binding ImageFormat, Converter={StaticResource StrEq}, ConverterParameter=bmp, Mode=OneWay}"
-                            AutomationProperties.Name="输出 BMP 开机 Logo" />
-                    <Button Content="PNG 壁纸" Margin="2,0,0,0" Style="{StaticResource Button.Segment}"
+                            AutomationProperties.Name="{DynamicResource Loc.e68c6eb2f0ebb680}" />
+                    <Button Content="{DynamicResource Loc.c8816d9fa5e78b8d}" Margin="2,0,0,0" Style="{StaticResource Button.Segment}"
                             Command="{Binding SetImageFormatCommand}" CommandParameter="png"
                             Selector.IsSelected="{Binding ImageFormat, Converter={StaticResource StrEq}, ConverterParameter=png, Mode=OneWay}"
-                            AutomationProperties.Name="输出 PNG 壁纸" />
+                            AutomationProperties.Name="{DynamicResource Loc.d70daeb9a2d5b9b6}" />
                   </StackPanel>
                 </Border>
               </StackPanel>
@@ -198,17 +198,17 @@
                   <ColumnDefinition Width="72" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="输出名" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.99c8fe70fc8e4406}" />
                 <TextBox Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0"
                          Text="{Binding OutputName, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="输出文件名" />
+                         AutomationProperties.Name="{DynamicResource Loc.73b4f719df86ed38}" />
               </Grid>
               <TextBlock Margin="72,0,0,8" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}"
-                         Text="BMP 为 24 位，默认 logo.bmp。PNG 默认 wallpaper_01.png；文件名以 wallpaper_ 开头时，会在同一目录再保存一份同内容的 wallpaper_*_small。" />
-              <Button Content="生成并另存为" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
+                         Text="{DynamicResource Loc.ea18a0fd5e587347}" />
+              <Button Content="{DynamicResource Loc.dd89f1e7755031fc}" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
                       Command="{Binding BuildConvertCommand}"
-                      AutomationProperties.Name="生成并另存为图片" />
+                      AutomationProperties.Name="{DynamicResource Loc.60a443483e4abb88}" />
               <TextBlock Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}"
                          Text="{Binding ConvertStatus}" />
@@ -219,7 +219,7 @@
                   Background="{DynamicResource Brush.Surface}"
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
             <StackPanel>
-              <TextBlock Text="开机动画" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+              <TextBlock Text="{DynamicResource Loc.6f92032d4e85b05e}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -228,34 +228,34 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="图片来源" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.fec044928641fed3}" />
                 <TextBox Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                          VerticalContentAlignment="Center" Padding="8,0"
                          Text="{Binding BootSourceText, Mode=OneWay}"
-                         AutomationProperties.Name="开机动画图片来源" />
-                <Button Grid.Column="2" Content="选择图片" MinWidth="88" Margin="0,0,8,0"
+                         AutomationProperties.Name="{DynamicResource Loc.c1df23ec9d3b7599}" />
+                <Button Grid.Column="2" Content="{DynamicResource Loc.9ad12a1ab4f6b527}" MinWidth="88" Margin="0,0,8,0"
                         Command="{Binding BrowseBootFilesCommand}"
-                        AutomationProperties.Name="选择开机动画图片" />
-                <Button Grid.Column="3" Content="选择文件夹" MinWidth="96"
+                        AutomationProperties.Name="{DynamicResource Loc.40e1cc7df9c61a8f}" />
+                <Button Grid.Column="3" Content="{DynamicResource Loc.0d6fad8138e77630}" MinWidth="96"
                         Command="{Binding BrowseBootFolderCommand}"
-                        AutomationProperties.Name="选择开机动画文件夹" />
+                        AutomationProperties.Name="{DynamicResource Loc.714bde3020d98486}" />
               </Grid>
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="72" />
                   <ColumnDefinition Width="120" />
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="帧率" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.f9404bf335bc14cf}" />
                 <TextBox Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0"
                          Text="{Binding FpsText, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="开机动画帧率" />
+                         AutomationProperties.Name="{DynamicResource Loc.0e44f3e847dcd87a}" />
               </Grid>
               <TextBlock Margin="72,0,0,8" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}"
-                         Text="生成不压缩的 bootanimation.zip。帧率无效时按 30。分辨率以第一张为准。" />
-              <Button Content="生成并另存为" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
+                         Text="{DynamicResource Loc.9a9b27c7a5226c3b}" />
+              <Button Content="{DynamicResource Loc.dd89f1e7755031fc}" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
                       Command="{Binding BuildBootCommand}"
-                      AutomationProperties.Name="生成并另存为开机动画" />
+                      AutomationProperties.Name="{DynamicResource Loc.b05f464f94a8daad}" />
               <ProgressBar Margin="0,8,0,0" Style="{StaticResource ProgressBar.Meter}"
                            Value="{Binding BootProgress}"
                            Visibility="{Binding ShowBootProgress, Converter={StaticResource BoolToVis}}" />
@@ -271,34 +271,34 @@
                    Visibility="{Binding IsApps, Converter={StaticResource BoolToVis}}">
           <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="preset"
-                  ToolTip="从 APK 生成 Android.mk 或 Android.bp" AutomationProperties.Name="生成预置包">
+                  ToolTip="{DynamicResource Loc.e04fb2731978c52c}" AutomationProperties.Name="{DynamicResource Loc.3f2e27c428102e8b}">
             <StackPanel>
               <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Package}" />
-              <TextBlock Text="生成预置包" FontWeight="SemiBold" Margin="0,10,0,4" />
-              <TextBlock Text="从 APK 生成 Android.mk 或 Android.bp" FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource Loc.3f2e27c428102e8b}" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="{DynamicResource Loc.e04fb2731978c52c}" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
           <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="analyze"
-                  ToolTip="统计界面、服务、Provider、权限和系统共享用户" AutomationProperties.Name="应用分析">
+                  ToolTip="{DynamicResource Loc.3390414aeec4cf53}" AutomationProperties.Name="{DynamicResource Loc.e6029b7f9456a9b6}">
             <StackPanel>
               <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Analyze}" />
-              <TextBlock Text="应用分析" FontWeight="SemiBold" Margin="0,10,0,4" />
-              <TextBlock Text="界面、服务、Provider 和权限" FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource Loc.e6029b7f9456a9b6}" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="{DynamicResource Loc.0e407652bb77876a}" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
           <Button Style="{StaticResource HubTile}"
                   Command="{Binding OpenSectionCommand}" CommandParameter="sign"
-                  ToolTip="用签名文件重新签名" AutomationProperties.Name="重新签名">
+                  ToolTip="{DynamicResource Loc.70344fcd18d536f6}" AutomationProperties.Name="{DynamicResource Loc.d4082cbad87eabcd}">
             <StackPanel>
               <ContentControl Style="{StaticResource Icon.Glyph}" Width="28" Height="28" HorizontalAlignment="Left"
                               Content="{StaticResource Icon.Dev.Sign}" />
-              <TextBlock Text="重新签名" FontWeight="SemiBold" Margin="0,10,0,4" />
-              <TextBlock Text="用签名文件重新签名" FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="{DynamicResource Loc.d4082cbad87eabcd}" FontWeight="SemiBold" Margin="0,10,0,4" />
+              <TextBlock Text="{DynamicResource Loc.70344fcd18d536f6}" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
             </StackPanel>
           </Button>
@@ -320,11 +320,11 @@
               <TextBox Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding PresetApk, Mode=OneWay}"
-                       ToolTip="可以把 APK 拖到这里"
-                       AutomationProperties.Name="预置包 APK" />
-              <Button Grid.Column="2" Content="选择" MinWidth="72"
+                       ToolTip="{DynamicResource Loc.82b002d6b94d668b}"
+                       AutomationProperties.Name="{DynamicResource Loc.4cb7fbb48d268f1b}" />
+              <Button Grid.Column="2" Content="{DynamicResource Loc.c11330b85234f9c0}" MinWidth="72"
                       Command="{Binding BrowsePresetApkCommand}"
-                      AutomationProperties.Name="选择预置包 APK" />
+                      AutomationProperties.Name="{DynamicResource Loc.07c4db79fb235908}" />
             </Grid>
 
             <Grid Margin="0,0,0,12">
@@ -332,80 +332,80 @@
                 <ColumnDefinition Width="72" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="模块名" />
+              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.019a73136ba72568}" />
               <TextBox Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding ModuleName, UpdateSourceTrigger=PropertyChanged}"
-                       AutomationProperties.Name="预置模块名" />
+                       AutomationProperties.Name="{DynamicResource Loc.f408fd30acf6366f}" />
             </Grid>
 
-            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="构建文件" />
+            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.79c7ded3599ca2d7}" />
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
               <Button Content="Android.mk" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
                       Command="{Binding SetBuildFileCommand}" CommandParameter="mk"
                       Selector.IsSelected="{Binding BuildFile, Converter={StaticResource StrEq}, ConverterParameter=mk, Mode=OneWay}"
-                      AutomationProperties.Name="生成 Android.mk" />
+                      AutomationProperties.Name="{DynamicResource Loc.75b488ced99a4c4c}" />
               <Button Content="Android.bp" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetBuildFileCommand}" CommandParameter="bp"
                       Selector.IsSelected="{Binding BuildFile, Converter={StaticResource StrEq}, ConverterParameter=bp, Mode=OneWay}"
-                      AutomationProperties.Name="生成 Android.bp" />
+                      AutomationProperties.Name="{DynamicResource Loc.d9485360ffa656a0}" />
             </StackPanel>
 
             <StackPanel Margin="0,0,0,12"
                         Visibility="{Binding IsMkBuild, Converter={StaticResource BoolToVis}}">
-              <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="可卸载" />
+              <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.b8628e5e9bc95d36}" />
               <StackPanel Orientation="Horizontal">
-                <Button Content="关闭" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
+                <Button Content="{DynamicResource Loc.3fd47edce45b3603}" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
                         Command="{Binding SetUninstallableCommand}" CommandParameter="false"
                         Selector.IsSelected="{Binding Uninstallable, Converter={StaticResource StrEq}, ConverterParameter=False, Mode=OneWay}"
-                        AutomationProperties.Name="关闭可卸载" />
-                <Button Content="启用" Style="{StaticResource ChoiceButton}"
+                        AutomationProperties.Name="{DynamicResource Loc.f47c557c3620768c}" />
+                <Button Content="{DynamicResource Loc.f4f0ead1116b5b62}" Style="{StaticResource ChoiceButton}"
                         Command="{Binding SetUninstallableCommand}" CommandParameter="true"
                         Selector.IsSelected="{Binding Uninstallable, Converter={StaticResource StrEq}, ConverterParameter=True, Mode=OneWay}"
-                        AutomationProperties.Name="启用可卸载" />
+                        AutomationProperties.Name="{DynamicResource Loc.895c6b668196d532}" />
               </StackPanel>
               <TextBlock Margin="6,4,0,0" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}"
-                         Text="启用后写入 LOCAL_MODULE_PATH := $(TARGET_OUT)/preload。Android.bp 不支持。" />
+                         Text="{DynamicResource Loc.60ea1f5fc6214dcc}" />
             </StackPanel>
 
-            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="证书" />
+            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.69eb41708bcbe92c}" />
             <StackPanel Margin="0,0,0,12">
-              <Button Content="自身签名 (PRESIGNED)" Style="{StaticResource ChoiceButton}"
+              <Button Content="{DynamicResource Loc.2db8b6062c50e826}" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetCertificateCommand}" CommandParameter="presigned"
                       Selector.IsSelected="{Binding Certificate, Converter={StaticResource StrEq}, ConverterParameter=presigned, Mode=OneWay}"
-                      AutomationProperties.Name="证书 自身签名" />
+                      AutomationProperties.Name="{DynamicResource Loc.f406b7ee3ce7bd21}" />
               <Button Content="platform" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetCertificateCommand}" CommandParameter="platform"
                       Selector.IsSelected="{Binding Certificate, Converter={StaticResource StrEq}, ConverterParameter=platform, Mode=OneWay}"
-                      AutomationProperties.Name="证书 platform" />
+                      AutomationProperties.Name="{DynamicResource Loc.e3ccd2811b085edc}" />
               <Button Content="shared" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetCertificateCommand}" CommandParameter="shared"
                       Selector.IsSelected="{Binding Certificate, Converter={StaticResource StrEq}, ConverterParameter=shared, Mode=OneWay}"
-                      AutomationProperties.Name="证书 shared" />
+                      AutomationProperties.Name="{DynamicResource Loc.0df43a5c437d0c30}" />
               <Button Content="media" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetCertificateCommand}" CommandParameter="media"
                       Selector.IsSelected="{Binding Certificate, Converter={StaticResource StrEq}, ConverterParameter=media, Mode=OneWay}"
-                      AutomationProperties.Name="证书 media" />
+                      AutomationProperties.Name="{DynamicResource Loc.b13d29cfbab334e3}" />
             </StackPanel>
 
-            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="dex 预优化" />
+            <TextBlock FontSize="12" Margin="0,0,0,6" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.305998248eb1891b}" />
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-              <Button Content="关闭" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
+              <Button Content="{DynamicResource Loc.3fd47edce45b3603}" Style="{StaticResource ChoiceButton}" Margin="0,0,8,0"
                       Command="{Binding SetDexCommand}" CommandParameter="false"
                       Selector.IsSelected="{Binding DexPreopt, Converter={StaticResource StrEq}, ConverterParameter=False, Mode=OneWay}"
-                      AutomationProperties.Name="关闭 dex 预优化" />
-              <Button Content="启用" Style="{StaticResource ChoiceButton}"
+                      AutomationProperties.Name="{DynamicResource Loc.ac42faa5d1b96ef2}" />
+              <Button Content="{DynamicResource Loc.f4f0ead1116b5b62}" Style="{StaticResource ChoiceButton}"
                       Command="{Binding SetDexCommand}" CommandParameter="true"
                       Selector.IsSelected="{Binding DexPreopt, Converter={StaticResource StrEq}, ConverterParameter=True, Mode=OneWay}"
-                      AutomationProperties.Name="启用 dex 预优化" />
+                      AutomationProperties.Name="{DynamicResource Loc.962ca1d3ff712f55}" />
             </StackPanel>
 
             <TextBlock Margin="0,0,0,12" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Brush.TextSecondary}"
-                       Text="Android.mk 会抽出一套原生库，优先级为 arm64-v8a、armeabi-v7a、armeabi。Android.bp 把 so 留在 APK 里。" />
-            <Button Content="选择目录并生成" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
+                       Text="{DynamicResource Loc.757faa7f01a54966}" />
+            <Button Content="{DynamicResource Loc.c066e54ada19cc01}" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
                     Command="{Binding GeneratePresetCommand}"
-                    AutomationProperties.Name="选择目录并生成预置包" />
+                    AutomationProperties.Name="{DynamicResource Loc.bb84a56ae8a45ef8}" />
             <TextBlock Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Brush.TextSecondary}"
                        Text="{Binding PresetStatus}" />
@@ -429,21 +429,21 @@
               <TextBox Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding AnalyzeApk, Mode=OneWay}"
-                       ToolTip="可以把 APK 拖到这里"
-                       AutomationProperties.Name="分析 APK" />
-              <Button Grid.Column="2" Content="选择" MinWidth="72" Margin="0,0,8,0"
+                       ToolTip="{DynamicResource Loc.82b002d6b94d668b}"
+                       AutomationProperties.Name="{DynamicResource Loc.ff807ad80287a066}" />
+              <Button Grid.Column="2" Content="{DynamicResource Loc.c11330b85234f9c0}" MinWidth="72" Margin="0,0,8,0"
                       Command="{Binding BrowseAnalyzeApkCommand}"
-                      AutomationProperties.Name="选择要分析的 APK" />
-              <Button Grid.Column="3" Content="分析" MinWidth="72" Style="{StaticResource Button.Primary}"
+                      AutomationProperties.Name="{DynamicResource Loc.232547f7a2e6a6cc}" />
+              <Button Grid.Column="3" Content="{DynamicResource Loc.2af437d328db3258}" MinWidth="72" Style="{StaticResource Button.Primary}"
                       Command="{Binding AnalyzeCommand}"
-                      AutomationProperties.Name="分析应用" />
+                      AutomationProperties.Name="{DynamicResource Loc.a09e8beeae5be25b}" />
             </Grid>
             <DockPanel Margin="0,0,0,8" LastChildFill="True">
-              <Button DockPanel.Dock="Right" Content="复制" MinWidth="72" Margin="12,0,0,0"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.63d90d977348ab1f}" MinWidth="72" Margin="12,0,0,0"
                       VerticalAlignment="Center" Style="{StaticResource Button.Secondary}"
                       Command="{Binding CopyAnalyzeCommand}"
                       Visibility="{Binding HasAnalyzeResult, Converter={StaticResource BoolToVis}}"
-                      AutomationProperties.Name="复制分析结果" />
+                      AutomationProperties.Name="{DynamicResource Loc.e7d2f23cbc1ea7ed}" />
               <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
                          Foreground="{DynamicResource Brush.TextSecondary}"
                          Text="{Binding AnalyzeStatus}" />
@@ -456,7 +456,7 @@
                           BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                           Padding="8,4,0,8"
                           Visibility="{Binding HasAnalyzeResult, Converter={StaticResource BoolToVis}}"
-                          AutomationProperties.Name="分析结果">
+                          AutomationProperties.Name="{DynamicResource Loc.f2f8cc7ff985bfd6}">
               <ScrollViewer.Resources>
                 <Style TargetType="ScrollBar">
                   <Style.Triggers>
@@ -471,15 +471,15 @@
                           IsExpanded="{Binding AnalyzeActivitiesExpanded, Mode=TwoWay}"
                           Header="{Binding AnalyzeActivitiesTitle}">
                   <StackPanel>
-                    <TextBlock Text="总览" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4"
+                    <TextBlock Text="{DynamicResource Loc.a33db573055626c5}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
                     <ItemsControl ItemsSource="{Binding AnalyzeOverviewLines}"
                                   ItemTemplate="{StaticResource AnalyzeLine}" />
-                    <TextBlock Text="主入口" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
+                    <TextBlock Text="{DynamicResource Loc.e9bc4afaa460ea1e}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
                     <ItemsControl ItemsSource="{Binding AnalyzeMainEntries}"
                                   ItemTemplate="{StaticResource AnalyzeLine}" />
-                    <TextBlock Text="界面" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
+                    <TextBlock Text="{DynamicResource Loc.785d65c70fde627a}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
                     <ItemsControl ItemsSource="{Binding AnalyzeActivities}"
                                   ItemTemplate="{StaticResource AnalyzeLine}" />
@@ -524,11 +524,11 @@
               <TextBox x:Name="SignApkBox" Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding SignApk, Mode=OneWay}"
-                       ToolTip="可以把 APK 拖到这里"
-                       AutomationProperties.Name="待签名 APK" />
-              <Button Grid.Column="2" Content="选择" MinWidth="72"
+                       ToolTip="{DynamicResource Loc.82b002d6b94d668b}"
+                       AutomationProperties.Name="{DynamicResource Loc.289bbd86856e85a1}" />
+              <Button Grid.Column="2" Content="{DynamicResource Loc.c11330b85234f9c0}" MinWidth="72"
                       Command="{Binding BrowseSignApkCommand}"
-                      AutomationProperties.Name="选择待签名 APK" />
+                      AutomationProperties.Name="{DynamicResource Loc.1958e4ff67c452d7}" />
             </Grid>
 
             <Grid Margin="0,0,0,12">
@@ -537,15 +537,15 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="签名文件" />
+              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.275c967593b23611}" />
               <TextBox x:Name="SignKeystoreBox" Grid.Column="1" Height="32" Margin="0,0,8,0" IsReadOnly="True"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding SignKeystore, Mode=OneWay}"
-                       ToolTip="可以把 jks、keystore、p12、pfx 拖到这里"
-                       AutomationProperties.Name="签名文件" />
-              <Button Grid.Column="2" Content="选择" MinWidth="72"
+                       ToolTip="{DynamicResource Loc.4ca6e7608ae966b2}"
+                       AutomationProperties.Name="{DynamicResource Loc.275c967593b23611}" />
+              <Button Grid.Column="2" Content="{DynamicResource Loc.c11330b85234f9c0}" MinWidth="72"
                       Command="{Binding BrowseSignKeystoreCommand}"
-                      AutomationProperties.Name="选择签名文件" />
+                      AutomationProperties.Name="{DynamicResource Loc.3881ab45d28381ce}" />
             </Grid>
 
             <Grid Margin="0,0,0,12">
@@ -553,10 +553,10 @@
                 <ColumnDefinition Width="72" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="别名" />
+              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.55c4cb3d74643b57}" />
               <TextBox Grid.Column="1" Height="32" VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding SignAlias, UpdateSourceTrigger=PropertyChanged}"
-                       AutomationProperties.Name="密钥别名" />
+                       AutomationProperties.Name="{DynamicResource Loc.7b6b3e1cce29ac96}" />
             </Grid>
 
             <Grid Margin="0,0,0,12">
@@ -564,11 +564,11 @@
                 <ColumnDefinition Width="72" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="库密码" />
+              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.e580c3cedf1e797e}" />
               <PasswordBox Grid.Column="1" Height="32" Padding="8,0" VerticalContentAlignment="Center"
                            ctl:PasswordBoxHelper.BindPassword="True"
                            ctl:PasswordBoxHelper.BoundPassword="{Binding StorePassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                           AutomationProperties.Name="库密码" />
+                           AutomationProperties.Name="{DynamicResource Loc.e580c3cedf1e797e}" />
             </Grid>
 
             <Grid Margin="0,0,0,8">
@@ -576,27 +576,27 @@
                 <ColumnDefinition Width="72" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="密钥密码" />
+              <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.dd4d0e1b396b1947}" />
               <PasswordBox Grid.Column="1" Height="32" Padding="8,0" VerticalContentAlignment="Center"
                            ctl:PasswordBoxHelper.BindPassword="True"
                            ctl:PasswordBoxHelper.BoundPassword="{Binding KeyPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                           AutomationProperties.Name="密钥密码" />
+                           AutomationProperties.Name="{DynamicResource Loc.dd4d0e1b396b1947}" />
             </Grid>
             <TextBlock Margin="0,0,0,12" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Brush.TextSecondary}"
-                       Text="别名留空时，如果库里只有一个密钥会自动填写。密钥密码留空则与库密码相同。密码只保存在本机。" />
+                       Text="{DynamicResource Loc.07c131b913457c67}" />
 
-            <Button Content="重新签名" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
+            <Button Content="{DynamicResource Loc.d4082cbad87eabcd}" HorizontalAlignment="Left" Style="{StaticResource Button.Primary}"
                     Command="{Binding SignCommand}"
-                    AutomationProperties.Name="重新签名" />
+                    AutomationProperties.Name="{DynamicResource Loc.d4082cbad87eabcd}" />
             <TextBlock Margin="0,8,0,12" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Brush.TextSecondary}"
                        Text="{Binding SignStatus}" />
 
-            <TextBlock Margin="0,0,0,6" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="签名历史" />
+            <TextBlock Margin="0,0,0,6" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.a95ecdead9c682c3}" />
             <TextBlock Margin="0,0,0,8" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource Brush.TextSecondary}"
-                       Text="还没有保存过签名文件。"
+                       Text="{DynamicResource Loc.c5e8dba5af9f4b3b}"
                        Visibility="{Binding HasSigningProfiles, Converter={StaticResource InvBoolToVis}}" />
             <ItemsControl ItemsSource="{Binding SigningProfiles}">
               <ItemsControl.ItemTemplate>
@@ -612,10 +612,10 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Button Content="从历史移除" HorizontalAlignment="Left" Margin="0,8,0,0"
+            <Button Content="{DynamicResource Loc.f07ae74fe28a1e69}" HorizontalAlignment="Left" Margin="0,8,0,0"
                     Command="{Binding RemoveSigningProfileCommand}"
                     Visibility="{Binding HasSelectedProfile, Converter={StaticResource BoolToVis}}"
-                    AutomationProperties.Name="从历史移除签名文件" />
+                    AutomationProperties.Name="{DynamicResource Loc.dd6b9ac0fa450af1}" />
           </StackPanel>
         </Border>
       </Grid>

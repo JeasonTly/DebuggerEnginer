@@ -24,9 +24,9 @@ internal static class SavedFileNotice
         };
 
         var message = exists
-            ? "已保存：\n" + path
+            ? Loc.T("已保存：\n") + path
             : (string.IsNullOrWhiteSpace(detail)
-                ? "没有生成可播放的文件。\n" + path
+                ? Loc.T("没有生成可播放的文件。\n") + path
                 : detail + "\n" + path);
 
         var text = new TextBlock
@@ -39,7 +39,7 @@ internal static class SavedFileNotice
 
         var open = new Button
         {
-            Content = "打开所在位置",
+            Content = Loc.T("打开所在位置"),
             Margin = new Thickness(0, 0, 8, 0),
             MinWidth = 112,
             Style = (Style)Application.Current.FindResource("Button.Secondary"),
@@ -49,7 +49,7 @@ internal static class SavedFileNotice
 
         var close = new Button
         {
-            Content = "关闭",
+            Content = Loc.T("关闭"),
             MinWidth = 72,
             IsDefault = true,
             IsCancel = true,

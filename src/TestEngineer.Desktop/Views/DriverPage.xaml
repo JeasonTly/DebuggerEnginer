@@ -187,28 +187,28 @@
       <StackPanel>
         <DockPanel>
           <StackPanel DockPanel.Dock="Left">
-            <TextBlock Text="驱动分析" Style="{StaticResource Text.PageTitle}" />
+            <TextBlock Text="{DynamicResource Loc.15af2128773be4fb}" Style="{StaticResource Text.PageTitle}" />
             <TextBlock Text="{Binding StatusBanner}" Style="{StaticResource Text.PageSubtitle}"
                        TextTrimming="CharacterEllipsis" />
           </StackPanel>
 
           <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0">
-            <Button Content="探测环境" Margin="0,0,6,4" MinHeight="28" Padding="10,4" FontSize="12"
+            <Button Content="{DynamicResource Loc.d27f54680616e4f9}" Margin="0,0,6,4" MinHeight="28" Padding="10,4" FontSize="12"
                     Command="{Binding ProbeEnvironmentCommandCommand}"
-                    AutomationProperties.Name="探测环境" />
+                    AutomationProperties.Name="{DynamicResource Loc.d27f54680616e4f9}" />
             <Button Content="adb root" Margin="0,0,6,4" MinHeight="28" Padding="10,4" FontSize="12"
                     IsEnabled="{Binding CanClickAdbRoot}"
                     Command="{Binding RequestAdbRootCommand}"
-                    ToolTip="仅调试固件 (userdebug/eng) 支持切换 adbd 为 root"
-                    AutomationProperties.Name="请求 adb root" />
+                    ToolTip="{DynamicResource Loc.466921fd30868d41}"
+                    AutomationProperties.Name="{DynamicResource Loc.f186f8cb6e12d895}" />
             <Button Content="{Binding SeLinuxToggleLabel}" Margin="0,0,6,4" MinHeight="28" Padding="10,4" FontSize="12"
                     Command="{Binding ToggleSeLinuxCommand}"
                     AutomationProperties.Name="{Binding SeLinuxToggleLabel}" />
-            <Button Content="导出样本包" Margin="0,0,0,4" MinHeight="28" Padding="10,4" FontSize="12"
+            <Button Content="{DynamicResource Loc.615839a903976c87}" Margin="0,0,0,4" MinHeight="28" Padding="10,4" FontSize="12"
                     Style="{StaticResource Button.Primary}"
                     Command="{Binding ExportSampleZipCommand}"
-                    ToolTip="一键导出内核、GPIO、总线、Input、Sensor 与 Audio 原始只读样本 ZIP"
-                    AutomationProperties.Name="导出驱动诊断样本包" />
+                    ToolTip="{DynamicResource Loc.0cf701be5ede9930}"
+                    AutomationProperties.Name="{DynamicResource Loc.9b037b0f6ba4da99}" />
           </WrapPanel>
         </DockPanel>
 
@@ -243,26 +243,26 @@
             Background="{DynamicResource Brush.Surface}"
             BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="刷新当前页" MinHeight="28" Padding="10,2" FontSize="12"
+        <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.f09bb5356c579e6d}" MinHeight="28" Padding="10,2" FontSize="12"
                 Command="{Binding RefreshActiveTabCommand}"
-                AutomationProperties.Name="刷新当前驱动页签" />
+                AutomationProperties.Name="{DynamicResource Loc.b3292ce437c8772f}" />
         <WrapPanel VerticalAlignment="Center">
-          <Button Content="内核与启动" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
+          <Button Content="{DynamicResource Loc.8b3dbfd0a3040d89}" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="kernel"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=kernel, Mode=OneWay}" />
-          <Button Content="GPIO 状态" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
+          <Button Content="{DynamicResource Loc.89b03cf542567bba}" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="gpio"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=gpio, Mode=OneWay}" />
           <Button Content="I²C / SPI" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="bus"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=bus, Mode=OneWay}" />
-          <Button Content="TP 触控" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
+          <Button Content="{DynamicResource Loc.f19a028e84605985}" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="input"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=input, Mode=OneWay}" />
-          <Button Content="Sensor 传感" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
+          <Button Content="{DynamicResource Loc.9af2b275784f8c86}" Margin="0,0,4,0" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="sensor"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=sensor, Mode=OneWay}" />
-          <Button Content="Audio 音频" Style="{StaticResource Button.Segment}"
+          <Button Content="{DynamicResource Loc.81e92dfece5fcccf}" Style="{StaticResource Button.Segment}"
                   Command="{Binding SelectTabCommand}" CommandParameter="audio"
                   Selector.IsSelected="{Binding ActiveTab, Converter={StaticResource StrEq}, ConverterParameter=audio, Mode=OneWay}" />
         </WrapPanel>
@@ -285,21 +285,21 @@
           <Border Margin="0,0,6,0" Padding="10,6" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <StackPanel>
-              <TextBlock Text="运行时间 (Uptime)" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.291e39d92cd2738c}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock Text="{Binding BootUptimeText}" FontFamily="{DynamicResource Font.Mono}" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0" />
             </StackPanel>
           </Border>
           <Border Margin="0,0,6,0" Padding="10,6" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <StackPanel>
-              <TextBlock Text="启动完成标志" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.99ddc13e99f557d6}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock Text="{Binding BootCompleteText}" FontFamily="{DynamicResource Font.Mono}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
             </StackPanel>
           </Border>
           <Border Margin="0,0,6,0" Padding="10,6" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <StackPanel>
-              <TextBlock Text="上次重启原因" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.653225dc386c2077}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock Text="{Binding BootReasonText}" FontFamily="{DynamicResource Font.Mono}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
             </StackPanel>
           </Border>
@@ -334,19 +334,19 @@
                       DisplayMemberPath="Label"
                       MinWidth="168" Height="32" FontSize="12" Margin="0,0,6,4"
                       VerticalContentAlignment="Center"
-                      ToolTip="内核日志采集源（严禁破坏性 /proc/kmsg）" />
-            <Button Content="重启抓早启动" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                      ToolTip="{DynamicResource Loc.472690bffa08f5b4}" />
+            <Button Content="{DynamicResource Loc.b68dd6d9c430381d}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding RebootAndCaptureBootCommand}"
-                    ToolTip="下发 adb reboot，等待上线并核验新 boot_id 后立即监听内核日志" />
-            <Button Content="清空" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                    ToolTip="{DynamicResource Loc.013eb133bd778732}" />
+            <Button Content="{DynamicResource Loc.1ef3de06b32e521b}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding ClearKernelLogCommand}" />
-            <Button Content="导出日志" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,8,4"
+            <Button Content="{DynamicResource Loc.b8f32d2848485a01}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,8,4"
                     Command="{Binding ExportKernelLogCommand}" />
           </WrapPanel>
 
           <TextBox Style="{StaticResource Driver.SearchBox}" Margin="0,0,0,4" MinWidth="150"
                    Text="{Binding KernelFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                   ToolTip="按关键字实时过滤内核日志（如 i2c、probe、err、gpio）" />
+                   ToolTip="{DynamicResource Loc.a25de71ee0dbff8f}" />
         </DockPanel>
 
         <!-- 左：实时内核日志流；右：Deferred 设备与异常 init.svc 列表 -->
@@ -372,7 +372,7 @@
             <Border Grid.Row="0" Padding="8,6" CornerRadius="6"
                     Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="延迟探测 (devices_deferred)" FontSize="11" FontWeight="SemiBold"
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.c7046f7f02183b86}" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,4" />
                 <ListBox ItemsSource="{Binding DeferredDeviceItems}" Background="Transparent" BorderThickness="0"
                          FontFamily="{DynamicResource Font.Mono}" FontSize="11"
@@ -383,7 +383,7 @@
             <Border Grid.Row="2" Padding="8,6" CornerRadius="6"
                     Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="异常 / 重启中 init.svc 服务" FontSize="11" FontWeight="SemiBold"
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.29eb5c78c7df5cb6}" FontSize="11" FontWeight="SemiBold"
                            Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,4" />
                 <ListBox ItemsSource="{Binding AbnormalServiceItems}" Background="Transparent" BorderThickness="0" FontSize="11">
                   <ListBox.ItemTemplate>
@@ -412,23 +412,23 @@
 
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
           <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-            <Button Content="采集快照 / 对比跳变" Style="{StaticResource Button.Primary}"
+            <Button Content="{DynamicResource Loc.a43ddffa38b3cf2b}" Style="{StaticResource Button.Primary}"
                     MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding CaptureGpioCommand}" />
-            <Button Content="重置基准" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+            <Button Content="{DynamicResource Loc.45e1a42a8bad5bbd}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding ResetGpioBaselineCommand}" />
-            <Button Content="切换原文/表格" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+            <Button Content="{DynamicResource Loc.cf08b17964225ee4}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding ToggleGpioRawViewCommand}" />
-            <Button Content="清除筛选" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,10,4"
+            <Button Content="{DynamicResource Loc.657d9cbf45ec9e6a}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,10,4"
                     Command="{Binding ClearGpioFiltersCommand}"
-                    ToolTip="清空搜索词与全部筛选条件" />
+                    ToolTip="{DynamicResource Loc.12a1dc5b18b697e9}" />
           </WrapPanel>
 
           <Grid MinWidth="220" Margin="0,0,0,4">
             <TextBox Style="{StaticResource Driver.SearchBox}"
                      Text="{Binding GpioSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="支持多关键词（空格分隔，同时匹配）。可搜：全局编号 589、片内号 77、gpio77、gpio-589、线名 GPIOA_13、占用者 avout_mute、方向/电平/上下拉/复用" />
-            <TextBlock Text="搜索编号 / 线名 / 占用者…" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12"
+                     ToolTip="{DynamicResource Loc.1481aa1113960ff4}" />
+            <TextBlock Text="{DynamicResource Loc.e2605bd620dd54a3}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12"
                        Foreground="{DynamicResource Brush.TextSecondary}" IsHitTestVisible="False">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -448,27 +448,27 @@
         </DockPanel>
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,6" VerticalAlignment="Center">
-          <TextBlock Text="方向" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,4"
+          <TextBlock Text="{DynamicResource Loc.1121471a0ff440f8}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,4"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
-          <Button Content="全部" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
+          <Button Content="{DynamicResource Loc.5c55a67935af8f45}" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
                   Command="{Binding SetGpioDirectionFilterCommand}" CommandParameter="ALL"
                   Selector.IsSelected="{Binding GpioDirectionFilter, Converter={StaticResource StrEq}, ConverterParameter=ALL, Mode=OneWay}" />
-          <Button Content="输入" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
+          <Button Content="{DynamicResource Loc.2087c777c06fefe5}" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
                   Command="{Binding SetGpioDirectionFilterCommand}" CommandParameter="IN"
                   Selector.IsSelected="{Binding GpioDirectionFilter, Converter={StaticResource StrEq}, ConverterParameter=IN, Mode=OneWay}" />
-          <Button Content="输出" Style="{StaticResource Button.Segment}" Margin="0,0,10,4"
+          <Button Content="{DynamicResource Loc.fb04addb4c2654f5}" Style="{StaticResource Button.Segment}" Margin="0,0,10,4"
                   Command="{Binding SetGpioDirectionFilterCommand}" CommandParameter="OUT"
                   Selector.IsSelected="{Binding GpioDirectionFilter, Converter={StaticResource StrEq}, ConverterParameter=OUT, Mode=OneWay}" />
-          <CheckBox Content="仅看已占用" IsChecked="{Binding GpioOnlyUsed}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+          <CheckBox Content="{DynamicResource Loc.b9ed57d6920d5cc7}" IsChecked="{Binding GpioOnlyUsed}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                     Foreground="{DynamicResource Brush.Text}"
-                    ToolTip="有 Consumer / 占用者的引脚" />
-          <CheckBox Content="仅看空闲" IsChecked="{Binding GpioOnlyIdle}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+                    ToolTip="{DynamicResource Loc.cace0d2264e1873e}" />
+          <CheckBox Content="{DynamicResource Loc.fe97b8516aec1d98}" IsChecked="{Binding GpioOnlyIdle}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                     Foreground="{DynamicResource Brush.Text}"
-                    ToolTip="无占用者（unused / 空 Consumer）的 GPIO；与「仅看已占用」互斥" />
-          <CheckBox Content="仅看有线名" IsChecked="{Binding GpioOnlyNamed}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+                    ToolTip="{DynamicResource Loc.816e2b8f05166826}" />
+          <CheckBox Content="{DynamicResource Loc.babb7f52b56e8307}" IsChecked="{Binding GpioOnlyNamed}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                     Foreground="{DynamicResource Brush.Text}"
-                    ToolTip="过滤掉 unnamed / 空线名的引脚" />
-          <CheckBox Content="仅看跳变引脚" IsChecked="{Binding GpioOnlyChanged}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+                    ToolTip="{DynamicResource Loc.39b36fe8fc44041a}" />
+          <CheckBox Content="{DynamicResource Loc.c3a78e48565dd7b0}" IsChecked="{Binding GpioOnlyChanged}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                     Foreground="{DynamicResource Brush.Text}" />
         </WrapPanel>
 
@@ -484,16 +484,16 @@
                   SelectedItem="{Binding SelectedGpioLine}"
                   Visibility="{Binding GpioShowRaw, Converter={StaticResource InvBoolToVis}}">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="引脚标识" Binding="{Binding DisplayId}" Width="140" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="线名" Binding="{Binding LineName}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="占用者 (Consumer)" Binding="{Binding Consumer}" Width="130" />
-            <DataGridTextColumn Header="方向" Binding="{Binding Direction}" Width="56" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="有效电平" Binding="{Binding EffectiveLevel}" Width="90" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="复用 (Mux)" Binding="{Binding MuxFunction}" Width="88" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="上下拉" Binding="{Binding PullBias}" Width="84" />
-            <DataGridTextColumn Header="驱动强度" Binding="{Binding DriveStrength}" Width="76" />
-            <DataGridTextColumn Header="快照跳变" Binding="{Binding DeltaNote}" Width="140" />
-            <DataGridTextColumn Header="来源" Binding="{Binding SourcesSummary}" Width="*" />
+            <DataGridTextColumn Header="{DynamicResource Loc.71ec260ad727624d}" Binding="{Binding DisplayId}" Width="140" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.e4d1ee65cae5e3e0}" Binding="{Binding LineName}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.f8c51a8f9621d3b4}" Binding="{Binding Consumer}" Width="130" />
+            <DataGridTextColumn Header="{DynamicResource Loc.1121471a0ff440f8}" Binding="{Binding Direction}" Width="56" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.7c8c0e321f452dc8}" Binding="{Binding EffectiveLevel}" Width="90" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.bc4d3a203799fb52}" Binding="{Binding MuxFunction}" Width="88" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.0702f3cfc9b1eccb}" Binding="{Binding PullBias}" Width="84" />
+            <DataGridTextColumn Header="{DynamicResource Loc.fe398390e3b73d04}" Binding="{Binding DriveStrength}" Width="76" />
+            <DataGridTextColumn Header="{DynamicResource Loc.9acc4504ca2ef72f}" Binding="{Binding DeltaNote}" Width="140" />
+            <DataGridTextColumn Header="{DynamicResource Loc.a488e93d69cc1296}" Binding="{Binding SourcesSummary}" Width="*" />
           </DataGrid.Columns>
         </DataGrid>
 
@@ -514,10 +514,10 @@
 
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
           <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-            <Button Content="扫描总线" Style="{StaticResource Button.Primary}"
+            <Button Content="{DynamicResource Loc.0092ed0d29f42afb}" Style="{StaticResource Button.Primary}"
                     MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding CaptureBusCommand}" />
-            <Button Content="全部" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
+            <Button Content="{DynamicResource Loc.5c55a67935af8f45}" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
                     Command="{Binding SetBusKindCommand}" CommandParameter="ALL"
                     Selector.IsSelected="{Binding BusKindFilter, Converter={StaticResource StrEq}, ConverterParameter=ALL, Mode=OneWay}" />
             <Button Content="I²C" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
@@ -526,15 +526,15 @@
             <Button Content="SPI" Style="{StaticResource Button.Segment}" Margin="0,0,8,4"
                     Command="{Binding SetBusKindCommand}" CommandParameter="SPI"
                     Selector.IsSelected="{Binding BusKindFilter, Converter={StaticResource StrEq}, ConverterParameter=SPI, Mode=OneWay}" />
-            <CheckBox Content="仅看从机外设" IsChecked="{Binding BusOnlyClients}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+            <CheckBox Content="{DynamicResource Loc.22a64ffe9b5262bb}" IsChecked="{Binding BusOnlyClients}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                       Foreground="{DynamicResource Brush.Text}" />
-            <CheckBox Content="仅看未绑定驱动" IsChecked="{Binding BusOnlyUnbound}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+            <CheckBox Content="{DynamicResource Loc.20f12fb79d8f72ce}" IsChecked="{Binding BusOnlyUnbound}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                       Foreground="{DynamicResource Brush.Text}" />
           </WrapPanel>
 
           <TextBox Style="{StaticResource Driver.SearchBox}" Margin="0,0,0,4" MinWidth="140"
                    Text="{Binding BusSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                   ToolTip="搜索地址 (如 0038)、驱动名、compatible 或关联 /dev 节点" />
+                   ToolTip="{DynamicResource Loc.cc7fdb4f08c064ca}" />
         </DockPanel>
 
         <TextBlock Grid.Row="1" Text="{Binding BusStatusText}" FontSize="11" Margin="0,0,0,6"
@@ -545,12 +545,12 @@
                   ItemsSource="{Binding FilteredBusDevices}"
                   SelectedItem="{Binding SelectedBusDevice}">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="总线" Binding="{Binding BusLabel}" Width="56" />
-            <DataGridTextColumn Header="角色" Binding="{Binding RoleLabel}" Width="74" />
-            <DataGridTextColumn Header="设备 ID" Binding="{Binding DeviceId}" Width="96" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="绑定驱动" Binding="{Binding BindingLabel}" Width="135" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="设备名 / Compatible" Binding="{Binding NameOrCompatible}" Width="180" />
-            <DataGridTextColumn Header="关联派生节点" Binding="{Binding NodesSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.7c4b09588bef92f1}" Binding="{Binding BusLabel}" Width="56" />
+            <DataGridTextColumn Header="{DynamicResource Loc.c47b54e84e79d77f}" Binding="{Binding RoleLabel}" Width="74" />
+            <DataGridTextColumn Header="{DynamicResource Loc.1628b59870ffa0a2}" Binding="{Binding DeviceId}" Width="96" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.523d23be19cb003e}" Binding="{Binding BindingLabel}" Width="135" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.b14af1a3e87aee61}" Binding="{Binding NameOrCompatible}" Width="180" />
+            <DataGridTextColumn Header="{DynamicResource Loc.fda82c579e459e4f}" Binding="{Binding NodesSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
           </DataGrid.Columns>
         </DataGrid>
 
@@ -559,9 +559,9 @@
                 Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top">
-              <Button Content="读取 sysfs 属性" MinHeight="28" Padding="10,2" FontSize="12" Margin="0,0,0,4"
+              <Button Content="{DynamicResource Loc.52453f4053db4a52}" MinHeight="28" Padding="10,2" FontSize="12" Margin="0,0,0,4"
                       Command="{Binding InspectSelectedBusSysfsCommand}" />
-              <Button Content="填入下方终端" MinHeight="28" Padding="10,2" FontSize="12"
+              <Button Content="{DynamicResource Loc.d04e12ca7c57c775}" MinHeight="28" Padding="10,2" FontSize="12"
                       Command="{Binding SendBusPathToShellCommand}" />
             </StackPanel>
             <TextBox Style="{StaticResource Driver.MonoReadBox}" MaxHeight="92" Padding="8,4"
@@ -581,7 +581,7 @@
         </Grid.RowDefinitions>
 
         <WrapPanel Grid.Row="0" Margin="0,0,0,6" VerticalAlignment="Center">
-          <Button Content="刷新输入设备" Style="{StaticResource Button.Primary}"
+          <Button Content="{DynamicResource Loc.8beef4fde1240691}" Style="{StaticResource Button.Primary}"
                   MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,6,4"
                   Command="{Binding CaptureInputCommand}" />
           <Button Content="{Binding InputStreamButtonLabel}"
@@ -597,19 +597,19 @@
               </Style>
             </Button.Style>
           </Button>
-          <Button Content="全选" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+          <Button Content="{DynamicResource Loc.3a5040b68abf75f9}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                   Command="{Binding SelectAllInputDevicesCommand}"
-                  ToolTip="监听全部 /dev/input/event*" />
-          <Button Content="仅触控" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                  ToolTip="{DynamicResource Loc.bf5d53ea7bc92841}" />
+          <Button Content="{DynamicResource Loc.f6905ca88c0c9b53}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                   Command="{Binding SelectTouchInputDevicesCommand}"
-                  ToolTip="勾选 TP / 触控候选 / 触摸板" />
-          <Button Content="清空勾选" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                  ToolTip="{DynamicResource Loc.48416509748c49c4}" />
+          <Button Content="{DynamicResource Loc.d79018168daf3c09}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                   Command="{Binding SelectNoneInputDevicesCommand}" />
-          <Button Content="dumpsys input 摘要" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+          <Button Content="{DynamicResource Loc.8978151b9ad6a39f}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                   Command="{Binding ShowDumpsysInputCommand}" />
-          <Button Content="清空事件流" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,10,4"
+          <Button Content="{DynamicResource Loc.5b707a636c20b522}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,10,4"
                   Command="{Binding ClearInputStreamCommand}" />
-          <CheckBox Content="仅看核心触控/按键事件" IsChecked="{Binding InputCoreFilterOnly}" VerticalAlignment="Center" Margin="0,0,0,4" FontSize="12"
+          <CheckBox Content="{DynamicResource Loc.3b6f2c4817e6d3e5}" IsChecked="{Binding InputCoreFilterOnly}" VerticalAlignment="Center" Margin="0,0,0,4" FontSize="12"
                     Foreground="{DynamicResource Brush.Text}" />
         </WrapPanel>
 
@@ -620,7 +620,7 @@
                   ItemsSource="{Binding InputDevices}"
                   SelectedItem="{Binding SelectedInputDevice}">
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="监听" Width="72" MinWidth="64">
+            <DataGridTemplateColumn Header="{DynamicResource Loc.faf9aa9761063366}" Width="72" MinWidth="64">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
@@ -629,11 +629,11 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="分类" Binding="{Binding KindLabel}" Width="92" />
-            <DataGridTextColumn Header="设备节点" Binding="{Binding EventPath}" Width="140" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="150" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="坐标轴范围" Binding="{Binding AxisSummary}" Width="150" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="识别依据 / 权限状态" Binding="{Binding ClassificationReason}" Width="*" />
+            <DataGridTextColumn Header="{DynamicResource Loc.515559957fd3acbd}" Binding="{Binding KindLabel}" Width="92" />
+            <DataGridTextColumn Header="{DynamicResource Loc.3e5048a955150228}" Binding="{Binding EventPath}" Width="140" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.d44e9b3d3b31d37b}" Binding="{Binding Name}" Width="150" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.e4b6703e49e94533}" Binding="{Binding AxisSummary}" Width="150" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.20411bbe797825b0}" Binding="{Binding ClassificationReason}" Width="*" />
           </DataGrid.Columns>
         </DataGrid>
 
@@ -655,15 +655,15 @@
 
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
           <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-            <Button Content="读取 SensorService" Style="{StaticResource Button.Primary}"
+            <Button Content="{DynamicResource Loc.ef655e1ad73ba2ac}" Style="{StaticResource Button.Primary}"
                     MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,8,4"
                     Command="{Binding CaptureSensorCommand}" />
-            <CheckBox Content="仅看激活中传感器" IsChecked="{Binding SensorOnlyActive}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
+            <CheckBox Content="{DynamicResource Loc.83d35f236ddec264}" IsChecked="{Binding SensorOnlyActive}" VerticalAlignment="Center" Margin="0,0,10,4" FontSize="12"
                       Foreground="{DynamicResource Brush.Text}" />
           </WrapPanel>
           <TextBox Style="{StaticResource Driver.SearchBox}" Margin="0,0,0,4" MinWidth="150"
                    Text="{Binding SensorSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                   ToolTip="搜索传感器名称、厂商、类型或 Handle" />
+                   ToolTip="{DynamicResource Loc.d10cb5be14328071}" />
         </DockPanel>
 
         <TextBlock Grid.Row="1" Text="{Binding SensorStatusText}" FontSize="11" Margin="0,0,0,6"
@@ -674,12 +674,12 @@
                   SelectedItem="{Binding SelectedSensor}">
           <DataGrid.Columns>
             <DataGridTextColumn Header="Handle" Binding="{Binding Handle}" Width="96" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="传感器名称" Binding="{Binding Name}" Width="180" />
-            <DataGridTextColumn Header="厂商" Binding="{Binding Vendor}" Width="105" />
-            <DataGridTextColumn Header="上报模式" Binding="{Binding ReportingMode}" Width="88" />
-            <DataGridTextColumn Header="连接数" Binding="{Binding ActiveConnectionsCount}" Width="60" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="采样周期" Binding="{Binding SelectedSamplingMs}" Width="84" FontFamily="{DynamicResource Font.Mono}" />
-            <DataGridTextColumn Header="最近采样 / 掩码状态" Binding="{Binding LatestSampleSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.a767de8bc70a74fb}" Binding="{Binding Name}" Width="180" />
+            <DataGridTextColumn Header="{DynamicResource Loc.2e10281b39c0b319}" Binding="{Binding Vendor}" Width="105" />
+            <DataGridTextColumn Header="{DynamicResource Loc.c988072220c6d5c2}" Binding="{Binding ReportingMode}" Width="88" />
+            <DataGridTextColumn Header="{DynamicResource Loc.3669d1a3f0a865e8}" Binding="{Binding ActiveConnectionsCount}" Width="60" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.2e92ff692097492c}" Binding="{Binding SelectedSamplingMs}" Width="84" FontFamily="{DynamicResource Font.Mono}" />
+            <DataGridTextColumn Header="{DynamicResource Loc.9d5c67b393b7c87a}" Binding="{Binding LatestSampleSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
           </DataGrid.Columns>
         </DataGrid>
 
@@ -688,13 +688,13 @@
                 Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
           <DockPanel>
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-              <Button Content="活跃客户端连接" Style="{StaticResource Button.Segment}" Margin="0,0,4,0"
+              <Button Content="{DynamicResource Loc.cabf438fbb9e28e0}" Style="{StaticResource Button.Segment}" Margin="0,0,4,0"
                       Command="{Binding SelectSensorSubViewCommand}" CommandParameter="connections"
                       Selector.IsSelected="{Binding SensorSubView, Converter={StaticResource StrEq}, ConverterParameter=connections, Mode=OneWay}" />
-              <Button Content="注册/注销历史" Style="{StaticResource Button.Segment}" Margin="0,0,4,0"
+              <Button Content="{DynamicResource Loc.4b2e0a14672a5431}" Style="{StaticResource Button.Segment}" Margin="0,0,4,0"
                       Command="{Binding SelectSensorSubViewCommand}" CommandParameter="regs"
                       Selector.IsSelected="{Binding SensorSubView, Converter={StaticResource StrEq}, ConverterParameter=regs, Mode=OneWay}" />
-              <Button Content="原始输出" Style="{StaticResource Button.Segment}"
+              <Button Content="{DynamicResource Loc.8a6ac651cd9eaf3b}" Style="{StaticResource Button.Segment}"
                       Command="{Binding SelectSensorSubViewCommand}" CommandParameter="raw"
                       Selector.IsSelected="{Binding SensorSubView, Converter={StaticResource StrEq}, ConverterParameter=raw, Mode=OneWay}" />
             </WrapPanel>
@@ -706,8 +706,8 @@
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="Conn#" Binding="{Binding ConnectionNumber}" Width="60" FontFamily="{DynamicResource Font.Mono}" />
                   <DataGridTextColumn Header="UID" Binding="{Binding Uid}" Width="68" FontFamily="{DynamicResource Font.Mono}" />
-                  <DataGridTextColumn Header="模式" Binding="{Binding OperatingMode}" Width="90" />
-                  <DataGridTextColumn Header="客户端包名 / 组件" Binding="{Binding PackageOrClass}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.47a270081ab2892f}" Binding="{Binding OperatingMode}" Width="90" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.c5a2b8a8f29afb26}" Binding="{Binding PackageOrClass}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
                 </DataGrid.Columns>
               </DataGrid>
 
@@ -715,12 +715,12 @@
                         ItemsSource="{Binding SensorRegistrations}"
                         Visibility="{Binding IsSensorRegsView, Converter={StaticResource BoolToVis}}">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="时间" Binding="{Binding WallTime}" Width="80" FontFamily="{DynamicResource Font.Mono}" />
-                  <DataGridTextColumn Header="动作" Binding="{Binding ActionLabel}" Width="72" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.8b6ff498515bcc2f}" Binding="{Binding WallTime}" Width="80" FontFamily="{DynamicResource Font.Mono}" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.be37d84119d6b71f}" Binding="{Binding ActionLabel}" Width="72" />
                   <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="64" FontFamily="{DynamicResource Font.Mono}" />
-                  <DataGridTextColumn Header="采样率" Binding="{Binding SamplingPeriod}" Width="92" FontFamily="{DynamicResource Font.Mono}" />
-                  <DataGridTextColumn Header="传感器" Binding="{Binding SensorName}" Width="160" />
-                  <DataGridTextColumn Header="调用包名" Binding="{Binding PackageOrClient}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.0f549853799d6bde}" Binding="{Binding SamplingPeriod}" Width="92" FontFamily="{DynamicResource Font.Mono}" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.a4f7cbe44e925942}" Binding="{Binding SensorName}" Width="160" />
+                  <DataGridTextColumn Header="{DynamicResource Loc.39fa8e756b8a5fef}" Binding="{Binding PackageOrClient}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
                 </DataGrid.Columns>
               </DataGrid>
 
@@ -742,12 +742,12 @@
 
         <!-- 顶部声卡选择与三功能切换 -->
         <WrapPanel Grid.Row="0" Margin="0,0,0,6" VerticalAlignment="Center">
-            <Button Content="刷新声卡" Style="{StaticResource Button.Primary}"
+            <Button Content="{DynamicResource Loc.87d29adefe1e7a0c}" Style="{StaticResource Button.Primary}"
                     MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,6,4"
                     Command="{Binding RefreshAudioCommand}" />
             <ComboBox ItemsSource="{Binding SoundCards}"
                       SelectedItem="{Binding SelectedSoundCard, Mode=TwoWay}"
-                      AutomationProperties.Name="ALSA 声卡" TextSearch.TextPath="LongName"
+                      AutomationProperties.Name="{DynamicResource Loc.c6bb9040b5970e0f}" TextSearch.TextPath="LongName"
                       MinWidth="150" MaxWidth="300" MinHeight="32" Padding="10,3"
                       VerticalContentAlignment="Center" FontSize="12" Margin="0,0,8,4">
               <ComboBox.ItemTemplate>
@@ -764,13 +764,13 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <Button Content="Mixer 控件" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
+            <Button Content="{DynamicResource Loc.f767edb7794fa9ce}" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
                     Command="{Binding SelectAudioSubViewCommand}" CommandParameter="mixer"
                     Selector.IsSelected="{Binding AudioSubView, Converter={StaticResource StrEq}, ConverterParameter=mixer, Mode=OneWay}" />
-            <Button Content="通路配置与回滚" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
+            <Button Content="{DynamicResource Loc.171f7add98c7b97a}" Style="{StaticResource Button.Segment}" Margin="0,0,2,4"
                     Command="{Binding SelectAudioSubViewCommand}" CommandParameter="route"
                     Selector.IsSelected="{Binding AudioSubView, Converter={StaticResource StrEq}, ConverterParameter=route, Mode=OneWay}" />
-            <Button Content="PCM 播放与录音" Style="{StaticResource Button.Segment}" Margin="0,0,8,4"
+            <Button Content="{DynamicResource Loc.dd0253efe6b4c5d4}" Style="{StaticResource Button.Segment}" Margin="0,0,8,4"
                     Command="{Binding SelectAudioSubViewCommand}" CommandParameter="pcm"
                     Selector.IsSelected="{Binding AudioSubView, Converter={StaticResource StrEq}, ConverterParameter=pcm, Mode=OneWay}" />
           <Border Style="{StaticResource Driver.Badge}" VerticalAlignment="Center">
@@ -793,14 +793,14 @@
 
           <DockPanel Grid.Row="0" Margin="0,0,0,6">
             <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-              <Button Content="保存对比基准" MinHeight="28" Padding="10,2" FontSize="12" Margin="0,0,8,0"
+              <Button Content="{DynamicResource Loc.e9a9ee7444f80a26}" MinHeight="28" Padding="10,2" FontSize="12" Margin="0,0,8,0"
                       Command="{Binding SaveMixerBaselineCommand}" />
-              <CheckBox Content="仅看与基准差异项" IsChecked="{Binding MixerOnlyDiff}" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12"
+              <CheckBox Content="{DynamicResource Loc.d358eb7a0eb9990b}" IsChecked="{Binding MixerOnlyDiff}" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12"
                         Foreground="{DynamicResource Brush.Text}" />
             </WrapPanel>
             <TextBox Style="{StaticResource Driver.SearchBox}"
                      Text="{Binding MixerSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="搜索控件 ID、名称或当前值（如 MultiMedia1、RX1、Volume）" />
+                     ToolTip="{DynamicResource Loc.75e212124e4b0a5f}" />
           </DockPanel>
 
           <DataGrid Grid.Row="1" Style="{StaticResource Driver.DataGrid}"
@@ -808,10 +808,10 @@
                     SelectedItem="{Binding SelectedMixerControl}">
             <DataGrid.Columns>
               <DataGridTextColumn Header="ID" Binding="{Binding CtlId}" Width="56" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="类型" Binding="{Binding ControlType}" Width="64" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="维数" Binding="{Binding NumValues}" Width="50" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="控件名称" Binding="{Binding Name}" Width="260" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="当前值 / 基准对比" Binding="{Binding DiffSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.ba40014ff496f64e}" Binding="{Binding ControlType}" Width="64" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.b398115c79fb12cb}" Binding="{Binding NumValues}" Width="50" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.799b3f31eb14e4f5}" Binding="{Binding Name}" Width="260" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.9ef3a0513a1c8312}" Binding="{Binding DiffSummary}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
             </DataGrid.Columns>
           </DataGrid>
 
@@ -819,13 +819,13 @@
           <Border Grid.Row="2" Margin="0,8,0,0" Padding="10,8" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <DockPanel>
-              <Button DockPanel.Dock="Right" Content="写入并回读" Style="{StaticResource Button.Primary}"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.8e7fdf0023bfc3ce}" Style="{StaticResource Button.Primary}"
                       MinHeight="30" Padding="12,4" FontSize="12" Margin="8,0,0,0"
                       Command="{Binding WriteSelectedMixerControlCommand}" />
               <ComboBox DockPanel.Dock="Right" Width="150" Height="30" FontSize="12" Margin="8,0,0,0"
                         ItemsSource="{Binding CurrentMixerEnumOptions}"
                         SelectedItem="{Binding SelectedMixerEnumOption, Mode=TwoWay}"
-                        ToolTip="若为 ENUM 控件，可直接下拉选择枚举值" />
+                        ToolTip="{DynamicResource Loc.1eb54cb0657b1f62}" />
               <TextBox DockPanel.Dock="Right" Width="150" Style="{StaticResource Driver.SearchBox}" Margin="8,0,0,0"
                        FontFamily="{DynamicResource Font.Mono}"
                        Text="{Binding MixerEditValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -850,10 +850,10 @@
 
           <DockPanel Grid.Row="1" Margin="0,8">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-              <Button Content="执行通路并保存原值" Style="{StaticResource Button.Primary}"
+              <Button Content="{DynamicResource Loc.c43523c42bace9c9}" Style="{StaticResource Button.Primary}"
                       MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,8,0"
                       Command="{Binding ApplyAudioRouteCommand}" />
-              <Button Content="一键逆序恢复原值"
+              <Button Content="{DynamicResource Loc.6d48a1ed91c35863}"
                       MinHeight="30" Padding="12,4" FontSize="12"
                       IsEnabled="{Binding CanRestoreAudioRoute}"
                       Command="{Binding RestoreAudioRouteCommand}" />
@@ -867,10 +867,10 @@
                     ItemsSource="{Binding RouteStepResults}">
             <DataGrid.Columns>
               <DataGridTextColumn Header="Card" Binding="{Binding CardId}" Width="52" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="目标控件" Binding="{Binding TargetControl}" Width="210" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="备份原值" Binding="{Binding OriginalValue}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="写入目标" Binding="{Binding TargetValue}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
-              <DataGridTextColumn Header="回读确认" Binding="{Binding ReadbackValue}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.4ca56e032db4065b}" Binding="{Binding TargetControl}" Width="210" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.2ef2668b84a90d8f}" Binding="{Binding OriginalValue}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.78accb0593a09d48}" Binding="{Binding TargetValue}" Width="110" FontFamily="{DynamicResource Font.Mono}" />
+              <DataGridTextColumn Header="{DynamicResource Loc.47d4fafd2e757b15}" Binding="{Binding ReadbackValue}" Width="*" FontFamily="{DynamicResource Font.Mono}" />
             </DataGrid.Columns>
           </DataGrid>
         </Grid>
@@ -892,7 +892,7 @@
           <Border Grid.Row="0" Padding="10,8" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <StackPanel>
-              <TextBlock Text="测试音播放 (tinyplay · 会话隔离)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <TextBlock Text="{DynamicResource Loc.c689a4ca9bb66090}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" />
               <WrapPanel VerticalAlignment="Center">
                 <ComboBox ItemsSource="{Binding PlaybackEndpoints}"
                           SelectedItem="{Binding SelectedPlaybackEndpoint, Mode=TwoWay}"
@@ -903,13 +903,13 @@
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Content="PCM 参数" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                <Button Content="{DynamicResource Loc.16bfcb292cb5c02c}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                         Command="{Binding QueryPcmHardwareInfoCommand}"
                         CommandParameter="{Binding SelectedPlaybackEndpoint}" />
                 <TextBox Style="{StaticResource Driver.SearchBox}" Width="170" Margin="0,0,6,4"
                          Text="{Binding CustomPlayWavPath, Mode=TwoWay}"
-                         ToolTip="留空将自动生成 1kHz 标准立体声正弦波测试音" />
-                <Button Content="选 WAV…" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                         ToolTip="{DynamicResource Loc.27e6df814633764f}" />
+                <Button Content="{DynamicResource Loc.bae6832f4d085188}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                         Command="{Binding BrowsePlayWavCommand}" />
                 <Button Content="{Binding AudioPlayButtonLabel}" Style="{StaticResource Button.Primary}"
                         MinHeight="30" Padding="12,4" FontSize="12" Margin="0,0,0,4"
@@ -922,7 +922,7 @@
           <Border Grid.Row="2" Padding="10,8" CornerRadius="6"
                   Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
             <StackPanel>
-              <TextBlock Text="设备端隔离录音 (tinycap · PID 身份绑定 + 副本 WAV 头自动修复)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <TextBlock Text="{DynamicResource Loc.7f577a22f9b36279}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6" />
               <WrapPanel VerticalAlignment="Center">
                 <ComboBox ItemsSource="{Binding CaptureEndpoints}"
                           SelectedItem="{Binding SelectedCaptureEndpoint, Mode=TwoWay}"
@@ -934,19 +934,19 @@
                   </ComboBox.ItemTemplate>
                 </ComboBox>
                 <ComboBox ItemsSource="{Binding SupportedSampleRates}" SelectedItem="{Binding CaptureSampleRate, Mode=TwoWay}"
-                          Width="86" Height="30" FontSize="12" Margin="0,0,6,4" ToolTip="采样率 (Hz)" />
+                          Width="86" Height="30" FontSize="12" Margin="0,0,6,4" ToolTip="{DynamicResource Loc.9ab0d8ab78367aa4}" />
                 <ComboBox ItemsSource="{Binding SupportedChannels}" SelectedItem="{Binding CaptureChannels, Mode=TwoWay}"
-                          Width="62" Height="30" FontSize="12" Margin="0,0,6,4" ToolTip="声道数" />
+                          Width="62" Height="30" FontSize="12" Margin="0,0,6,4" ToolTip="{DynamicResource Loc.1458808ca00381a0}" />
                 <ComboBox ItemsSource="{Binding SupportedBitDepths}" SelectedItem="{Binding CaptureBits, Mode=TwoWay}"
                           MinWidth="92" Height="30" FontSize="12" Margin="0,0,8,4"
-                          AutomationProperties.Name="录音位宽" ToolTip="录音位宽 (bit)">
+                          AutomationProperties.Name="{DynamicResource Loc.32820e8d78e8cd2d}" ToolTip="{DynamicResource Loc.133dfd7d4fb4d51c}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
                       <TextBlock Text="{Binding StringFormat={}{0} bit}" />
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Content="PCM 参数" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
+                <Button Content="{DynamicResource Loc.16bfcb292cb5c02c}" MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,4"
                         Command="{Binding QueryPcmHardwareInfoCommand}"
                         CommandParameter="{Binding SelectedCaptureEndpoint}" />
                 <Button Content="{Binding AudioCaptureButtonLabel}" Style="{StaticResource Button.Primary}"

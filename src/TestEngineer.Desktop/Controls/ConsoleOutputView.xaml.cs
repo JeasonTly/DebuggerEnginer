@@ -238,7 +238,7 @@ public partial class ConsoleOutputView : UserControl
         if (_matches.Count == 0)
         {
             _currentMatchIndex = -1;
-            MatchStatusText = "无匹配";
+            MatchStatusText = Loc.T("无匹配");
             _adorner?.Clear();
             return;
         }
@@ -319,7 +319,7 @@ public partial class ConsoleOutputView : UserControl
     {
         if (PauseScrollMenuItem is not null)
         {
-            PauseScrollMenuItem.Header = IsScrollPaused ? "继续滚动" : "暂停滚动";
+            PauseScrollMenuItem.Header = IsScrollPaused ? Loc.T("继续滚动") : Loc.T("暂停滚动");
         }
     }
 

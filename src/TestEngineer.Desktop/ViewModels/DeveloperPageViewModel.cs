@@ -17,7 +17,7 @@ using TestEngineer.Infrastructure.Tools;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class DeveloperPageViewModel : ObservableObject
+public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
 {
     private readonly IAppSettings _settings;
     private readonly IToolLocator _tools;
@@ -51,32 +51,32 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     [ObservableProperty] private string _outputName = "logo.bmp";
     [ObservableProperty] private string _bootSourceText = "";
     [ObservableProperty] private string _fpsText = "30";
-    [ObservableProperty] private string _convertStatus = "选择一张图片，另存为开机 Logo 或壁纸。";
-    [ObservableProperty] private string _bootStatus = "按文件名中的数字排序。part0 播放一次，part1 停在最后一帧。";
+    [ObservableProperty] private string _convertStatus = Loc.T("选择一张图片，另存为开机 Logo 或壁纸。");
+    [ObservableProperty] private string _bootStatus = Loc.T("按文件名中的数字排序。part0 播放一次，part1 停在最后一帧。");
     [ObservableProperty] private string _presetApk = "";
     [ObservableProperty] private string _moduleName = "";
     [ObservableProperty] private string _buildFile = "mk";
     [ObservableProperty] private string _certificate = "presigned";
     [ObservableProperty] private bool _dexPreopt;
     [ObservableProperty] private bool _uninstallable;
-    [ObservableProperty] private string _presetStatus = "选择 APK，填写模块名后生成到本机目录。";
+    [ObservableProperty] private string _presetStatus = Loc.T("选择 APK，填写模块名后生成到本机目录。");
     [ObservableProperty] private string _analyzeApk = "";
-    [ObservableProperty] private string _analyzeStatus = "选择一个 APK。";
+    [ObservableProperty] private string _analyzeStatus = Loc.T("选择一个 APK。");
     [ObservableProperty] private bool _hasAnalyzeResult;
     [ObservableProperty] private bool _analyzeActivitiesExpanded = true;
     [ObservableProperty] private bool _analyzeServicesExpanded;
     [ObservableProperty] private bool _analyzeProvidersExpanded;
     [ObservableProperty] private bool _analyzePermissionsExpanded;
-    [ObservableProperty] private string _analyzeActivitiesTitle = "界面";
-    [ObservableProperty] private string _analyzeServicesTitle = "服务";
-    [ObservableProperty] private string _analyzeProvidersTitle = "内容提供者";
-    [ObservableProperty] private string _analyzePermissionsTitle = "权限";
+    [ObservableProperty] private string _analyzeActivitiesTitle = Loc.T("界面");
+    [ObservableProperty] private string _analyzeServicesTitle = Loc.T("服务");
+    [ObservableProperty] private string _analyzeProvidersTitle = Loc.T("内容提供者");
+    [ObservableProperty] private string _analyzePermissionsTitle = Loc.T("权限");
     [ObservableProperty] private string _signApk = "";
     [ObservableProperty] private string _signKeystore = "";
     [ObservableProperty] private string _signAlias = "";
     [ObservableProperty] private string _storePassword = "";
     [ObservableProperty] private string _keyPassword = "";
-    [ObservableProperty] private string _signStatus = "选择 APK 和签名文件。用过的签名会留在列表里。";
+    [ObservableProperty] private string _signStatus = Loc.T("选择 APK 和签名文件。用过的签名会留在列表里。");
     [ObservableProperty] private bool _hasSigningProfiles;
     [ObservableProperty] private bool _hasSelectedProfile;
     [ObservableProperty] private bool _isBusy;
@@ -99,22 +99,22 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
     public string PageTitle => Section switch
     {
-        "images" => "图片处理",
-        "apps" => "应用处理",
-        "preset" => "生成预置包",
-        "analyze" => "应用分析",
-        "sign" => "重新签名",
-        _ => "ROM定制",
+        "images" => Loc.T("图片处理"),
+        "apps" => Loc.T("应用处理"),
+        "preset" => Loc.T("生成预置包"),
+        "analyze" => Loc.T("应用分析"),
+        "sign" => Loc.T("重新签名"),
+        _ => Loc.T("ROM定制"),
     };
 
     public string PageSubtitle => Section switch
     {
-        "images" => "格式转换与开机动画。结果另存到本机。",
-        "apps" => "预置包、应用分析、重新签名。",
-        "preset" => "从 APK 生成 Android.mk 或 Android.bp 预置模块。",
-        "analyze" => "统计界面、服务、内容提供者、权限，并标出主入口。",
-        "sign" => "用签名文件重新签名。文件不在时会提示。",
-        _ => "选择一项继续。",
+        "images" => Loc.T("格式转换与开机动画。结果另存到本机。"),
+        "apps" => Loc.T("预置包、应用分析、重新签名。"),
+        "preset" => Loc.T("从 APK 生成 Android.mk 或 Android.bp 预置模块。"),
+        "analyze" => Loc.T("统计界面、服务、内容提供者、权限，并标出主入口。"),
+        "sign" => Loc.T("用签名文件重新签名。文件不在时会提示。"),
+        _ => Loc.T("选择一项继续。"),
     };
 
     partial void OnSectionChanged(string value)
@@ -219,8 +219,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         var dialog = new OpenFileDialog
         {
-            Title = "选择图片",
-            Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.gif",
+            Title = Loc.T("选择图片"),
+            Filter = Loc.T("图片|*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.gif"),
         };
         if (ModalSession.Show(dialog) != true)
         {
@@ -228,7 +228,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         }
 
         ConvertSource = dialog.FileName;
-        ConvertStatus = "已选择 " + dialog.FileName;
+        ConvertStatus = Loc.T("已选择 ") + dialog.FileName;
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -236,7 +236,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(ConvertSource))
         {
-            ModalSession.Alert("先选择图片。", "格式转换", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("先选择图片。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -246,7 +246,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             : OutputName.Trim();
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            ModalSession.Alert("输出名不能包含路径或特殊字符。", "格式转换", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("输出名不能包含路径或特殊字符。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -256,7 +256,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         }
 
         IsBusy = true;
-        ConvertStatus = "正在转换…";
+        ConvertStatus = Loc.T("正在转换…");
         byte[]? bytes = null;
         string? error = null;
         try
@@ -275,23 +275,23 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (error is not null || bytes is null)
         {
-            ConvertStatus = "转换失败";
-            ModalSession.Alert(error ?? "转换失败。", "格式转换", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConvertStatus = Loc.T("转换失败");
+            ModalSession.Alert(error ?? Loc.T("转换失败。"), Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var save = new SaveFileDialog
         {
-            Title = format == "bmp" ? "保存开机 Logo" : "保存壁纸",
+            Title = format == "bmp" ? Loc.T("保存开机 Logo") : Loc.T("保存壁纸"),
             FileName = name,
-            Filter = format == "bmp" ? "BMP 图片|*.bmp" : "PNG 图片|*.png",
+            Filter = format == "bmp" ? Loc.T("BMP 图片|*.bmp") : Loc.T("PNG 图片|*.png"),
             DefaultExt = format,
             AddExtension = true,
             OverwritePrompt = true,
         };
         if (ModalSession.Show(save) != true)
         {
-            ConvertStatus = "未保存";
+            ConvertStatus = Loc.T("未保存");
             return;
         }
 
@@ -315,13 +315,13 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             }
 
             var summary = companionPath is null ? saved : saved + "\n" + companionPath;
-            ConvertStatus = "已生成 " + summary.Replace('\n', '；');
-            ModalSession.Alert("生成成功。\n\n已写出：\n" + summary, "格式转换", MessageBoxButton.OK, MessageBoxImage.Information);
+            ConvertStatus = Loc.T("已生成 ") + summary.Replace('\n', '；');
+            ModalSession.Alert(Loc.T("生成成功。\n\n已写出：\n") + summary, Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            ConvertStatus = "写入失败";
-            ModalSession.Alert("生成失败。\n原因：无法写入文件。\n" + ex.Message, "格式转换", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ConvertStatus = Loc.T("写入失败");
+            ModalSession.Alert(Loc.T("生成失败。\n原因：无法写入文件。\n") + ex.Message, Loc.T("格式转换"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -330,8 +330,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         var dialog = new OpenFileDialog
         {
-            Title = "选择图片",
-            Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+            Title = Loc.T("选择图片"),
+            Filter = Loc.T("图片|*.png;*.jpg;*.jpeg;*.bmp;*.webp"),
             Multiselect = true,
         };
         if (ModalSession.Show(dialog) != true || dialog.FileNames.Length == 0)
@@ -341,14 +341,14 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         _bootFiles.Clear();
         _bootFiles.AddRange(dialog.FileNames);
-        BootSourceText = _bootFiles.Count == 1 ? _bootFiles[0] : $"已选 {_bootFiles.Count} 张图片";
-        BootStatus = $"已选择 {_bootFiles.Count} 张图片";
+        BootSourceText = _bootFiles.Count == 1 ? _bootFiles[0] : Loc.F($"已选 {_bootFiles.Count} 张图片");
+        BootStatus = Loc.F($"已选择 {_bootFiles.Count} 张图片");
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
     private void BrowseBootFolder()
     {
-        var dialog = new OpenFolderDialog { Title = "选择图片文件夹" };
+        var dialog = new OpenFolderDialog { Title = Loc.T("选择图片文件夹") };
         if (ModalSession.Show(dialog) != true || string.IsNullOrWhiteSpace(dialog.FolderName))
         {
             return;
@@ -357,7 +357,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         _bootFiles.Clear();
         _bootFiles.AddRange(Directory.EnumerateFiles(dialog.FolderName).Where(path => DeveloperMedia.IsImageName(path)));
         BootSourceText = dialog.FolderName;
-        BootStatus = $"文件夹中有 {_bootFiles.Count} 张图片";
+        BootStatus = Loc.F($"文件夹中有 {_bootFiles.Count} 张图片");
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -365,8 +365,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         if (_bootFiles.Count == 0)
         {
-            BootStatus = "生成失败：还没有选择图片";
-            ModalSession.Alert("生成失败。\n原因：还没有选择图片或文件夹。", "生成开机动画", MessageBoxButton.OK, MessageBoxImage.Information);
+            BootStatus = Loc.T("生成失败：还没有选择图片");
+            ModalSession.Alert(Loc.T("生成失败。\n原因：还没有选择图片或文件夹。"), Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -374,11 +374,11 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         IsBusy = true;
         ShowBootProgress = true;
         BootProgress = 0;
-        BootStatus = "正在准备图片…";
+        BootStatus = Loc.T("正在准备图片…");
         var progress = new Progress<(int Done, int Total)>(pair =>
         {
             BootProgress = pair.Total <= 0 ? 0 : pair.Done * 100d / pair.Total;
-            BootStatus = $"正在转换第 {pair.Done} / {pair.Total} 张";
+            BootStatus = Loc.F($"正在转换第 {pair.Done} / {pair.Total} 张");
         });
         byte[]? zip = null;
         string? summary = null;
@@ -400,23 +400,23 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (error is not null || zip is null || summary is null)
         {
-            BootStatus = "生成失败：" + error;
-            ModalSession.Alert("生成失败。\n原因：" + error, "生成开机动画", MessageBoxButton.OK, MessageBoxImage.Warning);
+            BootStatus = Loc.T("生成失败：") + error;
+            ModalSession.Alert(Loc.T("生成失败。\n原因：") + error, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var save = new SaveFileDialog
         {
-            Title = "保存开机动画",
+            Title = Loc.T("保存开机动画"),
             FileName = "bootanimation.zip",
-            Filter = "开机动画|*.zip",
+            Filter = Loc.T("开机动画|*.zip"),
             DefaultExt = "zip",
             AddExtension = true,
             OverwritePrompt = true,
         };
         if (ModalSession.Show(save) != true)
         {
-            BootStatus = "未保存";
+            BootStatus = Loc.T("未保存");
             return;
         }
 
@@ -424,13 +424,13 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         {
             var path = save.FileName;
             await Task.Run(() => File.WriteAllBytes(path, zip));
-            BootStatus = "生成成功：" + path;
-            ModalSession.Alert("生成成功。\n" + summary + "\n\n已写出：\n" + path, "生成开机动画", MessageBoxButton.OK, MessageBoxImage.Information);
+            BootStatus = Loc.T("生成成功：") + path;
+            ModalSession.Alert(Loc.T("生成成功。\n") + summary + Loc.T("\n\n已写出：\n") + path, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            BootStatus = "生成失败：无法写入";
-            ModalSession.Alert("生成失败。\n原因：无法写入文件。\n" + ex.Message, "生成开机动画", MessageBoxButton.OK, MessageBoxImage.Warning);
+            BootStatus = Loc.T("生成失败：无法写入");
+            ModalSession.Alert(Loc.T("生成失败。\n原因：无法写入文件。\n") + ex.Message, Loc.T("生成开机动画"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -440,7 +440,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         var picker = new OpenFileDialog
         {
             Filter = "Android Package|*.apk",
-            Title = "选择要生成预置包的 APK",
+            Title = Loc.T("选择要生成预置包的 APK"),
         };
         if (ModalSession.Show(picker) != true)
         {
@@ -459,7 +459,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (!fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
         {
-            PresetStatus = "请拖入 APK 文件";
+            PresetStatus = Loc.T("请拖入 APK 文件");
             return;
         }
 
@@ -471,7 +471,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             ModuleName = nextDefault;
         }
 
-        PresetStatus = "已选择 " + fileName;
+        PresetStatus = Loc.T("已选择 ") + fileName;
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -479,14 +479,14 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(PresetApk) || !File.Exists(PresetApk))
         {
-            ModalSession.Alert("先选择 APK。", "生成预置包", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var moduleName = ModuleName.Trim();
         if (!PresetPackage.IsValidModuleName(moduleName))
         {
-            ModalSession.Alert("模块名只能包含字母、数字、下划线、点和短横线。", "生成预置包", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("模块名只能包含字母、数字、下划线、点和短横线。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -499,7 +499,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             _ => PresetCertificate.Presigned,
         };
 
-        var folder = new OpenFolderDialog { Title = "选择预置包的上级目录" };
+        var folder = new OpenFolderDialog { Title = Loc.T("选择预置包的上级目录") };
         if (ModalSession.Show(folder) != true || string.IsNullOrWhiteSpace(folder.FolderName))
         {
             return;
@@ -508,8 +508,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         var target = Path.Combine(folder.FolderName, moduleName);
         if (Directory.Exists(target)
             && ModalSession.Alert(
-                "目录已存在，是否覆盖？\n" + target,
-                "生成预置包",
+                Loc.T("目录已存在，是否覆盖？\n") + target,
+                Loc.T("生成预置包"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
@@ -526,7 +526,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             buildFile == PresetBuildFile.Mk && Uninstallable);
 
         IsBusy = true;
-        PresetStatus = "正在生成预置包…";
+        PresetStatus = Loc.T("正在生成预置包…");
         PresetPackageResult? result = null;
         string? error = null;
         try
@@ -544,30 +544,30 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (error is not null || result is null)
         {
-            PresetStatus = "生成预置包失败";
-            ModalSession.Alert(error ?? "生成失败。", "生成预置包", MessageBoxButton.OK, MessageBoxImage.Warning);
+            PresetStatus = Loc.T("生成预置包失败");
+            ModalSession.Alert(error ?? Loc.T("生成失败。"), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var summary = new StringBuilder();
-        summary.Append("已生成 ").Append(result.BuildFileName).Append('\n').Append(result.OutputDir);
+        summary.Append(Loc.T("已生成 ")).Append(result.BuildFileName).Append('\n').Append(result.OutputDir);
         if (options.BuildFile == PresetBuildFile.Mk)
         {
             summary.Append(string.IsNullOrEmpty(result.Abi)
-                ? "\n未发现可抽离的 so。"
-                : $"\n已抽离 {result.Abi}，共 {result.SoCount} 个 so。");
+                ? Loc.T("\n未发现可抽离的 so。")
+                : Loc.F($"\n已抽离 {result.Abi}，共 {result.SoCount} 个 so。"));
             if (options.Uninstallable)
             {
-                summary.Append("\n可卸载：LOCAL_MODULE_PATH := $(TARGET_OUT)/preload");
+                summary.Append(Loc.T("\n可卸载：LOCAL_MODULE_PATH := $(TARGET_OUT)/preload"));
             }
         }
         else
         {
-            summary.Append("\nso 保留在 APK 内，由 Soong 处理。");
+            summary.Append(Loc.T("\nso 保留在 APK 内，由 Soong 处理。"));
         }
 
-        PresetStatus = "已生成预置包 " + options.ModuleName;
-        ModalSession.Alert(summary.ToString(), "生成预置包", MessageBoxButton.OK, MessageBoxImage.Information);
+        PresetStatus = Loc.T("已生成预置包 ") + options.ModuleName;
+        ModalSession.Alert(summary.ToString(), Loc.T("生成预置包"), MessageBoxButton.OK, MessageBoxImage.Information);
         Process.Start(new ProcessStartInfo
         {
             FileName = result.OutputDir,
@@ -580,7 +580,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         var picker = new OpenFileDialog
         {
-            Title = "选择要分析的 APK",
+            Title = Loc.T("选择要分析的 APK"),
             Filter = "Android Package|*.apk",
         };
         if (ModalSession.Show(picker) != true)
@@ -601,7 +601,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(fileName) || !File.Exists(fileName)
             || !fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
         {
-            AnalyzeStatus = "请拖入 APK 文件";
+            AnalyzeStatus = Loc.T("请拖入 APK 文件");
             return;
         }
 
@@ -614,24 +614,24 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(AnalyzeApk) || !File.Exists(AnalyzeApk))
         {
-            ModalSession.Alert("先选择 APK。", "应用分析", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("应用分析"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var path = AnalyzeApk;
         IsBusy = true;
-        AnalyzeStatus = "正在读取清单…";
+        AnalyzeStatus = Loc.T("正在读取清单…");
         try
         {
             var report = await Task.Run(() => ApkManifest.Read(path));
             ShowAnalyzeGroups(report);
-            AnalyzeStatus = "分析完成";
+            AnalyzeStatus = Loc.T("分析完成");
         }
         catch (ApkManifestException ex)
         {
             ClearAnalyzeGroups();
-            AnalyzeStatus = "分析失败";
-            ModalSession.Alert(ex.Message, "应用分析", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AnalyzeStatus = Loc.T("分析失败");
+            ModalSession.Alert(ex.Message, Loc.T("应用分析"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -643,39 +643,39 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         ReplaceLines(AnalyzeOverviewLines,
         [
-            "包名：" + (string.IsNullOrEmpty(report.PackageName) ? "（未读出）" : report.PackageName),
-            $"界面：{report.Activities.Count} 个",
-            $"服务：{report.Services.Count} 个",
-            $"内容提供者：{report.Providers.Count} 个",
-            $"权限：{report.Permissions.Count} 个",
-            "android:sharedUserId=\"android.uid.system\"：" + (report.IsSystemSharedUser ? "是" : "否"),
+            Loc.T("包名：") + (string.IsNullOrEmpty(report.PackageName) ? Loc.T("（未读出）") : report.PackageName),
+            Loc.F($"界面：{report.Activities.Count} 个"),
+            Loc.F($"服务：{report.Services.Count} 个"),
+            Loc.F($"内容提供者：{report.Providers.Count} 个"),
+            Loc.F($"权限：{report.Permissions.Count} 个"),
+            "android:sharedUserId=\"android.uid.system\"：" + (report.IsSystemSharedUser ? Loc.T("是") : Loc.T("否")),
         ]);
         if (!report.IsSystemSharedUser && !string.IsNullOrEmpty(report.SharedUserId))
         {
-            AnalyzeOverviewLines.Add("当前 sharedUserId：" + report.SharedUserId);
+            AnalyzeOverviewLines.Add(Loc.T("当前 sharedUserId：") + report.SharedUserId);
         }
 
         var mains = report.Activities.Where(activity => activity.IsMainEntry).ToList();
         if (mains.Count == 0)
         {
-            ReplaceLines(AnalyzeMainEntries, ["（没有 ACTION_MAIN + CATEGORY_LAUNCHER）"]);
+            ReplaceLines(AnalyzeMainEntries, [Loc.T("（没有 ACTION_MAIN + CATEGORY_LAUNCHER）")]);
         }
         else
         {
-            ReplaceLines(AnalyzeMainEntries, mains.Select(activity => activity.IsAlias ? activity.Name + "（别名）" : activity.Name));
+            ReplaceLines(AnalyzeMainEntries, mains.Select(activity => activity.IsAlias ? activity.Name + Loc.T("（别名）") : activity.Name));
         }
 
         ReplaceLines(AnalyzeActivities, report.Activities.Count == 0
-            ? ["（无）"]
+            ? [Loc.T("（无）")]
             : report.Activities.Select(FormatActivity));
-        ReplaceLines(AnalyzeServices, report.Services.Count == 0 ? ["（无）"] : report.Services);
-        ReplaceLines(AnalyzeProviders, report.Providers.Count == 0 ? ["（无）"] : report.Providers);
-        ReplaceLines(AnalyzePermissions, report.Permissions.Count == 0 ? ["（无）"] : report.Permissions);
+        ReplaceLines(AnalyzeServices, report.Services.Count == 0 ? [Loc.T("（无）")] : report.Services);
+        ReplaceLines(AnalyzeProviders, report.Providers.Count == 0 ? [Loc.T("（无）")] : report.Providers);
+        ReplaceLines(AnalyzePermissions, report.Permissions.Count == 0 ? [Loc.T("（无）")] : report.Permissions);
 
-        AnalyzeActivitiesTitle = $"界面 · {report.Activities.Count}";
-        AnalyzeServicesTitle = $"服务 · {report.Services.Count}";
-        AnalyzeProvidersTitle = $"内容提供者 · {report.Providers.Count}";
-        AnalyzePermissionsTitle = $"权限 · {report.Permissions.Count}";
+        AnalyzeActivitiesTitle = Loc.F($"界面 · {report.Activities.Count}");
+        AnalyzeServicesTitle = Loc.F($"服务 · {report.Services.Count}");
+        AnalyzeProvidersTitle = Loc.F($"内容提供者 · {report.Providers.Count}");
+        AnalyzePermissionsTitle = Loc.F($"权限 · {report.Permissions.Count}");
         AnalyzeActivitiesExpanded = true;
         AnalyzeServicesExpanded = false;
         AnalyzeProvidersExpanded = false;
@@ -710,19 +710,19 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         try
         {
             Clipboard.SetDataObject(text, copy: true);
-            AnalyzeStatus = "已复制分析结果";
+            AnalyzeStatus = Loc.T("已复制分析结果");
         }
         catch (ExternalException)
         {
-            AnalyzeStatus = "复制失败，剪贴板被占用";
+            AnalyzeStatus = Loc.T("复制失败，剪贴板被占用");
         }
     }
 
     private string BuildAnalyzeText()
     {
         var sb = new StringBuilder();
-        AppendSection(sb, "总览", AnalyzeOverviewLines);
-        AppendSection(sb, "主入口", AnalyzeMainEntries);
+        AppendSection(sb, Loc.T("总览"), AnalyzeOverviewLines);
+        AppendSection(sb, Loc.T("主入口"), AnalyzeMainEntries);
         AppendSection(sb, AnalyzeActivitiesTitle, AnalyzeActivities);
         AppendSection(sb, AnalyzeServicesTitle, AnalyzeServices);
         AppendSection(sb, AnalyzeProvidersTitle, AnalyzeProviders);
@@ -755,8 +755,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
     private static string FormatActivity(ApkComponent activity)
     {
-        var name = activity.IsAlias ? activity.Name + "（别名）" : activity.Name;
-        return activity.IsMainEntry ? "主入口 " + name : name;
+        var name = activity.IsAlias ? activity.Name + Loc.T("（别名）") : activity.Name;
+        return activity.IsMainEntry ? Loc.T("主入口 ") + name : name;
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -764,7 +764,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         var picker = new OpenFileDialog
         {
-            Title = "选择要重新签名的 APK",
+            Title = Loc.T("选择要重新签名的 APK"),
             Filter = "Android Package|*.apk",
         };
         if (ModalSession.Show(picker) != true)
@@ -784,12 +784,12 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (!fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
         {
-            SignStatus = "请把 APK 拖到这里";
+            SignStatus = Loc.T("请把 APK 拖到这里");
             return;
         }
 
         SignApk = fileName;
-        SignStatus = "已选择 " + fileName;
+        SignStatus = Loc.T("已选择 ") + fileName;
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -797,8 +797,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         var picker = new OpenFileDialog
         {
-            Title = "选择签名文件",
-            Filter = "签名文件|*.jks;*.keystore;*.p12;*.pfx|所有文件|*.*",
+            Title = Loc.T("选择签名文件"),
+            Filter = Loc.T("签名文件|*.jks;*.keystore;*.p12;*.pfx|所有文件|*.*"),
         };
         if (ModalSession.Show(picker) != true)
         {
@@ -817,7 +817,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (fileName.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
         {
-            SignStatus = "请把签名文件拖到这里";
+            SignStatus = Loc.T("请把签名文件拖到这里");
             return;
         }
 
@@ -845,7 +845,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             }
 
             HasSelectedProfile = false;
-            SignStatus = "已选择 " + fileName;
+            SignStatus = Loc.T("已选择 ") + fileName;
             return;
         }
 
@@ -881,7 +881,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             .ToList();
         _settings.Save();
         ReloadSigningProfiles();
-        SignStatus = "已从历史中移除";
+        SignStatus = Loc.T("已从历史中移除");
     }
 
     [RelayCommand(CanExecute = nameof(CanWork))]
@@ -889,13 +889,13 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(SignApk) || !File.Exists(SignApk))
         {
-            ModalSession.Alert("先选择 APK。", "重新签名", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("先选择 APK。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(SignKeystore))
         {
-            ModalSession.Alert("先选择签名文件。", "重新签名", MessageBoxButton.OK, MessageBoxImage.Information);
+            ModalSession.Alert(Loc.T("先选择签名文件。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -906,16 +906,16 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         if (!File.Exists(SignKeystore))
         {
-            SignStatus = "签名文件不存在";
-            ModalSession.Alert("签名文件不存在：\n" + SignKeystore + "\n请重新选择。", "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SignStatus = Loc.T("签名文件不存在");
+            ModalSession.Alert(Loc.T("签名文件不存在：\n") + SignKeystore + Loc.T("\n请重新选择。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var apksigner = _tools.FindApksigner();
         if (string.IsNullOrWhiteSpace(apksigner))
         {
-            SignStatus = "未找到 apksigner";
-            ModalSession.Alert("未找到 apksigner。\n请安装 Android SDK Build-Tools，或设置 ANDROID_HOME。", "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SignStatus = Loc.T("未找到 apksigner");
+            ModalSession.Alert(Loc.T("未找到 apksigner。\n请安装 Android SDK Build-Tools，或设置 ANDROID_HOME。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -923,7 +923,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         if (alias.Length == 0)
         {
             IsBusy = true;
-            SignStatus = "正在读取密钥别名…";
+            SignStatus = Loc.T("正在读取密钥别名…");
             try
             {
                 var aliases = await ApkSigning.ListAliasesAsync(SignKeystore, StorePassword);
@@ -938,21 +938,21 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
                 }
                 else if (aliases.Count == 0)
                 {
-                    SignStatus = "没有读出密钥别名";
-                    ModalSession.Alert("没有读出密钥别名。请填写别名。", "重新签名", MessageBoxButton.OK, MessageBoxImage.Information);
+                    SignStatus = Loc.T("没有读出密钥别名");
+                    ModalSession.Alert(Loc.T("没有读出密钥别名。请填写别名。"), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
                 else
                 {
-                    SignStatus = "请填写密钥别名";
-                    ModalSession.Alert("这个签名文件有多个别名，请填写其中一个：\n" + string.Join('\n', aliases), "重新签名", MessageBoxButton.OK, MessageBoxImage.Information);
+                    SignStatus = Loc.T("请填写密钥别名");
+                    ModalSession.Alert(Loc.T("这个签名文件有多个别名，请填写其中一个：\n") + string.Join('\n', aliases), Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
             }
             catch (ApkSigningException ex)
             {
-                SignStatus = "无法读取签名文件";
-                ModalSession.Alert(ex.Message, "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+                SignStatus = Loc.T("无法读取签名文件");
+                ModalSession.Alert(ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             finally
@@ -963,7 +963,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
 
         var save = new SaveFileDialog
         {
-            Title = "保存签名后的 APK",
+            Title = Loc.T("保存签名后的 APK"),
             FileName = Path.GetFileNameWithoutExtension(SignApk) + "-signed.apk",
             Filter = "Android Package|*.apk",
             DefaultExt = "apk",
@@ -973,7 +973,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         };
         if (ModalSession.Show(save) != true)
         {
-            SignStatus = "未签名";
+            SignStatus = Loc.T("未签名");
             return;
         }
 
@@ -981,7 +981,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         var replaceSource = string.Equals(Path.GetFullPath(output), Path.GetFullPath(SignApk), StringComparison.OrdinalIgnoreCase);
         var target = replaceSource ? output + ".signing.tmp" : output;
         IsBusy = true;
-        SignStatus = "正在签名…";
+        SignStatus = Loc.T("正在签名…");
         try
         {
             var request = new ApkSignRequest(
@@ -997,20 +997,20 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
                 File.Move(target, output, overwrite: true);
             }
 
-            SignStatus = "已签名 " + output;
-            ModalSession.Alert("签名完成。\n" + output, "重新签名", MessageBoxButton.OK, MessageBoxImage.Information);
+            SignStatus = Loc.T("已签名 ") + output;
+            ModalSession.Alert(Loc.T("签名完成。\n") + output, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (ApkSigningException ex)
         {
             DeleteSigningTemp(replaceSource, target);
-            SignStatus = "签名失败";
-            ModalSession.Alert(ex.Message, "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SignStatus = Loc.T("签名失败");
+            ModalSession.Alert(ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             DeleteSigningTemp(replaceSource, target);
-            SignStatus = "签名失败";
-            ModalSession.Alert("签名失败。\n无法写入文件。\n" + ex.Message, "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SignStatus = Loc.T("签名失败");
+            ModalSession.Alert(Loc.T("签名失败。\n无法写入文件。\n") + ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -1036,8 +1036,8 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            SignStatus = "无法保存签名配置";
-            ModalSession.Alert("无法把签名配置写入本机设置。\n" + ex.Message, "重新签名", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SignStatus = Loc.T("无法保存签名配置");
+            ModalSession.Alert(Loc.T("无法把签名配置写入本机设置。\n") + ex.Message, Loc.T("重新签名"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
     }
@@ -1051,14 +1051,14 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
             StorePassword = SecretBox.Unprotect(profile.StorePasswordProtected);
             KeyPassword = SecretBox.Unprotect(profile.KeyPasswordProtected);
             SignStatus = File.Exists(profile.KeystorePath)
-                ? "已选择 " + profile.KeystorePath
-                : "已选择的签名文件不存在，签名时会提示。";
+                ? Loc.T("已选择 ") + profile.KeystorePath
+                : Loc.T("已选择的签名文件不存在，签名时会提示。");
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
             StorePassword = "";
             KeyPassword = "";
-            SignStatus = "无法读取已保存的密码，请重新填写。";
+            SignStatus = Loc.T("无法读取已保存的密码，请重新填写。");
         }
 
         foreach (var row in SigningProfiles)
@@ -1074,11 +1074,11 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
         SigningProfiles.Clear();
         foreach (var profile in _settings.Current.SigningProfiles)
         {
-            var name = string.IsNullOrWhiteSpace(profile.KeystorePath) ? "（未命名）" : Path.GetFileName(profile.KeystorePath);
+            var name = string.IsNullOrWhiteSpace(profile.KeystorePath) ? Loc.T("（未命名）") : Path.GetFileName(profile.KeystorePath);
             var label = string.IsNullOrWhiteSpace(profile.Alias) ? name : name + "  ·  " + profile.Alias;
             if (!File.Exists(profile.KeystorePath))
             {
-                label += "（文件不存在）";
+                label += Loc.T("（文件不存在）");
             }
 
             SigningProfiles.Add(new SigningProfileRow
@@ -1111,7 +1111,7 @@ public sealed partial class DeveloperPageViewModel : ObservableObject
     }
 }
 
-public sealed partial class SigningProfileRow : ObservableObject
+public sealed partial class SigningProfileRow : LocalizedObservableObject
 {
     public required string Id { get; init; }
 

@@ -64,7 +64,7 @@ public partial class DeveloperPage : UserControl
         var apk = FirstApk(ReadFiles(e));
         if (apk is null)
         {
-            vm.PresetStatus = "请拖入 APK 文件";
+            vm.PresetStatus = Loc.T("请拖入 APK 文件");
             e.Handled = true;
             return;
         }
@@ -83,7 +83,7 @@ public partial class DeveloperPage : UserControl
         var apk = FirstApk(ReadFiles(e));
         if (apk is null)
         {
-            vm.AnalyzeStatus = "请拖入 APK 文件";
+            vm.AnalyzeStatus = Loc.T("请拖入 APK 文件");
             e.Handled = true;
             return;
         }
@@ -112,7 +112,7 @@ public partial class DeveloperPage : UserControl
             var apk = FirstApk(files);
             if (apk is null)
             {
-                vm.SignStatus = "请把 APK 拖到这里";
+                vm.SignStatus = Loc.T("请把 APK 拖到这里");
             }
             else
             {
@@ -124,7 +124,7 @@ public partial class DeveloperPage : UserControl
             var keystore = FirstKeystore(files) ?? FirstNonApk(files);
             if (keystore is null)
             {
-                vm.SignStatus = "请把签名文件拖到这里";
+                vm.SignStatus = Loc.T("请把签名文件拖到这里");
             }
             else
             {
@@ -147,7 +147,7 @@ public partial class DeveloperPage : UserControl
 
             if (apk is null && keystore is null)
             {
-                vm.SignStatus = "请拖入 APK 或签名文件";
+                vm.SignStatus = Loc.T("请拖入 APK 或签名文件");
             }
         }
 

@@ -23,10 +23,10 @@ public partial class DragOutProgressWindow : Window
     {
         Title = title;
         TitleText.Text = title;
-        DetailText.Text = "准备中…";
+        DetailText.Text = Loc.T("准备中…");
         Bar.IsIndeterminate = true;
         Bar.Value = 0;
-        CancelButton.Content = "取消";
+        CancelButton.Content = Loc.T("取消");
         _allowClose = false;
     }
 
@@ -48,7 +48,7 @@ public partial class DragOutProgressWindow : Window
             TitleText.Text = state.Title;
         }
 
-        DetailText.Text = string.IsNullOrWhiteSpace(state.Message) ? "正在读取…" : state.Message;
+        DetailText.Text = string.IsNullOrWhiteSpace(state.Message) ? Loc.T("正在读取…") : state.Message;
         if (state.Progress is { } fraction)
         {
             Bar.IsIndeterminate = false;
@@ -56,7 +56,7 @@ public partial class DragOutProgressWindow : Window
         }
     }
 
-    public void ShowFailure(string message, string title = "拖出失败")
+    public void ShowFailure(string message, string? title = null)
     {
         if (!IsVisible)
         {
@@ -64,15 +64,15 @@ public partial class DragOutProgressWindow : Window
             return;
         }
 
-        TitleText.Text = title;
+        TitleText.Text = title ?? Loc.T("拖出失败");
         DetailText.Text = message;
         Bar.IsIndeterminate = false;
         Bar.Value = 0;
-        CancelButton.Content = "关闭";
+        CancelButton.Content = Loc.T("关闭");
         CancelRequested = false;
     }
 
-    public void ShowCompleted(string message, string title = "拖出完成")
+    public void ShowCompleted(string message, string? title = null)
     {
         if (!IsVisible)
         {
@@ -80,11 +80,11 @@ public partial class DragOutProgressWindow : Window
             return;
         }
 
-        TitleText.Text = title;
+        TitleText.Text = title ?? Loc.T("拖出完成");
         DetailText.Text = message;
         Bar.IsIndeterminate = false;
         Bar.Value = 100;
-        CancelButton.Content = "关闭";
+        CancelButton.Content = Loc.T("关闭");
         CancelRequested = false;
     }
 
@@ -110,14 +110,14 @@ public partial class DragOutProgressWindow : Window
 
     private void OnCancelClick(object sender, RoutedEventArgs e)
     {
-        if (CancelButton.Content as string == "关闭")
+        if (CancelButton.Content as string == Loc.T("关闭"))
         {
             ForceClose();
             return;
         }
 
         CancelRequested = true;
-        DetailText.Text = "正在取消…";
+        DetailText.Text = Loc.T("正在取消…");
         _cancel?.Cancel();
     }
 }

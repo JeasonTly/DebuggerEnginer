@@ -8,8 +8,8 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <StackPanel>
-        <TextBlock Text="关于" FontSize="22" FontWeight="SemiBold" />
-        <TextBlock Text="主题与版本" Margin="0,4,0,0" FontSize="12"
+        <TextBlock Text="{DynamicResource Loc.52d25a9e30ba94f1}" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{DynamicResource Loc.140735ac046b5c5c}" Margin="0,4,0,0" FontSize="12"
                    Foreground="{DynamicResource Brush.TextSecondary}" />
       </StackPanel>
     </Border>
@@ -27,25 +27,48 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="外观" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.86a63f23a076b11e}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <Border CornerRadius="6" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                     Background="{DynamicResource Brush.Raised}" Padding="2" HorizontalAlignment="Left">
-              <StackPanel Orientation="Horizontal">
-                <Button Content="浅色" Margin="0,0,2,0" Style="{StaticResource Button.Segment}"
+              <WrapPanel>
+                <Button Content="{DynamicResource Loc.aa0819dfc4d8d782}" Margin="0,0,2,0" Style="{StaticResource Button.Segment}"
                         Tag="Light" Click="OnThemeSegmentClick"
                         Selector.IsSelected="{Binding SelectedTheme, Converter={StaticResource StrEq}, ConverterParameter=Light, Mode=OneWay}"
-                        AutomationProperties.Name="浅色主题" />
-                <Button Content="深色" Margin="0,0,2,0" Style="{StaticResource Button.Segment}"
+                        AutomationProperties.Name="{DynamicResource Loc.8d4db977df1f8bfb}" />
+                <Button Content="{DynamicResource Loc.a6b75d0680322a61}" Margin="0,0,2,0" Style="{StaticResource Button.Segment}"
                         Tag="Dark" Click="OnThemeSegmentClick"
                         Selector.IsSelected="{Binding SelectedTheme, Converter={StaticResource StrEq}, ConverterParameter=Dark, Mode=OneWay}"
-                        AutomationProperties.Name="深色主题" />
-                <Button Content="跟随系统" Style="{StaticResource Button.Segment}"
+                        AutomationProperties.Name="{DynamicResource Loc.f7e761e280e1d751}" />
+                <Button Content="{DynamicResource Loc.217cfe7db1e3d10a}" Style="{StaticResource Button.Segment}"
                         Tag="System" Click="OnThemeSegmentClick"
                         Selector.IsSelected="{Binding SelectedTheme, Converter={StaticResource StrEq}, ConverterParameter=System, Mode=OneWay}"
-                        AutomationProperties.Name="跟随系统主题" />
-              </StackPanel>
+                        AutomationProperties.Name="{DynamicResource Loc.484092c739e4a3f9}" />
+              </WrapPanel>
             </Border>
+            <TextBlock Text="语言 / Language" FontSize="12" FontWeight="SemiBold" Margin="0,20,0,8"
+                       Foreground="{DynamicResource Brush.TextSecondary}" />
+            <ComboBox SelectedValue="{Binding SelectedLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      SelectedValuePath="Tag" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="语言 / Language">
+              <ComboBoxItem Content="跟随系统 / System" Tag="system" />
+              <ComboBoxItem Content="简体中文" Tag="zh-CN" />
+              <ComboBoxItem Content="English" Tag="en-US" />
+            </ComboBox>
+            <TextBlock Text="{Binding LanguageApplyHint}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"
+                       Foreground="{DynamicResource Brush.TextSecondary}" />
+            <TextBlock Text="{Binding LanguageSaveError}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"
+                       Foreground="{DynamicResource Brush.Text}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding LanguageSaveError}" Value="">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
           </StackPanel>
         </Border>
 
@@ -54,7 +77,7 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="版本" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.5f76b2bf82dd2c5d}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
               <Image Width="40" Height="40" Source="pack://application:,,,/Assets/AppIcon.png"
@@ -76,17 +99,17 @@
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
-              <TextBlock Grid.Row="0" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="设计" />
+              <TextBlock Grid.Row="0" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.56c255e1985892c0}" />
               <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" Margin="0,0,0,6"
                          Text="DESIGN.md · UI v1.5" />
 
-              <TextBlock Grid.Row="1" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="投屏" />
+              <TextBlock Grid.Row="1" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.f842e7a37fd831a8}" />
               <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" Margin="0,0,0,6"
-                         Text="scrcpy（随包）" />
+                         Text="{DynamicResource Loc.b3e4dcea0f157ffe}" />
 
-              <TextBlock Grid.Row="2" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="许可" />
+              <TextBlock Grid.Row="2" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.310c625425f014d8}" />
               <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
-                         Text="第三方：adb（platform-tools）、scrcpy 及附带 FFmpeg/SDL；许可证见 tools/third-party。" />
+                         Text="{DynamicResource Loc.118c5bca6aac3cad}" />
             </Grid>
           </StackPanel>
         </Border>

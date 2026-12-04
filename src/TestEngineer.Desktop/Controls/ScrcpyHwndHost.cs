@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TestEngineer.Mirror;
@@ -31,6 +32,40 @@ public sealed class ScrcpyHwndHost : HwndHost
     private int _lastX = int.MinValue, _lastY = int.MinValue, _lastW, _lastH;
     private bool _pendingRecovery;
     private int _suspendCount;
+    private bool _transferringFocus;
+    private uint _attachedInputThread;
+
+    public ScrcpyHwndHost()
+    {
+        Focusable = true;
+    }
+
+    protected override bool TabIntoCore(TraversalRequest request) => FocusChild();
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        FocusChild();
+    }
+
+    private bool FocusChild()
+    {
+        if (_suspendCount > 0 || _child == IntPtr.Zero || !IsWindow(_child)) return false;
+        if (_transferringFocus) return true;
+        _transferringFocus = true;
+        try
+        {
+            // Keep WPF's logical focus on the host so reactivation restores the SDL child, not the last text box.
+            if (!IsKeyboardFocusWithin) Keyboard.Focus(this);
+            SetFocus(_child);
+            var focused = GetFocus();
+            return focused == _child || IsChild(_child, focused);
+        }
+        finally
+        {
+            _transferringFocus = false;
+        }
+    }
 
     public IntPtr ChildHandle => _child;
 
@@ -149,6 +184,21 @@ public sealed class ScrcpyHwndHost : HwndHost
 
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (msg == WmMouseActivate && FocusChild())
+        {
+            handled = true;
+            return (IntPtr)1; // MA_ACTIVATE keeps the click available to SDL.
+        }
+
+        if (msg == WmSetFocus || (msg == WmParentNotify && (wParam.ToInt64() & 0xffff) is WmLButtonDown or WmRButtonDown or WmMButtonDown))
+        {
+            if (FocusChild())
+            {
+                handled = true;
+                return IntPtr.Zero;
+            }
+        }
+
         if (msg == WmEraseBkgnd)
         {
             EnsureBackgroundBrush();
@@ -291,6 +341,11 @@ public sealed class ScrcpyHwndHost : HwndHost
 
     private void SoftReleaseChild(bool showAsTopLevel = false)
     {
+        if (_attachedInputThread != 0)
+        {
+            AttachThreadInput(GetCurrentThreadId(), _attachedInputThread, false);
+            _attachedInputThread = 0;
+        }
         if (_child == IntPtr.Zero)
         {
             return;
@@ -329,13 +384,18 @@ public sealed class ScrcpyHwndHost : HwndHost
         }
 
         SetParent(child, _host);
+        var childThread = GetWindowThreadProcessId(child, out _);
+        // Keep input queues joined for the embedded session; detaching after SetFocus loses cross-process keyboard focus.
+        if (_attachedInputThread == 0 && childThread != GetCurrentThreadId()
+            && AttachThreadInput(GetCurrentThreadId(), childThread, true))
+            _attachedInputThread = childThread;
         var style = GetWindowLong(child, GwlStyle);
         style = (style | WsChild | WsVisible | WsClipSiblings)
                 & ~WsPopup & ~WsCaption & ~WsThickFrame & ~WsMinimizeBox & ~WsMaximizeBox & ~WsSysMenu;
         _ = SetWindowLong(child, GwlStyle, style);
         // 去掉可能残留的顶层扩展样式
         var ex = GetWindowLong(child, GwlExStyle);
-        ex &= ~(WsExDlgModalFrame | WsExClientEdge | WsExStaticEdge | WsExAppWindow | WsExToolWindow);
+        ex &= ~(WsExDlgModalFrame | WsExClientEdge | WsExStaticEdge | WsExAppWindow | WsExToolWindow | WsExNoParentNotify);
         _ = SetWindowLong(child, GwlExStyle, ex);
         var show = _suspendCount > 0 ? 0u : SwpShowWindow;
         ShowWindow(child, _suspendCount > 0 ? SwHide : SwShow);
@@ -608,11 +668,18 @@ public sealed class ScrcpyHwndHost : HwndHost
     private const int WsExStaticEdge = 0x00020000;
     private const int WsExAppWindow = 0x00040000;
     private const int WsExToolWindow = 0x00000080;
+    private const int WsExNoParentNotify = 0x00000004;
     private const int SwShow = 5;
     private const int SwHide = 0;
     private const int WmEraseBkgnd = 0x0014;
     private const int WmSize = 0x0005;
     private const int WmWindowPosChanged = 0x0047;
+    private const int WmSetFocus = 0x0007;
+    private const int WmParentNotify = 0x0210;
+    private const int WmMouseActivate = 0x0021;
+    private const int WmLButtonDown = 0x0201;
+    private const int WmRButtonDown = 0x0204;
+    private const int WmMButtonDown = 0x0207;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpShowWindow = 0x0040;
@@ -676,6 +743,24 @@ public sealed class ScrcpyHwndHost : HwndHost
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetFocus(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetFocus();
+
+    [DllImport("user32.dll")]
+    private static extern bool IsChild(IntPtr hWndParent, IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);

@@ -42,8 +42,8 @@ public static partial class ForegroundComponentParser
         }
 
         return package is null || component is null
-            ? "未找到前台 Activity"
-            : $"包名  {package}{Environment.NewLine}组件  {component}";
+            ? Loc.T("未找到前台 Activity")
+            : Loc.F($"包名  {package}{Environment.NewLine}组件  {component}");
     }
 
     private static int Score(string line)

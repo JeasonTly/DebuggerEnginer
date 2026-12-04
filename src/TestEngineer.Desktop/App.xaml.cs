@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -41,7 +41,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, args) =>
         {
-            _host.Services.GetRequiredService<ILogger<App>>().LogError(args.Exception, "未处理的 UI 线程异常");
+            _host.Services.GetRequiredService<ILogger<App>>().LogError(args.Exception, Loc.T("未处理的 UI 线程异常"));
             args.Handled = true;
             if (IsAutomationElementGap(args.Exception))
             {
@@ -52,6 +52,9 @@ public partial class App : Application
         };
 
         var appSettings = _host.Services.GetRequiredService<IAppSettings>();
+        LocalizationService.Apply(appSettings.Current.Language);
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language)));
         _host.Services.GetRequiredService<IThemeService>().Apply(ResolveTheme(appSettings.Current.Theme));
 
         var window = _host.Services.GetRequiredService<MainWindow>();
@@ -70,7 +73,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            _host!.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, "启动时枚举设备失败");
+            _host!.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, Loc.T("启动时枚举设备失败"));
         }
     }
 
@@ -84,7 +87,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                _host.Services.GetRequiredService<ILogger<App>>().LogError(ex, "退出时保存设置失败");
+                _host.Services.GetRequiredService<ILogger<App>>().LogError(ex, Loc.T("退出时保存设置失败"));
             }
 
             try
@@ -94,7 +97,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                _host.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, "退出时结束投屏失败");
+                _host.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, Loc.T("退出时结束投屏失败"));
             }
 
             try
@@ -103,7 +106,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                _host.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, "退出时停止主机失败");
+                _host.Services.GetRequiredService<ILogger<App>>().LogWarning(ex, Loc.T("退出时停止主机失败"));
             }
 
             _host.Dispose();

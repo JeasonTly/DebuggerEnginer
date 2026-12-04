@@ -12,10 +12,10 @@
     <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
         <StackPanel>
-          <TextBlock Text="设备信息" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource Loc.6c07bb6fd4b612d1}" FontSize="22" FontWeight="SemiBold" />
           <TextBlock Text="{Binding Status}" Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
         </StackPanel>
-        <Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource Button.Primary}"
+        <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.aee88743413144a2}" Style="{StaticResource Button.Primary}"
                 Command="{Binding RefreshCommand}"
                 HorizontalAlignment="Right" VerticalAlignment="Center" />
       </DockPanel>
@@ -26,7 +26,7 @@
         <UniformGrid Columns="3" Margin="0,0,0,12">
           <Border Margin="0,0,12,0" Padding="12" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
             <StackPanel>
-              <TextBlock Text="电量" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.1c69b1aa723a2dbc}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0">
                 <Run Text="{Binding Snapshot.BatteryLevel, TargetNullValue=—}" /><Run Text="%" />
               </TextBlock>
@@ -37,11 +37,11 @@
           </Border>
           <Border Margin="0,0,12,0" Padding="12" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
             <StackPanel>
-              <TextBlock Text="存储 /data" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.5ab9a861c63c42aa}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
                          Text="{Binding Snapshot.StorageUsedBytes, Converter={StaticResource GiB}}" />
               <TextBlock FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}">
-                <Run Text="共 " /><Run Text="{Binding Snapshot.StorageTotalBytes, Converter={StaticResource GiB}}" />
+                <Run Text="{DynamicResource Loc.2428420e407fe2e8}" /><Run Text="{Binding Snapshot.StorageTotalBytes, Converter={StaticResource GiB}}" />
               </TextBlock>
               <ProgressBar Style="{StaticResource ProgressBar.Meter}" Margin="0,8,0,0">
                 <ProgressBar.Value>
@@ -55,11 +55,11 @@
           </Border>
           <Border Padding="12" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
             <StackPanel>
-              <TextBlock Text="内存" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.7d8f8c37ec7885bc}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" />
               <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"
                          Text="{Binding Snapshot.MemoryAvailableBytes, Converter={StaticResource GiB}}" />
               <TextBlock FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}">
-                <Run Text="可用 / 共 " /><Run Text="{Binding Snapshot.MemoryTotalBytes, Converter={StaticResource GiB}}" />
+                <Run Text="{DynamicResource Loc.2165ec067064672b}" /><Run Text="{Binding Snapshot.MemoryTotalBytes, Converter={StaticResource GiB}}" />
               </TextBlock>
               <ProgressBar Style="{StaticResource ProgressBar.Meter}" Margin="0,8,0,0">
                 <ProgressBar.Value>
@@ -87,38 +87,38 @@
               <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="型号" />
+            <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.322408c53beda26b}" />
             <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,12,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.Model, Converter={StaticResource Dash}}" />
             <TextBlock Grid.Row="0" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="Android" />
             <TextBlock Grid.Row="0" Grid.Column="3" Margin="0,0,0,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.AndroidVersion, Converter={StaticResource Dash}}" />
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="构建类型" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.8f6cbefad8368faa}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,12,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.BuildType, Converter={StaticResource Dash}}" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="分辨率" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.b92421822c213c2b}" />
             <TextBlock Grid.Row="1" Grid.Column="3" Margin="0,0,0,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.Resolution}" />
 
             <!-- 内核 / 基带常较长：独占整行并允许换行，避免半宽列截断 -->
             <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,0,0,8" VerticalAlignment="Top"
-                       FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="内核" />
+                       FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.416baf7ad2a7f5d2}" />
             <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"
                        FontSize="12" FontFamily="Cascadia Mono, Consolas"
                        Text="{Binding Snapshot.Kernel, Converter={StaticResource Dash}}"
                        TextWrapping="Wrap" />
 
             <TextBlock Grid.Row="3" Grid.Column="0" Margin="0,0,0,8" VerticalAlignment="Top"
-                       FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="基带" />
+                       FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.6838d9647e200b6d}" />
             <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8"
                        FontSize="12" FontFamily="Cascadia Mono, Consolas"
                        Text="{Binding Snapshot.Baseband, Converter={StaticResource Dash}}"
                        TextWrapping="Wrap" />
 
-            <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="安全补丁" />
+            <TextBlock Grid.Row="4" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.b19d63d8c068aaf8}" />
             <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,0,12,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.SecurityPatch, Converter={StaticResource Dash}}" />
             <TextBlock Grid.Row="4" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="CPU" />
             <TextBlock Grid.Row="4" Grid.Column="3" Margin="0,0,0,8" FontSize="12" FontFamily="Cascadia Mono, Consolas"
                        Text="{Binding Snapshot.CpuModel, Converter={StaticResource Dash}}" TextWrapping="Wrap" />
 
-            <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="网络类型" />
+            <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.fefbff4b349c9621}" />
             <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,0,12,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.NetworkType, Converter={StaticResource Dash}}" />
             <TextBlock Grid.Row="5" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="IP" />
             <TextBlock Grid.Row="5" Grid.Column="3" Margin="0,0,0,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.IpAddress, Converter={StaticResource Dash}}" />
@@ -128,7 +128,7 @@
             <TextBlock Grid.Row="6" Grid.Column="2" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="Wi‑Fi MAC" />
             <TextBlock Grid.Row="6" Grid.Column="3" Margin="0,0,0,8" FontSize="12" FontFamily="Cascadia Mono, Consolas" Text="{Binding Snapshot.WifiMac, Converter={StaticResource Dash}}" />
 
-            <TextBlock Grid.Row="7" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="运行时间" />
+            <TextBlock Grid.Row="7" Grid.Column="0" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.5986e9d976e01bde}" />
             <TextBlock Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8" FontFamily="Cascadia Mono, Consolas"
                        FontSize="20" FontWeight="SemiBold" Text="{Binding UptimeText}" />
           </Grid>

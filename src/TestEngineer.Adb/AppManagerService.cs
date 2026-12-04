@@ -157,7 +157,7 @@ public sealed partial class AppManagerService : IAppManagerService
         var result = await _runner.ShellAsync(serial, $"dumpsys package {packageName}", TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
         if (!result.Succeeded && string.IsNullOrWhiteSpace(result.StandardOutput))
         {
-            throw new DeviceCommandException($"读取应用详情失败：{result.FailureMessage}", result);
+            throw new DeviceCommandException(Loc.F($"读取应用详情失败：{result.FailureMessage}"), result);
         }
 
         return PackageDumpParser.Parse(packageName, result.StandardOutput);
@@ -224,7 +224,7 @@ public sealed partial class AppManagerService : IAppManagerService
         EnsureIdentifier(operation, nameof(operation));
         if (!AppOpModes.Contains(mode, StringComparer.OrdinalIgnoreCase))
         {
-            throw new ArgumentException($"不支持的 appops 模式：{mode}（可选 {string.Join('/', AppOpModes)}）", nameof(mode));
+            throw new ArgumentException(Loc.F($"不支持的 appops 模式：{mode}（可选 {string.Join('/', AppOpModes)}）"), nameof(mode));
         }
 
         return ShellCheckedAsync(serial, $"appops set {packageName} {operation} {mode.ToLowerInvariant()}", cancellationToken);
@@ -242,7 +242,7 @@ public sealed partial class AppManagerService : IAppManagerService
         // monkey 在找不到启动 Activity 时仍可能返回 0，需检查输出。
         if (result.Succeeded && result.StandardOutput.Contains("No activities found", StringComparison.OrdinalIgnoreCase))
         {
-            return result with { ExitCode = 1, StandardError = "未找到可启动的 Activity（该应用可能没有 LAUNCHER 入口）。" };
+            return result with { ExitCode = 1, StandardError = Loc.T("未找到可启动的 Activity（该应用可能没有 LAUNCHER 入口）。") };
         }
 
         return result;
@@ -255,7 +255,7 @@ public sealed partial class AppManagerService : IAppManagerService
         var result = await _runner.ShellAsync(serial, $"pm list packages -f {flag}", ShortTimeout, cancellationToken).ConfigureAwait(false);
         if (!result.Succeeded && string.IsNullOrWhiteSpace(result.StandardOutput))
         {
-            throw new DeviceCommandException($"读取应用列表失败：{result.FailureMessage}", result);
+            throw new DeviceCommandException(Loc.F($"读取应用列表失败：{result.FailureMessage}"), result);
         }
 
         return PackageListParser.Parse(result.StandardOutput, isSystem);
@@ -286,7 +286,7 @@ public sealed partial class AppManagerService : IAppManagerService
     {
         if (string.IsNullOrWhiteSpace(value) || !IdentifierRegex().IsMatch(value))
         {
-            throw new ArgumentException($"非法标识符：\"{value}\"。", paramName);
+            throw new ArgumentException(Loc.F($"非法标识符：\"{value}\"。"), paramName);
         }
     }
 }

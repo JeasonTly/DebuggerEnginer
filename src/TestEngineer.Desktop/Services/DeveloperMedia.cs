@@ -23,7 +23,7 @@ internal static class DeveloperMedia
     {
         if (sources.Count == 0)
         {
-            throw new MediaBuildException("还没有选择图片");
+            throw new MediaBuildException(Loc.T("还没有选择图片"));
         }
 
         if (fps <= 0)
@@ -85,7 +85,7 @@ internal static class DeveloperMedia
             var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
             if (decoder.Frames.Count == 0)
             {
-                throw new MediaBuildException("无法读取图片 " + path);
+                throw new MediaBuildException(Loc.T("无法读取图片 ") + path);
             }
 
             BitmapSource source = decoder.Frames[0];
@@ -104,7 +104,7 @@ internal static class DeveloperMedia
             var height = source.PixelHeight;
             if (width <= 0 || height <= 0)
             {
-                throw new MediaBuildException("无法读取图片 " + path);
+                throw new MediaBuildException(Loc.T("无法读取图片 ") + path);
             }
 
             var stride = width * 4;
@@ -118,7 +118,7 @@ internal static class DeveloperMedia
         }
         catch (Exception)
         {
-            throw new MediaBuildException("无法打开图片 " + path);
+            throw new MediaBuildException(Loc.T("无法打开图片 ") + path);
         }
     }
 
@@ -143,7 +143,7 @@ internal static class DeveloperMedia
             var bytes = stream.ToArray();
             if (bytes.Length == 0)
             {
-                throw new MediaBuildException("编码开机动画帧失败");
+                throw new MediaBuildException(Loc.T("编码开机动画帧失败"));
             }
 
             return bytes;
@@ -154,7 +154,7 @@ internal static class DeveloperMedia
         }
         catch (Exception)
         {
-            throw new MediaBuildException("编码开机动画帧失败");
+            throw new MediaBuildException(Loc.T("编码开机动画帧失败"));
         }
     }
 }

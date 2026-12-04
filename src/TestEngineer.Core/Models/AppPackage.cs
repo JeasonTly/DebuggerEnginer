@@ -44,7 +44,7 @@ public sealed record AppPackage(
     }
 
     /// <summary>系统 / 第三方文字标签。</summary>
-    public string KindLabel => IsSystem ? "系统" : "第三方";
+    public string KindLabel => IsSystem ? Localization.Loc.T("系统") : Localization.Loc.T("第三方");
 
     /// <summary>次行：包名 · 版本（等宽）。</summary>
     public string MetaLine

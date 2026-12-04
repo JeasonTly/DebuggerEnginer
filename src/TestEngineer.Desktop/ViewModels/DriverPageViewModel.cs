@@ -13,7 +13,7 @@ namespace TestEngineer.Desktop.ViewModels;
 /// 「驱动分析」主协调器 ViewModel（分部类前半部分：环境探测、权限控制、页签导航、跨机清理与关窗收尾门控）。
 /// 6 大子模块的采集与交互逻辑位于 DriverPageViewModel.Subsystems.cs。
 /// </summary>
-public sealed partial class DriverPageViewModel : ObservableObject
+public sealed partial class DriverPageViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
     private readonly IDriverAnalysisService _driver;
@@ -37,7 +37,7 @@ public sealed partial class DriverPageViewModel : ObservableObject
 
     [ObservableProperty] private string _activeTab = "kernel";
     [ObservableProperty] private DriverEnvironmentInfo? _currentEnv;
-    [ObservableProperty] private string _statusBanner = "连接设备后可读取内核日志、GPIO、I²C/SPI、TP、Sensor 与 TinyALSA 状态。";
+    [ObservableProperty] private string _statusBanner = Loc.T("连接设备后可读取内核日志、GPIO、I²C/SPI、TP、Sensor 与 TinyALSA 状态。");
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _hasOnlineDevice;
 
@@ -48,8 +48,8 @@ public sealed partial class DriverPageViewModel : ObservableObject
     public bool IsSensorTab => ActiveTab == "sensor";
     public bool IsAudioTab => ActiveTab == "audio";
 
-    public string EnvKernelBadge => CurrentEnv?.KernelBadge ?? "未探测内核";
-    public string EnvIdentityBadge => CurrentEnv?.IdentityBadge ?? "未知权限";
+    public string EnvKernelBadge => CurrentEnv?.KernelBadge ?? Loc.T("未探测内核");
+    public string EnvIdentityBadge => CurrentEnv?.IdentityBadge ?? Loc.T("未知权限");
     public string EnvSeLinuxBadge => CurrentEnv is null ? "SELinux: —" : $"SELinux: {CurrentEnv.SeLinuxMode}";
     public string EnvSocBadge => string.IsNullOrWhiteSpace(CurrentEnv?.SocSummary) ? (CurrentEnv?.BoardPlatform is { Length: > 0 } p ? p : "SoC: —") : CurrentEnv!.SocSummary;
     public string EnvBootBadge => string.IsNullOrWhiteSpace(CurrentEnv?.BootId)
@@ -60,8 +60,8 @@ public sealed partial class DriverPageViewModel : ObservableObject
 
     public string SeLinuxToggleLabel =>
         CurrentEnv?.SeLinuxMode.Equals("Permissive", StringComparison.OrdinalIgnoreCase) == true
-            ? "切回 Enforcing"
-            : "切为 Permissive";
+            ? Loc.T("切回 Enforcing")
+            : Loc.T("切为 Permissive");
 
     partial void OnActiveTabChanged(string value)
     {
@@ -119,23 +119,23 @@ public sealed partial class DriverPageViewModel : ObservableObject
         var serial = GetOnlineSerial();
         if (serial is null)
         {
-            StatusBanner = "当前无在线设备。";
+            StatusBanner = Loc.T("当前无在线设备。");
             return;
         }
 
         IsBusy = true;
-        StatusBanner = "正在探测设备内核、权限与随板工具…";
+        StatusBanner = Loc.T("正在探测设备内核、权限与随板工具…");
         try
         {
             var env = await _driver.ProbeEnvironmentAsync(serial).ConfigureAwait(true);
             _probedSerial = serial;
             CurrentEnv = env;
             ApplyRecommendedKernelMode(env);
-            StatusBanner = $"环境就绪：{env.KernelRelease} · {env.IdentityBadge} · SELinux={env.SeLinuxMode} · 工具 {env.ToolPaths.Count} 项";
+            StatusBanner = Loc.F($"环境就绪：{env.KernelRelease} · {env.IdentityBadge} · SELinux={env.SeLinuxMode} · 工具 {env.ToolPaths.Count} 项");
         }
         catch (Exception ex)
         {
-            StatusBanner = "环境探测失败：" + ex.Message;
+            StatusBanner = Loc.T("环境探测失败：") + ex.Message;
         }
         finally
         {
@@ -150,7 +150,7 @@ public sealed partial class DriverPageViewModel : ObservableObject
         if (serial is null) return;
 
         IsBusy = true;
-        StatusBanner = "正在请求 adb root 并等待设备重连…";
+        StatusBanner = Loc.T("正在请求 adb root 并等待设备重连…");
         ShellDrawer.EchoGuiCommand($"adb -s {serial} root && adb -s {serial} wait-for-device");
         try
         {
@@ -168,7 +168,7 @@ public sealed partial class DriverPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusBanner = "请求 adb root 异常：" + ex.Message;
+            StatusBanner = Loc.T("请求 adb root 异常：") + ex.Message;
         }
         finally
         {
@@ -196,12 +196,12 @@ public sealed partial class DriverPageViewModel : ObservableObject
             StatusBanner = msg;
             if (!ok)
             {
-                MessageBox.Show(msg, "SELinux 切换", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(msg, Loc.T("SELinux 切换"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         catch (Exception ex)
         {
-            StatusBanner = "切换 SELinux 失败：" + ex.Message;
+            StatusBanner = Loc.T("切换 SELinux 失败：") + ex.Message;
         }
         finally
         {
@@ -227,7 +227,7 @@ public sealed partial class DriverPageViewModel : ObservableObject
         var serial = GetOnlineSerial();
         if (serial is null)
         {
-            MessageBox.Show("请先连接并选择一台在线设备。", "导出驱动样本", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("请先连接并选择一台在线设备。"), Loc.T("导出驱动样本"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -240,10 +240,10 @@ public sealed partial class DriverPageViewModel : ObservableObject
         var safeSerial = string.Concat(serial.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         var dlg = new SaveFileDialog
         {
-            Title = "导出驱动诊断原始样本包",
+            Title = Loc.T("导出驱动诊断原始样本包"),
             InitialDirectory = defaultDir,
             FileName = $"driver-sample-{safeSerial}-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
-            Filter = "ZIP 压缩包 (*.zip)|*.zip",
+            Filter = Loc.T("ZIP 压缩包 (*.zip)|*.zip"),
             DefaultExt = ".zip",
         };
 
@@ -253,18 +253,18 @@ public sealed partial class DriverPageViewModel : ObservableObject
         }
 
         IsBusy = true;
-        StatusBanner = "正在采集全量只读驱动样本并打包…";
+        StatusBanner = Loc.T("正在采集全量只读驱动样本并打包…");
         try
         {
             var (ok, msg) = await _driver.ExportRawDriverSampleZipAsync(serial, dlg.FileName).ConfigureAwait(true);
             StatusBanner = msg;
             if (ok)
             {
-                SavedFileNotice.Show("驱动样本包", dlg.FileName);
+                SavedFileNotice.Show(Loc.T("驱动样本包"), dlg.FileName);
             }
             else
             {
-                MessageBox.Show(msg, "导出驱动样本失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(msg, Loc.T("导出驱动样本失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         finally
@@ -285,8 +285,8 @@ public sealed partial class DriverPageViewModel : ObservableObject
         {
             var choice = MessageBox.Show(
                 owner,
-                "当前正在进行 TinyALSA 设备端录音。\n\n• 点击「是」：停止录音并保存到默认导出目录后退出\n• 点击「否」：放弃本次录音并清理远端临时文件后退出\n• 点击「取消」：返回窗口继续录音",
-                "驱动分析 — 录音进行中",
+                Loc.T("当前正在进行 TinyALSA 设备端录音。\n\n• 点击「是」：停止录音并保存到默认导出目录后退出\n• 点击「否」：放弃本次录音并清理远端临时文件后退出\n• 点击「取消」：返回窗口继续录音"),
+                Loc.T("驱动分析 — 录音进行中"),
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Warning);
 
@@ -350,7 +350,7 @@ public sealed partial class DriverPageViewModel : ObservableObject
         {
             CurrentEnv = null;
             _probedSerial = null;
-            StatusBanner = "设备已断开或未选择设备。";
+            StatusBanner = Loc.T("设备已断开或未选择设备。");
             return;
         }
 

@@ -10,7 +10,7 @@ using TestEngineer.Desktop.Views;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class AppsPageViewModel : ObservableObject
+public sealed partial class AppsPageViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
     private readonly IAppManagerService _apps;
@@ -34,10 +34,10 @@ public sealed partial class AppsPageViewModel : ObservableObject
     [ObservableProperty] private string _filterText = "";
     /// <summary>默认「有图标」：首屏与刷新后都按此分段展示缓存结果。</summary>
     [ObservableProperty] private string _segment = "HasIcon";
-    [ObservableProperty] private string _status = "等待加载";
-    [ObservableProperty] private string _loadingMessage = "正在加载应用列表…";
+    [ObservableProperty] private string _status = Loc.T("等待加载");
+    [ObservableProperty] private string _loadingMessage = Loc.T("正在加载应用列表…");
     [ObservableProperty] private bool _isBusy;
-    [ObservableProperty] private string _busyDetail = "首次拉取全量后，筛选将使用本地缓存";
+    [ObservableProperty] private string _busyDetail = Loc.T("首次拉取全量后，筛选将使用本地缓存");
     [ObservableProperty] private AppPackage? _selectedPackage;
     [ObservableProperty] private bool _isEmpty;
 
@@ -91,14 +91,14 @@ public sealed partial class AppsPageViewModel : ObservableObject
         IsEmpty = !IsBusy && Packages.Count == 0;
         var segLabel = Segment switch
         {
-            "HasIcon" => "有图标",
-            "ThirdParty" => "第三方",
-            "System" => "系统",
-            _ => "全部",
+            "HasIcon" => Loc.T("有图标"),
+            "ThirdParty" => Loc.T("第三方"),
+            "System" => Loc.T("系统"),
+            _ => Loc.T("全部"),
         };
         Status = _cache.Count == 0
-            ? "等待加载"
-            : $"缓存 {_cache.Count} · {segLabel} {Packages.Count}";
+            ? Loc.T("等待加载")
+            : Loc.F($"缓存 {_cache.Count} · {segLabel} {Packages.Count}");
     }
 
     /// <summary>应用管理的全量列表。有图标的在前，供 Monkey 等选择。已缓存则不再打设备。</summary>
@@ -135,7 +135,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
             _cache.Clear();
             _cacheSerial = null;
             Packages.Clear();
-            Status = "设备未连接";
+            Status = Loc.T("设备未连接");
             IsEmpty = true;
             return;
         }
@@ -143,14 +143,14 @@ public sealed partial class AppsPageViewModel : ObservableObject
         IsBusy = true;
         IsEmpty = false;
         BusyDetail = DefaultBusyDetail;
-        LoadingMessage = "正在读取设备应用…";
-        Status = "加载中…";
+        LoadingMessage = Loc.T("正在读取设备应用…");
+        Status = Loc.T("加载中…");
         try
         {
             // 一次拉全量（含图标富化），之后分段/搜索只走缓存
-            LoadingMessage = "正在同步包名与系统标记…";
+            LoadingMessage = Loc.T("正在同步包名与系统标记…");
             var list = await _apps.ListAsync(serial, AppListFilter.All);
-            LoadingMessage = "正在整理图标与列表…";
+            LoadingMessage = Loc.T("正在整理图标与列表…");
             _cache.Clear();
             _cache.AddRange(list);
             _cacheSerial = serial;
@@ -164,11 +164,11 @@ public sealed partial class AppsPageViewModel : ObservableObject
                 ApplyCacheFilter();
             }
 
-            Status = $"已缓存 {_cache.Count} 个应用 · 默认有图标 {Packages.Count}";
+            Status = Loc.F($"已缓存 {_cache.Count} 个应用 · 默认有图标 {Packages.Count}");
         }
         catch (Exception ex)
         {
-            Status = "加载失败：" + ex.Message;
+            Status = Loc.T("加载失败：") + ex.Message;
             IsEmpty = Packages.Count == 0;
         }
         finally
@@ -187,7 +187,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var dlg = new OpenFileDialog
         {
             Filter = "Android Package|*.apk",
-            Title = "选择要安装的 APK",
+            Title = Loc.T("选择要安装的 APK"),
             Multiselect = true,
         };
         if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
@@ -201,22 +201,22 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var apks = paths.Where(p => p.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (apks.Length == 0)
         {
-            Status = "未找到 APK 文件";
+            Status = Loc.T("未找到 APK 文件");
             return;
         }
 
         IsBusy = true;
-        LoadingMessage = apks.Length == 1 ? "正在安装 APK…" : $"正在安装 {apks.Length} 个 APK…";
+        LoadingMessage = apks.Length == 1 ? Loc.T("正在安装 APK…") : Loc.F($"正在安装 {apks.Length} 个 APK…");
         try
         {
             var result = await _apps.InstallAsync(serial, apks[0], replace: true);
             for (var i = 1; i < apks.Length && result.Succeeded; i++)
             {
-                LoadingMessage = $"正在安装 ({i + 1}/{apks.Length})…";
+                LoadingMessage = Loc.F($"正在安装 ({i + 1}/{apks.Length})…");
                 result = await _apps.InstallAsync(serial, apks[i], replace: true);
             }
 
-            Status = result.Succeeded ? "安装成功" : ("安装失败：" + result.FailureMessage);
+            Status = result.Succeeded ? Loc.T("安装成功") : (Loc.T("安装失败：") + result.FailureMessage);
             if (result.Succeeded)
             {
                 _cache.Clear();
@@ -225,7 +225,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Status = "安装异常：" + ex.Message;
+            Status = Loc.T("安装异常：") + ex.Message;
         }
         finally
         {
@@ -243,8 +243,8 @@ public sealed partial class AppsPageViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(serial)) return;
 
         if (MessageBox.Show(
-                $"确认卸载「{pkg.DisplayName}」？\n{pkg.PackageName}",
-                "卸载",
+                Loc.F($"确认卸载「{pkg.DisplayName}」？\n{pkg.PackageName}"),
+                Loc.T("卸载"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
@@ -252,7 +252,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         }
 
         var result = await _apps.UninstallAsync(serial, pkg.PackageName);
-        Status = result.Succeeded ? "卸载成功" : ("卸载失败：" + result.FailureMessage);
+        Status = result.Succeeded ? Loc.T("卸载成功") : (Loc.T("卸载失败：") + result.FailureMessage);
         if (result.Succeeded)
         {
             _cache.Clear();
@@ -268,8 +268,8 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
         if (MessageBox.Show(
-                $"确认强制停止「{pkg.DisplayName}」？\n{pkg.PackageName}",
-                "强制停止",
+                Loc.F($"确认强制停止「{pkg.DisplayName}」？\n{pkg.PackageName}"),
+                Loc.T("强制停止"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
@@ -277,7 +277,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         }
 
         var result = await _apps.ForceStopAsync(serial, pkg.PackageName);
-        Status = result.Succeeded ? $"已强制停止 {pkg.DisplayName}" : ("强制停止失败：" + result.FailureMessage);
+        Status = result.Succeeded ? Loc.F($"已强制停止 {pkg.DisplayName}") : (Loc.T("强制停止失败：") + result.FailureMessage);
     }
 
     [RelayCommand]
@@ -288,8 +288,8 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
         if (MessageBox.Show(
-                $"确认清除「{pkg.DisplayName}」的用户数据？\n{pkg.PackageName}",
-                "清数据",
+                Loc.F($"确认清除「{pkg.DisplayName}」的用户数据？\n{pkg.PackageName}"),
+                Loc.T("清数据"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
@@ -297,7 +297,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         }
 
         var result = await _apps.ClearDataAsync(serial, pkg.PackageName);
-        Status = result.Succeeded ? "已清数据" : ("清数据失败：" + result.FailureMessage);
+        Status = result.Succeeded ? Loc.T("已清数据") : (Loc.T("清数据失败：") + result.FailureMessage);
     }
 
     [RelayCommand]
@@ -308,7 +308,7 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
         var result = await _apps.LaunchAsync(serial, pkg.PackageName);
-        Status = result.Succeeded ? $"已启动 {pkg.DisplayName}" : ("启动失败：" + result.FailureMessage);
+        Status = result.Succeeded ? Loc.F($"已启动 {pkg.DisplayName}") : (Loc.T("启动失败：") + result.FailureMessage);
     }
 
     [RelayCommand]
@@ -319,22 +319,22 @@ public sealed partial class AppsPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial)) return;
 
-        Status = "读取权限…";
+        Status = Loc.T("读取权限…");
         try
         {
             var detail = await _apps.GetDetailAsync(serial, pkg.PackageName);
             var runtime = detail.Permissions.Where(p => p.IsRuntime).ToList();
             if (runtime.Count == 0)
             {
-                Status = "无可授予的运行时权限";
-                ShowResult($"一键授权 · {pkg.DisplayName}", "无可授予的运行时权限（APK 未声明运行时权限）。");
+                Status = Loc.T("无可授予的运行时权限");
+                ShowResult(Loc.F($"一键授权 · {pkg.DisplayName}"), Loc.T("无可授予的运行时权限（APK 未声明运行时权限）。"));
                 return;
             }
 
             var confirm = MessageBox.Show(
-                $"设备 {serial}\n将为「{pkg.DisplayName}」授予 {runtime.Count} 项运行时权限。\n\n" +
+                Loc.F($"设备 {serial}\n将为「{pkg.DisplayName}」授予 {runtime.Count} 项运行时权限。\n\n") +
                 string.Join("\n", runtime.Select(p => "· " + p.Name)),
-                $"一键授权 · {pkg.DisplayName}",
+                Loc.F($"一键授权 · {pkg.DisplayName}"),
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question);
             if (confirm != MessageBoxResult.OK) return;
@@ -345,16 +345,16 @@ public sealed partial class AppsPageViewModel : ObservableObject
                 var r = await _apps.GrantPermissionAsync(serial, pkg.PackageName, perm.Name);
                 lines.Add(r.Succeeded
                     ? $"{perm.Name} → Success"
-                    : $"{perm.Name} → 失败：{r.FailureMessage}");
+                    : Loc.F($"{perm.Name} → 失败：{r.FailureMessage}"));
             }
 
-            Status = "一键授权完成";
-            ShowResult($"授权结果 · {pkg.DisplayName}", string.Join(Environment.NewLine, lines));
+            Status = Loc.T("一键授权完成");
+            ShowResult(Loc.F($"授权结果 · {pkg.DisplayName}"), string.Join(Environment.NewLine, lines));
         }
         catch (Exception ex)
         {
-            Status = "授权失败：" + ex.Message;
-            ShowResult($"授权结果 · {pkg.DisplayName}", ex.ToString());
+            Status = Loc.T("授权失败：") + ex.Message;
+            ShowResult(Loc.F($"授权结果 · {pkg.DisplayName}"), ex.ToString());
         }
     }
 

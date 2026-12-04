@@ -105,7 +105,7 @@
                     </Style>
                   </ContentControl.Style>
                 </ContentControl>
-                <TextBlock Text="驱动终端" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                <TextBlock Text="{DynamicResource Loc.f1355c36ffdd3972}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
                            Foreground="{DynamicResource Brush.Text}" />
               </StackPanel>
             </Button>
@@ -115,17 +115,17 @@
                     Style="{StaticResource Button.Secondary}"
                     Content="{Binding ModeBadge}"
                     Command="{Binding ToggleShellModeCommand}"
-                    ToolTip="点击切换：设备端 POSIX Shell 直通模式 / 宿主端 ADB 命令模式"
-                    AutomationProperties.Name="切换终端模式" />
+                    ToolTip="{DynamicResource Loc.6bad92f0fe9f5d6e}"
+                    AutomationProperties.Name="{DynamicResource Loc.0d2aebed07dca4da}" />
           </StackPanel>
 
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="{Binding StatusHint}" FontSize="11" Margin="8,0"
                        VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
-            <Button Content="清屏" Style="{StaticResource Button.Ghost}" MinHeight="24" Padding="8,2"
+            <Button Content="{DynamicResource Loc.9f695490d4481261}" Style="{StaticResource Button.Ghost}" MinHeight="24" Padding="8,2"
                     Command="{Binding ClearOutputCommand}"
-                    AutomationProperties.Name="清空驱动终端输出" />
+                    AutomationProperties.Name="{DynamicResource Loc.29475978532a1a35}" />
           </StackPanel>
 
           <ItemsControl Margin="8,0" ItemsSource="{Binding QuickChips}" VerticalAlignment="Center"
@@ -159,7 +159,7 @@
                                     DocumentText="{Binding Output, Mode=OneWay}"
                                     ClearCommand="{Binding ClearOutputCommand}"
                                     WrapText="Wrap"
-                                    AutomationProperties.Name="驱动终端输出" />
+                                    AutomationProperties.Name="{DynamicResource Loc.5eb627085b9e61bd}" />
 
         <Border Grid.Row="1" Padding="10,6"
                 Background="{DynamicResource Brush.ConsoleInput}"
@@ -185,7 +185,7 @@
                        Text="{Binding Input, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                        IsEnabled="{Binding IsInputEnabled}"
                        PreviewKeyDown="OnInputPreviewKeyDown"
-                       AutomationProperties.Name="驱动终端命令输入" />
+                       AutomationProperties.Name="{DynamicResource Loc.ace629957ad11229}" />
               <TextBlock Text="{Binding PlaceholderText}" IsHitTestVisible="False"
                          VerticalAlignment="Center" Margin="6,0,0,0"
                          FontFamily="{DynamicResource Font.Mono}" FontSize="11"
@@ -206,10 +206,10 @@
               </TextBlock>
             </Grid>
 
-            <Button Grid.Column="4" Content="历史" MinHeight="26" Padding="10,2" FontSize="12"
+            <Button Grid.Column="4" Content="{DynamicResource Loc.b0385cfe4b424d83}" MinHeight="26" Padding="10,2" FontSize="12"
                     Style="{StaticResource Button.Secondary}"
                     Command="{Binding ToggleHistoryCommand}"
-                    AutomationProperties.Name="驱动终端历史" />
+                    AutomationProperties.Name="{DynamicResource Loc.ffcf0c44e1723f8d}" />
 
             <Button Grid.Column="6" MinWidth="60" MinHeight="26" Padding="10,2" FontSize="12"
                     Content="{Binding RunButtonLabel}"
@@ -229,16 +229,16 @@
         <DockPanel>
           <Border DockPanel.Dock="Top" Padding="10,4" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
             <DockPanel>
-              <TextBlock Text="驱动终端命令历史（独立存储）" FontSize="11" VerticalAlignment="Center"
+              <TextBlock Text="{DynamicResource Loc.fdcac965bd2faef3}" FontSize="11" VerticalAlignment="Center"
                          Foreground="{DynamicResource Brush.TextSecondary}" />
-              <Button DockPanel.Dock="Right" Content="清空历史" Style="{StaticResource Button.Ghost}"
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.17ac4a33178bcc05}" Style="{StaticResource Button.Ghost}"
                       Height="22" Padding="6,0" FontSize="11"
                       Command="{Binding ClearHistoryCommand}" />
             </DockPanel>
           </Border>
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock Text="暂无命令历史" Margin="10,6" FontSize="11"
+              <TextBlock Text="{DynamicResource Loc.213c03b27f545d9f}" Margin="10,6" FontSize="11"
                          Foreground="{DynamicResource Brush.TextSecondary}"
                          Visibility="{Binding IsHistoryEmpty, Converter={StaticResource BoolToVis}}" />
               <ItemsControl ItemsSource="{Binding HistoryItems}">
@@ -258,7 +258,7 @@
                         </Style>
                       </Border.Style>
                       <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="移除" Style="{StaticResource Button.Ghost}"
+                        <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.6135d4159e892541}" Style="{StaticResource Button.Ghost}"
                                 Height="20" Padding="6,0" FontSize="11"
                                 Command="{Binding DataContext.RemoveHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />

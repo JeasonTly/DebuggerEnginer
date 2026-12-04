@@ -210,7 +210,7 @@ public partial class FilesPage : UserControl
         if (string.IsNullOrWhiteSpace(folder))
         {
             vm.CancelDragExport();
-            vm.Status = "请把条目拖到资源管理器里打开的文件夹上再松开";
+            vm.Status = Loc.T("请把条目拖到资源管理器里打开的文件夹上再松开");
             return;
         }
 
@@ -238,7 +238,7 @@ public partial class FilesPage : UserControl
         if (DataContext is FilesPageViewModel page)
         {
             page.CancelDragExport();
-            page.Status = "已取消拖出";
+            page.Status = Loc.T("已取消拖出");
         }
     }
 

@@ -27,6 +27,8 @@ public sealed class AppSettings
 
     public AppThemeMode Theme { get; set; } = AppThemeMode.System;
 
+    public string Language { get; set; } = "system";
+
     public bool NavCollapsed { get; set; }
 
     /// <summary>投屏最大宽度（像素），0 表示不限制。</summary>
@@ -42,4 +44,6 @@ public sealed class AppSettings
 
     /// <summary>重新签名用过的签名文件，最近使用的在前。密码字段是本机保护后的内容。</summary>
     public List<SigningProfile> SigningProfiles { get; set; } = [];
+
+    public List<string> SprdPemHistory { get; set; } = [];
 }

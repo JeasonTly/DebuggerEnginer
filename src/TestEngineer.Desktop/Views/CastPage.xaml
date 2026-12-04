@@ -5,17 +5,17 @@
     <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel>
         <StackPanel>
-          <TextBlock Text="远程投屏" FontSize="22" FontWeight="SemiBold" />
-          <TextBlock Text="右侧常驻画面 · 本页仅参数" Margin="0,4,0,0" FontSize="12"
+          <TextBlock Text="{DynamicResource Loc.ee252ddab888f626}" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{DynamicResource Loc.d155ac0f19ca881e}" Margin="0,4,0,0" FontSize="12"
                      Foreground="{DynamicResource Brush.TextSecondary}" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-          <Button Content="停止" Margin="0,0,8,0" Style="{StaticResource Button.Danger}"
+          <Button Content="{DynamicResource Loc.ca4d973c0b006b75}" Margin="0,0,8,0" Style="{StaticResource Button.Danger}"
                   Command="{Binding DataContext.StopMirrorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                  AutomationProperties.Name="停止投屏" />
-          <Button Content="启动 / 重连" Style="{StaticResource Button.Primary}"
+                  AutomationProperties.Name="{DynamicResource Loc.b8ac3f9271d97b7f}" />
+          <Button Content="{DynamicResource Loc.3791a342bf0a87a1}" Style="{StaticResource Button.Primary}"
                   Command="{Binding DataContext.StartMirrorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                  AutomationProperties.Name="启动或重连投屏" />
+                  AutomationProperties.Name="{DynamicResource Loc.33f493efdd934ecc}" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -38,7 +38,7 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="画面" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.d051df30a6362ad3}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <Grid>
               <Grid.ColumnDefinitions>
@@ -53,37 +53,37 @@
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="最大边" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.428be73ea3d25fdf}" />
               <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" Height="32"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding MaxSize, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="scrcpy --max-size；0=按设备分辨率不限制；重启会话生效" />
+                       ToolTip="{DynamicResource Loc.22a77815fda91316}" />
 
               <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="码率" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.339543dc113eeb1f}" />
               <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,6">
                 <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
                            FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Text="Mbps" />
                 <TextBox Height="32" VerticalContentAlignment="Center" Padding="8,0"
                          Text="{Binding BitRateMbps, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="内部以 bps 传给 scrcpy；重启会话生效" />
+                         ToolTip="{DynamicResource Loc.c9f4dd23c41f7cc0}" />
               </DockPanel>
 
               <TextBlock Grid.Row="2" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="帧率" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.f9404bf335bc14cf}" />
               <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" Height="32"
                        VerticalContentAlignment="Center" Padding="8,0"
                        Text="{Binding MaxFps, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="scrcpy --max-fps；重启会话生效" />
+                       ToolTip="{DynamicResource Loc.f47725c19d1dd9cc}" />
 
               <TextBlock Grid.Row="3" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="编码" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.e66883ffd17e6b11}" />
               <TextBlock Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" FontSize="12"
-                         Text="H.264 自动" />
+                         Text="{DynamicResource Loc.c0cbfb4b1fe6bb6b}" />
             </Grid>
             <TextBlock Margin="0,8,0,0" FontSize="11"
                        Foreground="{DynamicResource Brush.TextSecondary}"
-                       Text="重启会话生效" />
+                       Text="{DynamicResource Loc.0a09693ca5b974c3}" />
           </StackPanel>
         </Border>
 
@@ -92,7 +92,7 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="输入" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.2087c777c06fefe5}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <Grid>
               <Grid.ColumnDefinitions>
@@ -106,17 +106,17 @@
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="触摸 / 键" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.acc3698ced52a85d}" />
               <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
-                         FontSize="12" Text="开" />
+                         FontSize="12" Text="{DynamicResource Loc.39eae64cfc41ef37}" />
 
               <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="拖拽 APK" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.e867dfa336bf5a5a}" />
               <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" VerticalAlignment="Center"
-                         FontSize="12" Text="安装" />
+                         FontSize="12" Text="{DynamicResource Loc.e8f88f51ccb085ea}" />
 
               <TextBlock Grid.Row="2" VerticalAlignment="Center" FontSize="12"
-                         Foreground="{DynamicResource Brush.TextSecondary}" Text="拖拽文件" />
+                         Foreground="{DynamicResource Brush.TextSecondary}" Text="{DynamicResource Loc.47d7a315de314d69}" />
               <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" FontSize="12"
                          FontFamily="Cascadia Mono, Consolas"
                          Text="/sdcard/Download" />
@@ -129,17 +129,17 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="录制" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.4b6ef790032f7a87}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <TextBlock FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap"
-                       Text="选择输出目录后开始" />
+                       Text="{DynamicResource Loc.f26bf725b5e52de5}" />
             <TextBlock Margin="0,8,0,0" FontSize="11" FontFamily="Cascadia Mono, Consolas"
                        Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap"
                        Text="{Binding RecordDirectory}" />
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-              <Button Content="目录" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+              <Button Content="{DynamicResource Loc.52daa71ebc310581}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                       Command="{Binding PickRecordDirectoryCommand}"
-                      AutomationProperties.Name="选择录屏目录" />
+                      AutomationProperties.Name="{DynamicResource Loc.6965bd24730e75be}" />
               <Button Content="{Binding DataContext.RecordActionLabel, RelativeSource={RelativeSource AncestorType=Window}}"
                       Style="{StaticResource Button.Primary}"
                       Command="{Binding DataContext.StartMirrorRecordCommand, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -153,10 +153,10 @@
                 Background="{DynamicResource Brush.Surface}"
                 BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
           <StackPanel>
-            <TextBlock Text="布局" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
+            <TextBlock Text="{DynamicResource Loc.faa2f2ed67357847}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"
                        Foreground="{DynamicResource Brush.TextSecondary}" />
             <TextBlock FontSize="12" TextWrapping="Wrap"
-                       Text="分隔条改宽；换页不销毁会话。" />
+                       Text="{DynamicResource Loc.28fc1579e0c695a0}" />
             <TextBlock Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}"
                        TextWrapping="Wrap" Text="{Binding Hint}" />
           </StackPanel>

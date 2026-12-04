@@ -61,6 +61,7 @@ public sealed class SettingsRoundtripTests : TempDirectoryTestBase
             MirrorWidth = 720,
             ConsoleHistoryLimit = 123,
             LastDeviceSerial = "99990000888800",
+            SprdPemHistory = [@"D:\机型\f5.pem", @"D:\机型\S29t.pem"],
             ToolPaths = new ToolPathSettings { Adb = @"D:\tools\adb.exe", Scrcpy = @"D:\tools\测试 目录\scrcpy.exe" },
         };
 
@@ -73,6 +74,7 @@ public sealed class SettingsRoundtripTests : TempDirectoryTestBase
         Assert.Equal(720, loaded.MirrorWidth);
         Assert.Equal(123, loaded.ConsoleHistoryLimit);
         Assert.Equal("99990000888800", loaded.LastDeviceSerial);
+        Assert.Equal(original.SprdPemHistory, loaded.SprdPemHistory);
         Assert.Equal(@"D:\tools\adb.exe", loaded.ToolPaths.Adb);
         Assert.Equal(@"D:\tools\测试 目录\scrcpy.exe", loaded.ToolPaths.Scrcpy);
     }

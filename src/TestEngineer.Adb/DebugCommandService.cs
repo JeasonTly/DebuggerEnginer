@@ -45,6 +45,22 @@ public sealed partial class DebugCommandService : IDebugCommandService
 
     public IReadOnlyList<ConsoleChipDefinition> ConsoleChips => _chips;
 
+    public async Task<string> ResolveFastbootSerialAsync(string adbSerial, CancellationToken cancellationToken = default)
+    {
+        static bool Usable(string value) => !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsWhiteSpace)
+            && !value.Contains('?') && !value.Equals("unknown", StringComparison.OrdinalIgnoreCase)
+            && !value.Equals("null", StringComparison.OrdinalIgnoreCase);
+        foreach (var property in new[] { "ro.boot.serialno", "ro.serialno" })
+        {
+            var result = await _runner.RunAsync(["shell", "getprop", property], adbSerial,
+                TimeSpan.FromSeconds(10), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var value = result.StandardOutput.Trim();
+            if (result.Succeeded && Usable(value)) return value;
+        }
+        if (Usable(adbSerial)) return adbSerial;
+        throw new InvalidOperationException(Loc.T("无法读取设备真实序列号，尚未重启设备。请手动进入 Bootloader，只连接目标设备后重试。"));
+    }
+
     public async Task<bool> IsAvailableAsync(
         string serial,
         DebugCommandDefinition command,
@@ -118,7 +134,16 @@ public sealed partial class DebugCommandService : IDebugCommandService
         CancellationToken cancellationToken = default)
     {
         var definition = Commands.FirstOrDefault(c => c.Id == commandId)
-            ?? throw new ArgumentException($"未知的调试命令：{commandId}", nameof(commandId));
+            ?? throw new ArgumentException(Loc.F($"未知的调试命令：{commandId}"), nameof(commandId));
+
+        if (definition.Kind is "sprd-unlock" or "sprd-lock" or "mtk-unlock" or "mtk-lock" or "qcom-unlock" or "qcom-lock")
+        {
+            parameters ??= new Dictionary<string, string>();
+            var executable = BootloaderService.FindFastboot(definition.Kind.StartsWith("sprd-", StringComparison.Ordinal));
+            parameters.TryGetValue("pem", out var pem);
+            return new BootloaderService().RunAsync(serial, definition.Kind, executable ?? "", pem, onOutput, cancellationToken,
+                waitForDevice: parameters.TryGetValue("wait-for-device", out var wait) && wait == "true");
+        }
 
         if (definition.AdbArgs.Count == 0)
         {
@@ -142,8 +167,8 @@ public sealed partial class DebugCommandService : IDebugCommandService
                 progress: null,
                 cancellationToken).ConfigureAwait(false),
             "bugreport" => await CaptureBugreportAsync(serial, Path.Combine(_exportDirectory, $"bugreport-{stamp}.zip"), null, cancellationToken).ConfigureAwait(false),
-            "monkey-app" or "monkey-system" => AdbCommandResult.Failure("Monkey 需要指定包名与时长，请使用 Monkey 面板。"),
-            _ => AdbCommandResult.Failure($"命令 {definition.Id} 没有可执行的参数模板（kind={definition.Kind ?? "无"}）。"),
+            "monkey-app" or "monkey-system" => AdbCommandResult.Failure(Loc.T("Monkey 需要指定包名与时长，请使用 Monkey 面板。")),
+            _ => AdbCommandResult.Failure(Loc.F($"命令 {definition.Id} 没有可执行的参数模板（kind={definition.Kind ?? Loc.T("无")}）。")),
         };
 
         if (!string.IsNullOrWhiteSpace(result.StandardOutput))
@@ -165,18 +190,18 @@ public sealed partial class DebugCommandService : IDebugCommandService
         ArgumentOutOfRangeException.ThrowIfLessThan(options.DurationSeconds, 1);
         if (options.Package is not null && !Regex.IsMatch(options.Package, @"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$", RegexOptions.CultureInvariant))
         {
-            throw new ArgumentException($"非法包名：{options.Package}", nameof(options));
+            throw new ArgumentException(Loc.F($"非法包名：{options.Package}"), nameof(options));
         }
 
         var args = BuildMonkeyArguments(options);
         var duration = TimeSpan.FromSeconds(options.DurationSeconds);
-        var state = RunningTaskState.Begin("Monkey 压测", options.Package ?? "全系统");
+        var state = RunningTaskState.Begin(Loc.T("Monkey 压测"), options.Package ?? Loc.T("全系统"));
         progress?.Report(state);
 
         if (options.Package is not null)
         {
-            progress?.Report(state.Update(0, "正在打开 " + options.Package));
-            onOutput?.Invoke("打开 " + options.Package);
+            progress?.Report(state.Update(0, Loc.T("正在打开 ") + options.Package));
+            onOutput?.Invoke(Loc.T("打开 ") + options.Package);
             var opened = await OpenMonkeyTargetAsync(serial, options.Package, cancellationToken).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(opened.CombinedOutput))
             {
@@ -186,15 +211,15 @@ public sealed partial class DebugCommandService : IDebugCommandService
             if (!opened.Succeeded)
             {
                 var message = string.IsNullOrWhiteSpace(opened.FailureMessage)
-                    ? "未能打开应用，Monkey 未开始。"
-                    : "未能打开应用：" + opened.FailureMessage;
+                    ? Loc.T("未能打开应用，Monkey 未开始。")
+                    : Loc.T("未能打开应用：") + opened.FailureMessage;
                 progress?.Report(state.Finish(RunningTaskStatus.Failed, message));
                 return new MonkeyRunResult(AdbCommandResult.Failure(message), TimeSpan.Zero, false, 0, 0);
             }
 
-            progress?.Report(state.Update(0, "等待 " + options.Package + " 到前台"));
+            progress?.Report(state.Update(0, Loc.T("等待 ") + options.Package + Loc.T(" 到前台")));
             await WaitUntilPackageForegroundAsync(serial, options.Package, cancellationToken).ConfigureAwait(false);
-            progress?.Report(state.Update(0, "Monkey 压测"));
+            progress?.Report(state.Update(0, Loc.T("Monkey 压测")));
         }
 
         var crashes = 0;
@@ -229,7 +254,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
                     break;
                 }
 
-                progress?.Report(state.Update(stopwatch.Elapsed.TotalSeconds / duration.TotalSeconds, $"已运行 {stopwatch.Elapsed:mm\\:ss} / {duration:mm\\:ss}"));
+                progress?.Report(state.Update(stopwatch.Elapsed.TotalSeconds / duration.TotalSeconds, Loc.F($"已运行 {stopwatch.Elapsed:mm\\:ss} / {duration:mm\\:ss}")));
                 await Task.WhenAny(runTask, Task.Delay(remaining < TimeSpan.FromSeconds(1) ? remaining : TimeSpan.FromSeconds(1), cancellationToken)).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
             }
@@ -237,7 +262,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
         catch (OperationCanceledException)
         {
             await StopMonkeyAsync(serial, runTask, localCts).ConfigureAwait(false);
-            progress?.Report(state.Finish(RunningTaskStatus.Cancelled, "已取消"));
+            progress?.Report(state.Finish(RunningTaskStatus.Cancelled, Loc.T("已取消")));
             throw;
         }
 
@@ -255,7 +280,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
             command = command with { ExitCode = 0, Cancelled = false, TimedOut = false };
         }
 
-        progress?.Report(state.Finish(command.Succeeded ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, $"崩溃 {crashes}，ANR {anrs}"));
+        progress?.Report(state.Finish(command.Succeeded ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, Loc.F($"崩溃 {crashes}，ANR {anrs}")));
         return new MonkeyRunResult(command, stopwatch.Elapsed, stoppedByDuration, crashes, anrs);
     }
 
@@ -275,12 +300,12 @@ public sealed partial class DebugCommandService : IDebugCommandService
             cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(after.StandardOutput))
         {
-            return AdbCommandResult.Failure("已发送停止，设备上仍有 Monkey 进程：" + after.StandardOutput.Trim());
+            return AdbCommandResult.Failure(Loc.T("已发送停止，设备上仍有 Monkey 进程：") + after.StandardOutput.Trim());
         }
 
         return hadProcess
-            ? new AdbCommandResult(0, "已停止设备上的 Monkey。", string.Empty)
-            : new AdbCommandResult(0, "设备上没有正在运行的 Monkey。", string.Empty);
+            ? new AdbCommandResult(0, Loc.T("已停止设备上的 Monkey。"), string.Empty)
+            : new AdbCommandResult(0, Loc.T("设备上没有正在运行的 Monkey。"), string.Empty);
     }
 
     public async Task<AdbCommandResult> CaptureBugreportAsync(
@@ -297,7 +322,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
             Directory.CreateDirectory(directory);
         }
 
-        var state = RunningTaskState.Begin("采集 bugreport");
+        var state = RunningTaskState.Begin(Loc.T("采集 bugreport"));
         progress?.Report(state);
         void OnLine(string line)
         {
@@ -327,7 +352,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(zipPath);
 
-        var state = RunningTaskState.Begin("导出日志包", "准备中…");
+        var state = RunningTaskState.Begin(Loc.T("导出日志包"), Loc.T("准备中…"));
         progress?.Report(state);
 
         var model = await ReadPropAsync(serial, "ro.product.model", cancellationToken).ConfigureAwait(false)
@@ -335,10 +360,10 @@ public sealed partial class DebugCommandService : IDebugCommandService
                     ?? "device";
         var modelToken = SanitizeFileToken(model);
         var report = new StringBuilder()
-            .AppendLine("TestEngineer 诊断日志包")
-            .AppendLine($"设备序列号: {serial}")
-            .AppendLine($"型号: {model}")
-            .AppendLine($"导出时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}");
+            .AppendLine(Loc.T("TestEngineer 诊断日志包"))
+            .AppendLine(Loc.F($"设备序列号: {serial}"))
+            .AppendLine(Loc.F($"型号: {model}"))
+            .AppendLine(Loc.F($"导出时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:sszzz}"));
 
         var staging = Path.Combine(Path.GetTempPath(), "TestEngineer", "log-export", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -348,7 +373,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
         try
         {
             // 1) logcat — 约 0→15%
-            state = state.Update(0.05, "正在采集 logcat…");
+            state = state.Update(0.05, Loc.T("正在采集 logcat…"));
             progress?.Report(state);
             var logcat = await _runner.RunAsync(
                 ["logcat", "-d", "-b", "all", "-v", "threadtime"],
@@ -370,33 +395,33 @@ public sealed partial class DebugCommandService : IDebugCommandService
                     Path.Combine(staging, "logcat.txt"),
                     logcat.StandardOutput,
                     cancellationToken).ConfigureAwait(false);
-                report.AppendLine($"logcat: OK（{logcat.StandardOutput.Count(c => c == '\n')} 行）");
-                state = state.Update(0.15, $"logcat 完成（{logcat.StandardOutput.Count(c => c == '\n')} 行）");
+                report.AppendLine(Loc.F($"logcat: OK（{logcat.StandardOutput.Count(c => c == '\n')} 行）"));
+                state = state.Update(0.15, Loc.F($"logcat 完成（{logcat.StandardOutput.Count(c => c == '\n')} 行）"));
             }
             else
             {
-                report.AppendLine("logcat: 失败 — " + (logcat.FailureMessage ?? "无输出"));
-                state = state.Update(0.15, "logcat 采集失败，继续后续步骤…");
+                report.AppendLine(Loc.T("logcat: 失败 — ") + (logcat.FailureMessage ?? Loc.T("无输出")));
+                state = state.Update(0.15, Loc.T("logcat 采集失败，继续后续步骤…"));
             }
 
             progress?.Report(state);
 
             // 2) bugreport — 约 15%→55%（通常最久）
-            state = state.Update(0.18, "正在导出 bugreport（可能较久）…");
+            state = state.Update(0.18, Loc.T("正在导出 bugreport（可能较久）…"));
             progress?.Report(state);
             var bugreportPath = Path.Combine(staging, "bugreport.zip");
             var bugProgress = new Progress<RunningTaskState>(s =>
             {
                 // bugreport 子进度映射到 18%–55%
                 var p = 0.18 + (s.Progress ?? 0.5) * 0.37;
-                progress?.Report(state.Update(p, s.Message is { Length: > 0 } m ? $"bugreport：{m}" : "正在导出 bugreport…"));
+                progress?.Report(state.Update(p, s.Message is { Length: > 0 } m ? $"bugreport：{m}" : Loc.T("正在导出 bugreport…")));
             });
             var bug = await CaptureBugreportAsync(serial, bugreportPath, bugProgress, cancellationToken)
                 .ConfigureAwait(false);
             report.AppendLine(bug.Succeeded && File.Exists(bugreportPath)
                 ? "bugreport: OK"
-                : "bugreport: 失败 — " + (bug.FailureMessage ?? "未生成文件"));
-            state = state.Update(0.55, bug.Succeeded ? "bugreport 完成" : "bugreport 失败，继续拉取平台日志…");
+                : Loc.T("bugreport: 失败 — ") + (bug.FailureMessage ?? Loc.T("未生成文件")));
+            state = state.Update(0.55, bug.Succeeded ? Loc.T("bugreport 完成") : Loc.T("bugreport 失败，继续拉取平台日志…"));
             progress?.Report(state);
 
             // 3) 平台日志目录：MTK / 展讯 / 高通 — 约 55%→88%
@@ -418,7 +443,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
                 }
                 else
                 {
-                    report.AppendLine($"平台目录跳过（不存在）: {remote}");
+                    report.AppendLine(Loc.F($"平台目录跳过（不存在）: {remote}"));
                 }
             }
 
@@ -429,7 +454,7 @@ public sealed partial class DebugCommandService : IDebugCommandService
                 cancellationToken.ThrowIfCancellationRequested();
                 var remote = platformTargets[i];
                 var pct = 0.55 + 0.33 * ((i + 0.5) / platformTotal);
-                state = state.Update(pct, $"正在拉取平台日志：{remote}");
+                state = state.Update(pct, Loc.F($"正在拉取平台日志：{remote}"));
                 progress?.Report(state);
 
                 var localName = remote.Trim('/').Replace('/', '_');
@@ -440,13 +465,13 @@ public sealed partial class DebugCommandService : IDebugCommandService
                     serial,
                     TimeSpan.FromMinutes(10),
                     cancellationToken: cancellationToken).ConfigureAwait(false);
-                var label = remote.Contains("Debug_Log", StringComparison.OrdinalIgnoreCase) ? "高通 Debug_Log" : "平台";
+                var label = remote.Contains("Debug_Log", StringComparison.OrdinalIgnoreCase) ? Loc.T("高通 Debug_Log") : Loc.T("平台");
                 report.AppendLine(pull.Succeeded
-                    ? $"{label} 目录已拉取: {remote}"
-                    : $"{label} 目录拉取失败: {remote} — {pull.FailureMessage}");
+                    ? Loc.F($"{label} 目录已拉取: {remote}")
+                    : Loc.F($"{label} 目录拉取失败: {remote} — {pull.FailureMessage}"));
             }
 
-            state = state.Update(0.88, "正在写入元数据并压缩…");
+            state = state.Update(0.88, Loc.T("正在写入元数据并压缩…"));
             progress?.Report(state);
 
             await File.WriteAllTextAsync(
@@ -456,13 +481,13 @@ public sealed partial class DebugCommandService : IDebugCommandService
 
             ZipPackHelper.CreateFromDirectory(staging, zipPath);
             var full = Path.GetFullPath(zipPath);
-            state = state.Finish(RunningTaskStatus.Succeeded, $"已导出 {Path.GetFileName(full)}");
+            state = state.Finish(RunningTaskStatus.Succeeded, Loc.F($"已导出 {Path.GetFileName(full)}"));
             progress?.Report(state);
-            return new AdbCommandResult(0, $"已导出 {full}\n{report}", "", false, false, TimeSpan.Zero);
+            return new AdbCommandResult(0, Loc.F($"已导出 {full}\n{report}"), "", false, false, TimeSpan.Zero);
         }
         catch (OperationCanceledException)
         {
-            progress?.Report(state.Finish(RunningTaskStatus.Cancelled, "已取消"));
+            progress?.Report(state.Finish(RunningTaskStatus.Cancelled, Loc.T("已取消")));
             throw;
         }
         catch (Exception ex)
@@ -596,8 +621,8 @@ public sealed partial class DebugCommandService : IDebugCommandService
             cancellationToken).ConfigureAwait(false);
         if (!TryParseLauncherComponent(resolved.StandardOutput, out var component))
         {
-            var detail = string.IsNullOrWhiteSpace(resolved.CombinedOutput) ? "没有输出。" : resolved.CombinedOutput.Trim();
-            return AdbCommandResult.Failure($"未找到 {package} 的 LAUNCHER 主入口。{detail}");
+            var detail = string.IsNullOrWhiteSpace(resolved.CombinedOutput) ? Loc.T("没有输出。") : resolved.CombinedOutput.Trim();
+            return AdbCommandResult.Failure(Loc.F($"未找到 {package} 的 LAUNCHER 主入口。{detail}"));
         }
 
         var launch = await _runner.ShellAsync(

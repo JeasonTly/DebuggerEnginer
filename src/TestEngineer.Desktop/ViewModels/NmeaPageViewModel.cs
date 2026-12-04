@@ -13,7 +13,7 @@ using TestEngineer.Desktop.Views;
 
 namespace TestEngineer.Desktop.ViewModels;
 
-public sealed partial class NmeaPageViewModel : ObservableObject
+public sealed partial class NmeaPageViewModel : LocalizedObservableObject
 {
     private readonly INmeaLogAnalyzer _analyzer;
     private readonly IKmlTrackWriter _kmlWriter;
@@ -27,11 +27,11 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         _kmlWriter = kmlWriter;
     }
 
-    public string PageTitle => "定位日志";
+    public string PageTitle => Loc.T("定位日志");
 
-    public string PageSubtitle => "拖入或选择含 NMEA 日志的目录";
+    public string PageSubtitle => Loc.T("拖入或选择含 NMEA 日志的目录");
 
-    public string EmptyHint => "将日志目录或文件拖到此处，或点击下方按钮选择";
+    public string EmptyHint => Loc.T("将日志目录或文件拖到此处，或点击下方按钮选择");
 
     public ObservableCollection<NmeaFileRowItem> FilteredRows { get; } = [];
 
@@ -41,7 +41,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
     [ObservableProperty] private string? _selectedPath;
 
-    [ObservableProperty] private string _status = "等待选择目录";
+    [ObservableProperty] private string _status = Loc.T("等待选择目录");
 
     [ObservableProperty] private bool _includeSubdirectories = true;
 
@@ -57,7 +57,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
     [ObservableProperty] private string _summaryGgaText = "GGA —";
 
-    [ObservableProperty] private string _summaryFixRateText = "定位率 —";
+    [ObservableProperty] private string _summaryFixRateText = Loc.T("定位率 —");
 
     [ObservableProperty] private string _summaryFilesText = string.Empty;
 
@@ -83,7 +83,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
     [ObservableProperty] private NmeaFileRowItem? _selectedRow;
 
-    [ObservableProperty] private string _detailTimeText = "起止时间 —";
+    [ObservableProperty] private string _detailTimeText = Loc.T("起止时间 —");
 
     [ObservableProperty] private bool _exportKmz;
 
@@ -127,7 +127,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         ? new GridLength(280)
         : new GridLength(0);
 
-    public string DetailToggleLabel => IsDetailExpanded ? "收起详情" : "选中详情";
+    public string DetailToggleLabel => IsDetailExpanded ? Loc.T("收起详情") : Loc.T("选中详情");
 
     public string DetailToggleGlyph => IsDetailExpanded ? "◂" : "▸";
 
@@ -195,7 +195,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
     [RelayCommand]
     private void BrowseFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "选择定位日志目录" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("选择定位日志目录") };
         if (!string.IsNullOrWhiteSpace(SelectedPath) && Directory.Exists(SelectedPath))
         {
             dlg.InitialDirectory = SelectedPath;
@@ -217,7 +217,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         _roots.Clear();
         SelectedPath = null;
         ClearResults();
-        Status = "等待选择目录";
+        Status = Loc.T("等待选择目录");
     }
 
     [RelayCommand(CanExecute = nameof(CanCancelScan))]
@@ -256,8 +256,8 @@ public sealed partial class NmeaPageViewModel : ObservableObject
     {
         var dlg = new SaveFileDialog
         {
-            Title = "导出分析报告（选择保存位置）",
-            Filter = "HTML 报告 (*.html)|*.html|CSV (*.csv)|*.csv",
+            Title = Loc.T("导出分析报告（选择保存位置）"),
+            Filter = Loc.T("HTML 报告 (*.html)|*.html|CSV (*.csv)|*.csv"),
             FileName = $"nmea-report-{DateTime.Now:yyyyMMdd-HHmmss}.html",
             AddExtension = true,
             DefaultExt = ".html",
@@ -301,13 +301,13 @@ public sealed partial class NmeaPageViewModel : ObservableObject
                 }
             });
 
-            Status = isHtml ? $"已导出报告：{path}" : $"已导出 CSV：{path}";
+            Status = isHtml ? Loc.F($"已导出报告：{path}") : Loc.F($"已导出 CSV：{path}");
             TryOpenExportedFile(path);
         }
         catch (Exception ex)
         {
-            Status = $"导出失败：{ex.Message}";
-            MessageBox.Show(ex.Message, "导出报告", MessageBoxButton.OK, MessageBoxImage.Error);
+            Status = Loc.F($"导出失败：{ex.Message}");
+            MessageBox.Show(ex.Message, Loc.T("导出报告"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -321,7 +321,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         var valid = _allRows.Where(r => r.IsValid).ToList();
         if (valid.Count == 0)
         {
-            Status = "没有可导出的有效文件";
+            Status = Loc.T("没有可导出的有效文件");
             return;
         }
 
@@ -329,13 +329,13 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         var colors = PromptTrackColors(valid);
         if (colors is null)
         {
-            Status = "已取消导出 KML/KMZ";
+            Status = Loc.T("已取消导出 KML/KMZ");
             return;
         }
 
         var folderDlg = new OpenFolderDialog
         {
-            Title = "选择 KML/KMZ 输出目录（取消则写到各源文件旁）",
+            Title = Loc.T("选择 KML/KMZ 输出目录（取消则写到各源文件旁）"),
         };
         if (!string.IsNullOrWhiteSpace(ExportOutputDirectory) && Directory.Exists(ExportOutputDirectory))
         {
@@ -377,19 +377,19 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         try
         {
             IsExporting = true;
-            Status = $"正在导出 {(ExportKmz ? "KMZ" : "KML")}…";
+            Status = Loc.F($"正在导出 {(ExportKmz ? "KMZ" : "KML")}…");
             var written = await _kmlWriter.WriteAsync(tracks, options);
-            var where = options.OutputDirectory ?? "各源文件旁";
-            Status = $"已导出 {(ExportKmz ? "KMZ" : "KML")} {written.Count}/{tracks.Count} → {where}";
+            var where = options.OutputDirectory ?? Loc.T("各源文件旁");
+            Status = Loc.F($"已导出 {(ExportKmz ? "KMZ" : "KML")} {written.Count}/{tracks.Count} → {where}");
         }
         catch (OperationCanceledException)
         {
-            Status = "导出已取消";
+            Status = Loc.T("导出已取消");
         }
         catch (Exception ex)
         {
-            Status = $"导出失败：{ex.Message}";
-            MessageBox.Show(ex.Message, "导出 KML/KMZ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Status = Loc.F($"导出失败：{ex.Message}");
+            MessageBox.Show(ex.Message, Loc.T("导出 KML/KMZ"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -422,7 +422,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
     {
         _roots.Clear();
         _roots.AddRange(roots);
-        SelectedPath = roots.Count == 1 ? roots[0] : $"{roots.Count} 个路径";
+        SelectedPath = roots.Count == 1 ? roots[0] : Loc.F($"{roots.Count} 个路径");
     }
 
     private async Task ScanAsync()
@@ -444,8 +444,8 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
         IsScanning = true;
         ScanProgress = 0;
-        ScanProgressText = "正在扫描…";
-        Status = "正在分析定位日志…";
+        ScanProgressText = Loc.T("正在扫描…");
+        Status = Loc.T("正在分析定位日志…");
         ClearResults(keepStatus: true);
 
         var progress = new Progress<NmeaScanProgress>(p =>
@@ -457,10 +457,10 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
             ScanProgressText = p.FilesDiscovered > 0
                 ? $"{p.FilesProcessed}/{p.FilesDiscovered}"
-                : "发现文件中…";
+                : Loc.T("发现文件中…");
             if (!string.IsNullOrWhiteSpace(p.CurrentPath))
             {
-                Status = $"分析中：{Path.GetFileName(p.CurrentPath)}";
+                Status = Loc.F($"分析中：{Path.GetFileName(p.CurrentPath)}");
             }
         });
 
@@ -468,17 +468,17 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         {
             var result = await _analyzer.ScanAsync(_roots, options, progress, ct);
             ApplyScanResult(result);
-            Status = $"完成：有效 {result.Aggregate.ValidFileCount}/{result.Aggregate.TotalFiles}，GGA {result.Aggregate.Counts.TotalGga}";
+            Status = Loc.F($"完成：有效 {result.Aggregate.ValidFileCount}/{result.Aggregate.TotalFiles}，GGA {result.Aggregate.Counts.TotalGga}");
         }
         catch (OperationCanceledException)
         {
-            Status = "已取消扫描";
+            Status = Loc.T("已取消扫描");
             ClearResults(keepStatus: true);
         }
         catch (Exception ex)
         {
-            Status = $"扫描失败：{ex.Message}";
-            MessageBox.Show(ex.Message, "定位日志", MessageBoxButton.OK, MessageBoxImage.Error);
+            Status = Loc.F($"扫描失败：{ex.Message}");
+            MessageBox.Show(ex.Message, Loc.T("定位日志"), MessageBoxButton.OK, MessageBoxImage.Error);
             ClearResults(keepStatus: true);
         }
         finally
@@ -509,8 +509,8 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         var total = aggregate.Counts.TotalGga;
         SummaryGgaText = $"GGA {total}";
         var fixRate = total <= 0 ? 0 : 100.0 * (total - aggregate.Counts.Invalid) / total;
-        SummaryFixRateText = total <= 0 ? "定位率 —" : $"定位率 {fixRate:0.0}%";
-        SummaryFilesText = $"有效文件 {aggregate.ValidFileCount} / 共 {aggregate.TotalFiles}";
+        SummaryFixRateText = total <= 0 ? Loc.T("定位率 —") : Loc.F($"定位率 {fixRate:0.0}%");
+        SummaryFilesText = Loc.F($"有效文件 {aggregate.ValidFileCount} / 共 {aggregate.TotalFiles}");
 
         SummaryFixedStar = StarOrZero(aggregate.Counts.Fixed, total);
         SummaryFloatStar = StarOrZero(aggregate.Counts.Float, total);
@@ -532,12 +532,12 @@ public sealed partial class NmeaPageViewModel : ObservableObject
             });
         }
 
-        Legend("固定", aggregate.Counts.Fixed, "Brush.Success");
-        Legend("浮点", aggregate.Counts.Float, "Brush.Accent");
-        Legend("差分", aggregate.Counts.Dgps, "Brush.Warning");
-        Legend("单点", aggregate.Counts.Single, "Brush.Warning");
-        Legend("未定位", aggregate.Counts.Invalid, "Brush.Danger");
-        Legend("其他", aggregate.Counts.Other, "Brush.TextSecondary");
+        Legend(Loc.T("固定"), aggregate.Counts.Fixed, "Brush.Success");
+        Legend(Loc.T("浮点"), aggregate.Counts.Float, "Brush.Accent");
+        Legend(Loc.T("差分"), aggregate.Counts.Dgps, "Brush.Warning");
+        Legend(Loc.T("单点"), aggregate.Counts.Single, "Brush.Warning");
+        Legend(Loc.T("未定位"), aggregate.Counts.Invalid, "Brush.Danger");
+        Legend(Loc.T("其他"), aggregate.Counts.Other, "Brush.TextSecondary");
     }
 
     private static KmlColorEntry ResolveQualityPaletteEntry(string kmlAabbggrr, string fallbackName) =>
@@ -598,11 +598,11 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         SelectedAnomalies.Clear();
         if (row is null)
         {
-            DetailTimeText = "起止时间 —";
+            DetailTimeText = Loc.T("起止时间 —");
             return;
         }
 
-        DetailTimeText = $"起止时间 {row.TimeRangeText}";
+        DetailTimeText = Loc.F($"起止时间 {row.TimeRangeText}");
         foreach (var sample in row.AnomalySamples)
         {
             SelectedAnomalies.Add(sample);
@@ -620,7 +620,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         IsDetailExpanded = false;
         ShowDgpsColumn = false;
         SummaryGgaText = "GGA —";
-        SummaryFixRateText = "定位率 —";
+        SummaryFixRateText = Loc.T("定位率 —");
         SummaryFilesText = string.Empty;
         SummaryFixedStar = new GridLength(0);
         SummaryFloatStar = new GridLength(0);
@@ -629,10 +629,10 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         SummaryInvalidStar = new GridLength(0);
         SummaryOtherStar = new GridLength(0);
         SummaryDistributionDetails = [];
-        DetailTimeText = "起止时间 —";
+        DetailTimeText = Loc.T("起止时间 —");
         if (!keepStatus)
         {
-            Status = "等待选择目录";
+            Status = Loc.T("等待选择目录");
         }
     }
 
@@ -672,7 +672,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
         writer.WriteLine(string.Join(",", new[]
         {
-            "文件名", "状态", "GGA", "固定%", "浮点%", "差分%", "单点%", "未定位%", "其他%", "异常行数",
+            Loc.T("文件名"), Loc.T("状态"), "GGA", Loc.T("固定%"), Loc.T("浮点%"), Loc.T("差分%"), Loc.T("单点%"), Loc.T("未定位%"), Loc.T("其他%"), Loc.T("异常行数"),
         }.Select(CsvEscape)));
 
         foreach (var row in rows.OrderBy(r => r.FileName, StringComparer.OrdinalIgnoreCase))
@@ -705,11 +705,11 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
         var sb = new StringBuilder(capacity: 40 * 1024);
         sb.AppendLine("<!DOCTYPE html>");
-        sb.AppendLine("<html lang=\"zh-CN\">");
+        sb.AppendLine($"<html lang=\"{Loc.Language}\">");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"utf-8\" />");
         sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />");
-        sb.AppendLine("<title>NMEA 定位日志分析报告</title>");
+        sb.AppendLine(Loc.T("<title>NMEA 定位日志分析报告</title>"));
         sb.AppendLine("<style>");
         sb.AppendLine("""
             :root {
@@ -845,33 +845,33 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         sb.AppendLine("<div class=\"wrap\">");
         sb.AppendLine("<div class=\"head\">");
         sb.AppendLine("<div>");
-        sb.AppendLine("<h1>NMEA 定位日志分析报告</h1>");
-        sb.AppendLine($"<p class=\"meta\">生成时间 {Html(summary.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss"))} · 来源 {Html(summary.Source)}</p>");
+        sb.AppendLine(Loc.T("<h1>NMEA 定位日志分析报告</h1>"));
+        sb.AppendLine(Loc.F($"<p class=\"meta\">生成时间 {Html(summary.GeneratedAt.ToString("yyyy-MM-dd HH:mm:ss"))} · 来源 {Html(summary.Source)}</p>"));
         sb.AppendLine("</div>");
-        sb.AppendLine("""
+        sb.AppendLine(Loc.T("""
             <div class="toggle" role="group" aria-label="图表类型">
               <button type="button" data-mode="bar" class="active">柱状图</button>
               <button type="button" data-mode="pie">饼状图</button>
             </div>
-            """);
+            """));
         sb.AppendLine("</div>");
 
         sb.AppendLine("<div class=\"card\">");
         sb.AppendLine("<div class=\"kpis\">");
-        sb.AppendLine($"<div class=\"kpi\"><div class=\"v\">{Html(summary.GgaText)}</div><div class=\"l\">合法 GGA</div></div>");
-        sb.AppendLine($"<div class=\"kpi\"><div class=\"v\">{Html(summary.FixRateText)}</div><div class=\"l\">定位率</div></div>");
-        sb.AppendLine($"<div class=\"kpi\"><div class=\"v\">{Html(summary.FilesText)}</div><div class=\"l\">文件</div></div>");
+        sb.AppendLine(Loc.F($"<div class=\"kpi\"><div class=\"v\">{Html(summary.GgaText)}</div><div class=\"l\">合法 GGA</div></div>"));
+        sb.AppendLine(Loc.F($"<div class=\"kpi\"><div class=\"v\">{Html(summary.FixRateText)}</div><div class=\"l\">定位率</div></div>"));
+        sb.AppendLine(Loc.F($"<div class=\"kpi\"><div class=\"v\">{Html(summary.FilesText)}</div><div class=\"l\">文件</div></div>"));
         sb.AppendLine("</div>");
 
         sb.AppendLine("<div class=\"summary-bar-layout\">");
         AppendHtmlBar(sb, "bar", summary.FixedStar, summary.FloatStar, summary.DgpsStar,
             summary.SingleStar, summary.InvalidStar, summary.OtherStar,
-            LabelFromLegend(summary.Legend, "固定"),
-            LabelFromLegend(summary.Legend, "浮点"),
-            LabelFromLegend(summary.Legend, "差分"),
-            LabelFromLegend(summary.Legend, "单点"),
-            LabelFromLegend(summary.Legend, "未定位"),
-            LabelFromLegend(summary.Legend, "其他"));
+            LabelFromLegend(summary.Legend, Loc.T("固定")),
+            LabelFromLegend(summary.Legend, Loc.T("浮点")),
+            LabelFromLegend(summary.Legend, Loc.T("差分")),
+            LabelFromLegend(summary.Legend, Loc.T("单点")),
+            LabelFromLegend(summary.Legend, Loc.T("未定位")),
+            LabelFromLegend(summary.Legend, Loc.T("其他")));
         AppendHtmlLegend(sb, summary.Legend, stack: false);
         sb.AppendLine("</div>");
 
@@ -892,7 +892,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         // 柱状：表格；饼状：卡片网格
         sb.AppendLine("<div class=\"card table-wrap\" style=\"padding:0; overflow:auto;\">");
         sb.AppendLine("<table><thead><tr>");
-        sb.AppendLine("<th>文件名</th><th>状态</th><th>GGA</th><th>分布</th><th>异常</th>");
+        sb.AppendLine(Loc.T("<th>文件名</th><th>状态</th><th>GGA</th><th>分布</th><th>异常</th>"));
         sb.AppendLine("</tr></thead><tbody>");
         foreach (var row in ordered)
         {
@@ -968,7 +968,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
             sb.AppendLine("<div class=\"info\">");
             sb.AppendLine($"<div class=\"fn\">{Html(row.FileName)}</div>");
-            sb.AppendLine($"<div class=\"sub\">{Html(row.StatusText)} · GGA {row.GgaCount} · 异常 {row.AnomalyCount}</div>");
+            sb.AppendLine(Loc.F($"<div class=\"sub\">{Html(row.StatusText)} · GGA {row.GgaCount} · 异常 {row.AnomalyCount}</div>"));
             if (row.GgaCount > 0)
             {
                 AppendHtmlMiniLegend(sb, row);
@@ -979,7 +979,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
         sb.AppendLine("</div>");
 
-        sb.AppendLine("<div class=\"meta\">绿=固定 · 蓝=浮点 · 棕=差分 · 浅棕=单点 · 红=未定位。可用右上角切换柱状图 / 饼状图。报告由 TestEngineer 生成。</div>");
+        sb.AppendLine(Loc.T("<div class=\"meta\">绿=固定 · 蓝=浮点 · 棕=差分 · 浅棕=单点 · 红=未定位。可用右上角切换柱状图 / 饼状图。报告由 TestEngineer 生成。</div>"));
         sb.AppendLine("</div>");
         sb.AppendLine("""
             <script>
@@ -1031,12 +1031,12 @@ public sealed partial class NmeaPageViewModel : ObservableObject
     private static void AppendHtmlMiniLegend(StringBuilder sb, NmeaFileRowItem row)
     {
         sb.Append("<div class=\"mini-legend\">");
-        AppendMiniLegendLine(sb, "固定", row.FixedPercent, row.Stats.Counts.Fixed);
-        AppendMiniLegendLine(sb, "浮点", row.FloatPercent, row.Stats.Counts.Float);
-        AppendMiniLegendLine(sb, "差分", row.DgpsPercent, row.Stats.Counts.Dgps);
-        AppendMiniLegendLine(sb, "单点", row.SinglePercent, row.Stats.Counts.Single);
-        AppendMiniLegendLine(sb, "未定位", row.InvalidPercent, row.Stats.Counts.Invalid);
-        AppendMiniLegendLine(sb, "其他", row.OtherPercent, row.Stats.Counts.Other);
+        AppendMiniLegendLine(sb, Loc.T("固定"), row.FixedPercent, row.Stats.Counts.Fixed);
+        AppendMiniLegendLine(sb, Loc.T("浮点"), row.FloatPercent, row.Stats.Counts.Float);
+        AppendMiniLegendLine(sb, Loc.T("差分"), row.DgpsPercent, row.Stats.Counts.Dgps);
+        AppendMiniLegendLine(sb, Loc.T("单点"), row.SinglePercent, row.Stats.Counts.Single);
+        AppendMiniLegendLine(sb, Loc.T("未定位"), row.InvalidPercent, row.Stats.Counts.Invalid);
+        AppendMiniLegendLine(sb, Loc.T("其他"), row.OtherPercent, row.Stats.Counts.Other);
         sb.Append("</div>");
     }
 
@@ -1073,7 +1073,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
         var total = fixedW + floatW + dgpsW + singleW + invalidW + otherW;
         if (total <= 0)
         {
-            sb.Append($"<div class=\"{cssClass}\" title=\"无数据\"></div>");
+            sb.Append(Loc.F($"<div class=\"{cssClass}\" title=\"无数据\"></div>"));
             return;
         }
 
@@ -1101,7 +1101,7 @@ public sealed partial class NmeaPageViewModel : ObservableObject
 
         var gradient = string.Join(", ", stops);
         sb.Append(
-            $"<div class=\"{cssClass}\" style=\"background:conic-gradient({gradient})\" title=\"分布饼图\"></div>");
+            Loc.F($"<div class=\"{cssClass}\" style=\"background:conic-gradient({gradient})\" title=\"分布饼图\"></div>"));
     }
 
     private static string? LabelFromLegend(IReadOnlyList<(string Label, string PercentText)> legend, string key)

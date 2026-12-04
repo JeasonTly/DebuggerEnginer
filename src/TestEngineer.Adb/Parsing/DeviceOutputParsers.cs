@@ -47,11 +47,11 @@ public static class BatteryParser
         int? statusCode = TryInt(fields, "status");
         var status = statusCode switch
         {
-            1 => "未知",
-            2 => "充电中",
-            3 => "放电中",
-            4 => "未充电",
-            5 => "已充满",
+            1 => Loc.T("未知"),
+            2 => Loc.T("充电中"),
+            3 => Loc.T("放电中"),
+            4 => Loc.T("未充电"),
+            5 => Loc.T("已充满"),
             _ => null,
         };
 
@@ -69,7 +69,7 @@ public static class BatteryParser
 
         if (IsTrue(fields, "Wireless powered"))
         {
-            sources.Add("无线");
+            sources.Add(Loc.T("无线"));
         }
 
         bool? charging = statusCode is null ? null : statusCode is 2 or 5;
@@ -79,7 +79,7 @@ public static class BatteryParser
             charging,
             temperature,
             TryInt(fields, "voltage"),
-            sources.Count == 0 ? (fields.Count == 0 ? null : "电池") : string.Join('+', sources));
+            sources.Count == 0 ? (fields.Count == 0 ? null : Loc.T("电池")) : string.Join('+', sources));
     }
 
     private static Dictionary<string, string> KeyValueLines(string? output)

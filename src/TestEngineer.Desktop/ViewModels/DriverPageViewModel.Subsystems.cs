@@ -47,21 +47,21 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private KernelLogFollowMode _selectedKernelMode = KernelLogFollowMode.DmesgFollow;
     [ObservableProperty] private bool _isKernelStreaming;
     [ObservableProperty] private string _kernelFilterText = string.Empty;
-    [ObservableProperty] private string _kernelLogText = "点击「刷新启动摘要」查看延迟探测与异常服务，或点击「实时跟随」监听内核日志。";
+    [ObservableProperty] private string _kernelLogText = Loc.T("点击「刷新启动摘要」查看延迟探测与异常服务，或点击「实时跟随」监听内核日志。");
     [ObservableProperty] private bool _autoRootAfterReboot = true;
 
     public IReadOnlyList<KernelFollowModeOption> KernelFollowModeOptions { get; } =
     [
-        new(KernelLogFollowMode.DmesgFollow, "dmesg -w 实时跟随"),
-        new(KernelLogFollowMode.DevKmsg, "/dev/kmsg 实时跟随"),
-        new(KernelLogFollowMode.SnapshotOnly, "单次 dmesg 快照"),
+        new(KernelLogFollowMode.DmesgFollow, Loc.T("dmesg -w 实时跟随")),
+        new(KernelLogFollowMode.DevKmsg, Loc.T("/dev/kmsg 实时跟随")),
+        new(KernelLogFollowMode.SnapshotOnly, Loc.T("单次 dmesg 快照")),
     ];
 
     public ObservableCollection<string> DeferredDeviceItems { get; } = [];
     public ObservableCollection<InitServiceEntry> AbnormalServiceItems { get; } = [];
     public ObservableCollection<string> ProbeErrorItems { get; } = [];
 
-    public string KernelStreamButtonLabel => IsKernelStreaming ? "停止跟随" : "实时跟随";
+    public string KernelStreamButtonLabel => IsKernelStreaming ? Loc.T("停止跟随") : Loc.T("实时跟随");
 
     public string BootUptimeText => BootSummary?.UptimeSeconds is { } sec
         ? TimeSpan.FromSeconds(sec).ToString(@"d\.hh\:mm\:ss", CultureInfo.InvariantCulture)
@@ -73,7 +73,7 @@ public sealed partial class DriverPageViewModel
         ? "—"
         : (BootSummary.PstoreEntries.Count > 0
             ? string.Join(", ", BootSummary.PstoreEntries)
-            : (BootSummary.PstoreStatus == DriverFieldStatus.PermissionDenied ? "权限受限" : "无残留崩溃记录"));
+            : (BootSummary.PstoreStatus == DriverFieldStatus.PermissionDenied ? Loc.T("权限受限") : Loc.T("无残留崩溃记录")));
 
     // ================= 2. GPIO 状态 =================
     [ObservableProperty] private string _gpioSearchText = string.Empty;
@@ -85,7 +85,7 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private string _gpioDirectionFilter = "ALL";
     [ObservableProperty] private bool _gpioShowRaw;
     [ObservableProperty] private string _gpioRawText = string.Empty;
-    [ObservableProperty] private string _gpioStatusText = "尚未采集 GPIO 快照（只读合并 gpioinfo / debugfs / pinctrl / sysfs；若 debugfs 未挂载会尝试 mount，绝不写 export）。";
+    [ObservableProperty] private string _gpioStatusText = Loc.T("尚未采集 GPIO 快照（只读合并 gpioinfo / debugfs / pinctrl / sysfs；若 debugfs 未挂载会尝试 mount，绝不写 export）。");
     [ObservableProperty] private string _gpioFilterSummary = string.Empty;
     [ObservableProperty] private GpioLineEntry? _selectedGpioLine;
 
@@ -97,28 +97,28 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private bool _busOnlyClients = true;
     [ObservableProperty] private bool _busOnlyUnbound;
     [ObservableProperty] private string _busSearchText = string.Empty;
-    [ObservableProperty] private string _busStatusText = "尚未扫描 /sys/bus/i2c 与 /sys/bus/spi。";
+    [ObservableProperty] private string _busStatusText = Loc.T("尚未扫描 /sys/bus/i2c 与 /sys/bus/spi。");
     [ObservableProperty] private BusDeviceEntry? _selectedBusDevice;
-    [ObservableProperty] private string _selectedBusDetailText = "选择任意总线节点可查看 sysfs 路径、关联派生节点与只读属性。";
+    [ObservableProperty] private string _selectedBusDetailText = Loc.T("选择任意总线节点可查看 sysfs 路径、关联派生节点与只读属性。");
 
     public ObservableCollection<BusDeviceEntry> FilteredBusDevices { get; } = [];
 
     // ================= 4. TP / Input =================
-    [ObservableProperty] private string _inputStatusText = "尚未采集输入子系统设备。";
+    [ObservableProperty] private string _inputStatusText = Loc.T("尚未采集输入子系统设备。");
     [ObservableProperty] private InputDeviceListenItem? _selectedInputDevice;
     [ObservableProperty] private bool _isInputStreaming;
     [ObservableProperty] private bool _inputCoreFilterOnly = true;
-    [ObservableProperty] private string _inputStreamText = "勾选单个/多个输入设备（或点「全选」），再点击「开始监听事件」；监听中可随时点「停止监听」。";
+    [ObservableProperty] private string _inputStreamText = Loc.T("勾选单个/多个输入设备（或点「全选」），再点击「开始监听事件」；监听中可随时点「停止监听」。");
 
     public ObservableCollection<InputDeviceListenItem> InputDevices { get; } = [];
 
-    public string InputStreamButtonLabel => IsInputStreaming ? "停止监听" : "开始监听事件";
+    public string InputStreamButtonLabel => IsInputStreaming ? Loc.T("停止监听") : Loc.T("开始监听事件");
 
     // ================= 5. Sensor =================
     [ObservableProperty] private string _sensorSearchText = string.Empty;
     [ObservableProperty] private bool _sensorOnlyActive;
     [ObservableProperty] private string _sensorSubView = "connections";
-    [ObservableProperty] private string _sensorStatusText = "尚未采集 dumpsys sensorservice。";
+    [ObservableProperty] private string _sensorStatusText = Loc.T("尚未采集 dumpsys sensorservice。");
     [ObservableProperty] private SensorInfoEntry? _selectedSensor;
     [ObservableProperty] private string _sensorRawText = string.Empty;
 
@@ -136,7 +136,7 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private string _audioSubView = "mixer";
     [ObservableProperty] private SoundCardEntry? _selectedSoundCard;
     [ObservableProperty] private TinyMixSyntax _detectedTinyMixSyntax = TinyMixSyntax.Unknown;
-    [ObservableProperty] private string _audioStatusText = "尚未读取声卡与 PCM 节点。";
+    [ObservableProperty] private string _audioStatusText = Loc.T("尚未读取声卡与 PCM 节点。");
     [ObservableProperty] private string _mixerSearchText = string.Empty;
     [ObservableProperty] private bool _mixerOnlyDiff;
     [ObservableProperty] private TinyMixControl? _selectedMixerControl;
@@ -144,8 +144,8 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private string? _selectedMixerEnumOption;
 
     [ObservableProperty] private string _audioRouteScript =
-        "# 每行一条结构化 tinymix 赋值（执行前自动备份原值，支持一键逆序恢复）：\n# tinymix \"PRI_MI2S_RX Audio Mixer MultiMedia1\" 1\n# tinymix \"RX1 Digital Volume\" \"84 84\"";
-    [ObservableProperty] private string _audioRouteStatus = "仅支持结构化 tinymix 控件赋值；复杂自由管道请使用下方驱动终端。";
+        Loc.T("# 每行一条结构化 tinymix 赋值（执行前自动备份原值，支持一键逆序恢复）：\n# tinymix \"PRI_MI2S_RX Audio Mixer MultiMedia1\" 1\n# tinymix \"RX1 Digital Volume\" \"84 84\"");
+    [ObservableProperty] private string _audioRouteStatus = Loc.T("仅支持结构化 tinymix 控件赋值；复杂自由管道请使用下方驱动终端。");
     [ObservableProperty] private bool _canRestoreAudioRoute;
 
     [ObservableProperty] private PcmEndpointEntry? _selectedPlaybackEndpoint;
@@ -156,7 +156,7 @@ public sealed partial class DriverPageViewModel
     [ObservableProperty] private uint _captureSampleRate = 48000;
     [ObservableProperty] private ushort _captureChannels = 2;
     [ObservableProperty] private ushort _captureBits = 16;
-    [ObservableProperty] private string _pcmDiagnosticText = "选择播放或录制 PCM 端点后，可查询硬件参数、播放 1kHz 标准正弦测试音或隔离录音。";
+    [ObservableProperty] private string _pcmDiagnosticText = Loc.T("选择播放或录制 PCM 端点后，可查询硬件参数、播放 1kHz 标准正弦测试音或隔离录音。");
 
     public ObservableCollection<SoundCardEntry> SoundCards { get; } = [];
     public ObservableCollection<PcmEndpointEntry> PlaybackEndpoints { get; } = [];
@@ -175,13 +175,13 @@ public sealed partial class DriverPageViewModel
 
     public string TinyMixSyntaxBadge => DetectedTinyMixSyntax switch
     {
-        TinyMixSyntax.LegacyPositional => "tinymix: 传统位置语法",
-        TinyMixSyntax.Subcommand => "tinymix: get/set 子命令语法",
-        _ => "tinymix: 未确认语法",
+        TinyMixSyntax.LegacyPositional => Loc.T("tinymix: 传统位置语法"),
+        TinyMixSyntax.Subcommand => Loc.T("tinymix: get/set 子命令语法"),
+        _ => Loc.T("tinymix: 未确认语法"),
     };
 
-    public string AudioPlayButtonLabel => IsAudioPlaying ? "停止播放" : "播放 1kHz / WAV";
-    public string AudioCaptureButtonLabel => IsAudioCapturing ? "停止并保存 WAV" : "开始设备端录音";
+    public string AudioPlayButtonLabel => IsAudioPlaying ? Loc.T("停止播放") : Loc.T("播放 1kHz / WAV");
+    public string AudioCaptureButtonLabel => IsAudioCapturing ? Loc.T("停止并保存 WAV") : Loc.T("开始设备端录音");
 
     private static void InitializeSubsystems()
     {
@@ -235,17 +235,17 @@ public sealed partial class DriverPageViewModel
     {
         if (value is null)
         {
-            SelectedBusDetailText = "选择任意总线节点可查看 sysfs 路径、关联派生节点与只读属性。";
+            SelectedBusDetailText = Loc.T("选择任意总线节点可查看 sysfs 路径、关联派生节点与只读属性。");
             return;
         }
 
         var sb = new StringBuilder();
         sb.AppendLine($"{value.BusLabel} {value.RoleLabel} · {value.DeviceId}");
-        sb.AppendLine($"驱动绑定: {value.BindingLabel}");
-        sb.AppendLine($"名称/兼容串: {value.NameOrCompatible}");
+        sb.AppendLine(Loc.F($"驱动绑定: {value.BindingLabel}"));
+        sb.AppendLine(Loc.F($"名称/兼容串: {value.NameOrCompatible}"));
         sb.AppendLine($"Modalias: {(string.IsNullOrWhiteSpace(value.Modalias) ? value.ModaliasStatus.ToString() : value.Modalias)}");
-        sb.AppendLine($"真实路径: {value.SysfsRealPath}");
-        sb.AppendLine($"派生节点: {value.NodesSummary}");
+        sb.AppendLine(Loc.F($"真实路径: {value.SysfsRealPath}"));
+        sb.AppendLine(Loc.F($"派生节点: {value.NodesSummary}"));
         SelectedBusDetailText = sb.ToString().TrimEnd();
     }
 
@@ -409,11 +409,11 @@ public sealed partial class DriverPageViewModel
             ProbeErrorItems.Clear();
             foreach (var e in summary.ProbeErrorLines) ProbeErrorItems.Add(e);
 
-            StatusBanner = $"启动摘要已更新：延迟设备 {summary.DeferredDevices.Count} 项 · 异常服务 {summary.AbnormalServices.Count} 项 · 关键报错 {summary.ProbeErrorLines.Count} 条";
+            StatusBanner = Loc.F($"启动摘要已更新：延迟设备 {summary.DeferredDevices.Count} 项 · 异常服务 {summary.AbnormalServices.Count} 项 · 关键报错 {summary.ProbeErrorLines.Count} 条");
         }
         catch (Exception ex)
         {
-            StatusBanner = "读取启动摘要失败：" + ex.Message;
+            StatusBanner = Loc.T("读取启动摘要失败：") + ex.Message;
         }
         finally
         {
@@ -427,7 +427,7 @@ public sealed partial class DriverPageViewModel
     {
         if (!IsKernelStreaming) return;
         StopKernelStreamInternal();
-        StatusBanner = "已停止内核日志跟随。";
+        StatusBanner = Loc.T("已停止内核日志跟随。");
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -452,7 +452,7 @@ public sealed partial class DriverPageViewModel
         IsKernelStreaming = true;
         var modeLabel = KernelFollowModeOptions.FirstOrDefault(o => o.Mode == SelectedKernelMode)?.Label
                         ?? SelectedKernelMode.ToString();
-        StatusBanner = $"正在监听内核日志（模式：{modeLabel}）…";
+        StatusBanner = Loc.F($"正在监听内核日志（模式：{modeLabel}）…");
 
         try
         {
@@ -466,17 +466,17 @@ public sealed partial class DriverPageViewModel
             if (!res.Cancelled && !cts.IsCancellationRequested)
             {
                 StatusBanner = res.Succeeded
-                    ? $"内核快照读取完毕（共 {res.LinesEmitted} 行）。"
-                    : $"内核日志流结束：{res.FailureMessage}";
+                    ? Loc.F($"内核快照读取完毕（共 {res.LinesEmitted} 行）。")
+                    : Loc.F($"内核日志流结束：{res.FailureMessage}");
             }
         }
         catch (OperationCanceledException)
         {
-            StatusBanner = "已停止内核日志跟随。";
+            StatusBanner = Loc.T("已停止内核日志跟随。");
         }
         catch (Exception ex)
         {
-            StatusBanner = "内核日志流异常：" + ex.Message;
+            StatusBanner = Loc.T("内核日志流异常：") + ex.Message;
         }
         finally
         {
@@ -502,20 +502,20 @@ public sealed partial class DriverPageViewModel
     {
         if (string.IsNullOrWhiteSpace(KernelLogText))
         {
-            MessageBox.Show("当前没有可导出的内核日志文本。", "导出日志", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("当前没有可导出的内核日志文本。"), Loc.T("导出日志"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var dlg = new SaveFileDialog
         {
-            Title = "导出当前内核日志",
+            Title = Loc.T("导出当前内核日志"),
             FileName = $"kernel-log-{DateTime.Now:yyyyMMdd-HHmmss}.log",
-            Filter = "日志文件 (*.log;*.txt)|*.log;*.txt",
+            Filter = Loc.T("日志文件 (*.log;*.txt)|*.log;*.txt"),
         };
         if (dlg.ShowDialog() != true) return;
 
         File.WriteAllText(dlg.FileName, KernelLogText, new UTF8Encoding(false));
-        SavedFileNotice.Show("内核日志", dlg.FileName);
+        SavedFileNotice.Show(Loc.T("内核日志"), dlg.FileName);
     }
 
     [RelayCommand]
@@ -525,8 +525,8 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         if (MessageBox.Show(
-                $"确认立即重启设备 {serial} 并在重连后校验 boot_id 抓取早启动内核日志？",
-                "重启并抓早启动日志",
+                Loc.F($"确认立即重启设备 {serial} 并在重连后校验 boot_id 抓取早启动内核日志？"),
+                Loc.T("重启并抓早启动日志"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
@@ -560,7 +560,7 @@ public sealed partial class DriverPageViewModel
         }
         catch (Exception ex)
         {
-            StatusBanner = "重启抓日志异常：" + ex.Message;
+            StatusBanner = Loc.T("重启抓日志异常：") + ex.Message;
         }
         finally
         {
@@ -620,7 +620,7 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         IsBusy = true;
-        GpioStatusText = "正在只读采集 GPIO / Pinctrl 快照…";
+        GpioStatusText = Loc.T("正在只读采集 GPIO / Pinctrl 快照…");
         try
         {
             var snap = await _driver.CaptureGpioSnapshotAsync(serial, CurrentEnv, _lastGpioSnapshot).ConfigureAwait(true);
@@ -633,13 +633,13 @@ public sealed partial class DriverPageViewModel
 
             ApplyGpioFilter();
             var deltaCount = snap.Lines.Count(l => l.HasDelta);
-            GpioStatusText = $"{snap.StatusMessage} · 控制器 {snap.Controllers.Count} 个 · 引脚 {snap.Lines.Count} 条"
-                             + (deltaCount > 0 ? $" · 本次跳变 {deltaCount} 条" : string.Empty);
+            GpioStatusText = Loc.F($"{snap.StatusMessage} · 控制器 {snap.Controllers.Count} 个 · 引脚 {snap.Lines.Count} 条")
+                             + (deltaCount > 0 ? Loc.F($" · 本次跳变 {deltaCount} 条") : string.Empty);
             StatusBanner = GpioStatusText;
         }
         catch (Exception ex)
         {
-            GpioStatusText = "GPIO 采集失败：" + ex.Message;
+            GpioStatusText = Loc.T("GPIO 采集失败：") + ex.Message;
         }
         finally
         {
@@ -652,7 +652,7 @@ public sealed partial class DriverPageViewModel
     {
         _lastGpioSnapshot = null;
         GpioOnlyChanged = false;
-        GpioStatusText = "已清除上一份对比基准，下次采集将作为新基准。";
+        GpioStatusText = Loc.T("已清除上一份对比基准，下次采集将作为新基准。");
         ApplyGpioFilter();
     }
 
@@ -733,13 +733,13 @@ public sealed partial class DriverPageViewModel
             return;
         }
 
-        var parts = new List<string> { $"显示 {list.Count} / {_allGpioLines.Count}" };
-        if (tokens.Length > 0) parts.Add($"关键词「{string.Join(' ', tokens)}」");
-        if (GpioDirectionFilter is "IN" or "OUT") parts.Add(GpioDirectionFilter == "IN" ? "仅输入" : "仅输出");
-        if (GpioOnlyUsed) parts.Add("已占用");
-        if (GpioOnlyIdle) parts.Add("空闲");
-        if (GpioOnlyNamed) parts.Add("有线名");
-        if (GpioOnlyChanged) parts.Add("有跳变");
+        var parts = new List<string> { Loc.F($"显示 {list.Count} / {_allGpioLines.Count}") };
+        if (tokens.Length > 0) parts.Add(Loc.F($"关键词「{string.Join(' ', tokens)}」"));
+        if (GpioDirectionFilter is "IN" or "OUT") parts.Add(GpioDirectionFilter == "IN" ? Loc.T("仅输入") : Loc.T("仅输出"));
+        if (GpioOnlyUsed) parts.Add(Loc.T("已占用"));
+        if (GpioOnlyIdle) parts.Add(Loc.T("空闲"));
+        if (GpioOnlyNamed) parts.Add(Loc.T("有线名"));
+        if (GpioOnlyChanged) parts.Add(Loc.T("有跳变"));
         GpioFilterSummary = string.Join(" · ", parts);
     }
 
@@ -800,14 +800,14 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         IsBusy = true;
-        BusStatusText = "正在扫描 /sys/bus/i2c、/sys/bus/spi 与 /sys/class 反向关联节点…";
+        BusStatusText = Loc.T("正在扫描 /sys/bus/i2c、/sys/bus/spi 与 /sys/class 反向关联节点…");
         try
         {
             var snap = await _driver.CaptureBusDevicesAsync(serial, CurrentEnv).ConfigureAwait(true);
             if (snap.Status == DriverFieldStatus.TransportFailed)
             {
                 BusStatusText = snap.StatusMessage;
-                StatusBanner = "总线扫描失败";
+                StatusBanner = Loc.T("总线扫描失败");
                 return;
             }
 
@@ -815,12 +815,12 @@ public sealed partial class DriverPageViewModel
             ApplyBusFilter();
             BusStatusText = snap.StatusMessage;
             StatusBanner = snap.Status == DriverFieldStatus.Available
-                ? $"总线扫描完成 · {_allBusDevices.Count} 项"
-                : "总线扫描未返回设备";
+                ? Loc.F($"总线扫描完成 · {_allBusDevices.Count} 项")
+                : Loc.T("总线扫描未返回设备");
         }
         catch (Exception ex)
         {
-            BusStatusText = "总线扫描失败：" + ex.Message;
+            BusStatusText = Loc.T("总线扫描失败：") + ex.Message;
         }
         finally
         {
@@ -849,7 +849,7 @@ public sealed partial class DriverPageViewModel
         }
         catch (Exception ex)
         {
-            SelectedBusDetailText = "读取 sysfs 节点失败：" + ex.Message;
+            SelectedBusDetailText = Loc.T("读取 sysfs 节点失败：") + ex.Message;
         }
         finally
         {
@@ -918,7 +918,7 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         IsBusy = true;
-        InputStatusText = "正在读取 getevent -lp、/proc/bus/input/devices 与 dumpsys input…";
+        InputStatusText = Loc.T("正在读取 getevent -lp、/proc/bus/input/devices 与 dumpsys input…");
         try
         {
             var previouslySelected = InputDevices
@@ -941,12 +941,12 @@ public sealed partial class DriverPageViewModel
                                   ?? InputDevices.FirstOrDefault();
 
             var selectedCount = InputDevices.Count(d => d.IsSelected);
-            InputStatusText = $"{snap.StatusMessage} · 识别输入设备 {snap.Devices.Count} 个 · 已勾选监听 {selectedCount} 个";
+            InputStatusText = Loc.F($"{snap.StatusMessage} · 识别输入设备 {snap.Devices.Count} 个 · 已勾选监听 {selectedCount} 个");
             StatusBanner = InputStatusText;
         }
         catch (Exception ex)
         {
-            InputStatusText = "读取输入设备失败：" + ex.Message;
+            InputStatusText = Loc.T("读取输入设备失败：") + ex.Message;
         }
         finally
         {
@@ -962,7 +962,7 @@ public sealed partial class DriverPageViewModel
             item.IsSelected = true;
         }
 
-        InputStatusText = $"已全选 {InputDevices.Count} 个输入设备。";
+        InputStatusText = Loc.F($"已全选 {InputDevices.Count} 个输入设备。");
     }
 
     [RelayCommand]
@@ -973,7 +973,7 @@ public sealed partial class DriverPageViewModel
             item.IsSelected = false;
         }
 
-        InputStatusText = "已取消全部勾选；监听前请至少勾选一个设备，或再点「全选」。";
+        InputStatusText = Loc.T("已取消全部勾选；监听前请至少勾选一个设备，或再点「全选」。");
     }
 
     [RelayCommand]
@@ -988,8 +988,8 @@ public sealed partial class DriverPageViewModel
 
         var count = InputDevices.Count(d => d.IsSelected);
         InputStatusText = count > 0
-            ? $"已勾选 {count} 个触控相关设备。"
-            : "未找到触控相关设备，可手动勾选或点「全选」。";
+            ? Loc.F($"已勾选 {count} 个触控相关设备。")
+            : Loc.T("未找到触控相关设备，可手动勾选或点「全选」。");
     }
 
     [RelayCommand]
@@ -997,7 +997,7 @@ public sealed partial class DriverPageViewModel
     {
         if (!IsInputStreaming) return;
         StopInputStreamInternal();
-        InputStatusText = "已停止输入事件监听。";
+        InputStatusText = Loc.T("已停止输入事件监听。");
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -1015,7 +1015,7 @@ public sealed partial class DriverPageViewModel
         var selected = InputDevices.Where(d => d.IsSelected).ToList();
         if (selected.Count == 0)
         {
-            InputStatusText = "请先勾选要监听的输入设备（可单选、多选或点「全选」）。";
+            InputStatusText = Loc.T("请先勾选要监听的输入设备（可单选、多选或点「全选」）。");
             return;
         }
 
@@ -1035,10 +1035,10 @@ public sealed partial class DriverPageViewModel
         _inputStreamCts = cts;
         IsInputStreaming = true;
         InputStatusText = listenAll
-            ? $"正在监听全部 {selected.Count} 个 /dev/input/event*（触摸屏幕或按键可观察实时事件）…"
+            ? Loc.F($"正在监听全部 {selected.Count} 个 /dev/input/event*（触摸屏幕或按键可观察实时事件）…")
             : selected.Count == 1
-                ? $"正在监听 {selected[0].EventPath}（{selected[0].Name}）…"
-                : $"正在监听已勾选的 {selected.Count} 个输入设备…";
+                ? Loc.F($"正在监听 {selected[0].EventPath}（{selected[0].Name}）…")
+                : Loc.F($"正在监听已勾选的 {selected.Count} 个输入设备…");
 
         try
         {
@@ -1082,16 +1082,16 @@ public sealed partial class DriverPageViewModel
             FlushInputStreamToUi();
             if (!res.Cancelled && !cts.IsCancellationRequested && !res.Succeeded)
             {
-                InputStatusText = "getevent 监听退出：" + res.FailureMessage;
+                InputStatusText = Loc.T("getevent 监听退出：") + res.FailureMessage;
             }
         }
         catch (OperationCanceledException)
         {
-            InputStatusText = "已停止输入事件监听。";
+            InputStatusText = Loc.T("已停止输入事件监听。");
         }
         catch (Exception ex)
         {
-            InputStatusText = "监听输入事件异常：" + ex.Message;
+            InputStatusText = Loc.T("监听输入事件异常：") + ex.Message;
         }
         finally
         {
@@ -1122,7 +1122,7 @@ public sealed partial class DriverPageViewModel
         try
         {
             InputStreamText = await _driver.CaptureDumpsysInputAsync(serial).ConfigureAwait(true);
-            InputStatusText = "已加载 dumpsys input 摘要（前 300 行）。";
+            InputStatusText = Loc.T("已加载 dumpsys input 摘要（前 300 行）。");
         }
         finally
         {
@@ -1156,7 +1156,7 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         IsBusy = true;
-        SensorStatusText = "正在解析 dumpsys sensorservice…";
+        SensorStatusText = Loc.T("正在解析 dumpsys sensorservice…");
         try
         {
             var report = await _driver.CaptureSensorServiceAsync(serial).ConfigureAwait(true);
@@ -1174,12 +1174,12 @@ public sealed partial class DriverPageViewModel
 
             ApplySensorFilter();
             var activeCount = _allSensors.Count(s => s.IsActive);
-            SensorStatusText = $"硬件传感器 {_allSensors.Count} 个 · 激活 {activeCount} 个 · 客户端连接 {report.ActiveConnections.Count} 个 · SensorPrivacy={report.SensorPrivacy}";
+            SensorStatusText = Loc.F($"硬件传感器 {_allSensors.Count} 个 · 激活 {activeCount} 个 · 客户端连接 {report.ActiveConnections.Count} 个 · SensorPrivacy={report.SensorPrivacy}");
             StatusBanner = SensorStatusText;
         }
         catch (Exception ex)
         {
-            SensorStatusText = "读取 SensorService 失败：" + ex.Message;
+            SensorStatusText = Loc.T("读取 SensorService 失败：") + ex.Message;
         }
         finally
         {
@@ -1236,14 +1236,14 @@ public sealed partial class DriverPageViewModel
         if (serial is null) return;
 
         IsBusy = true;
-        AudioStatusText = "正在探测声卡、/dev/snd 节点与 tinymix 语法…";
+        AudioStatusText = Loc.T("正在探测声卡、/dev/snd 节点与 tinymix 语法…");
         try
         {
             var snap = await _driver.CaptureAudioSnapshotAsync(serial, CurrentEnv).ConfigureAwait(true);
             if (snap.CardsStatus == DriverFieldStatus.TransportFailed)
             {
-                AudioStatusText = $"声卡读取失败：{snap.Meta.StandardError} 请确认设备在线后点「刷新声卡」。";
-                StatusBanner = "声卡读取失败";
+                AudioStatusText = Loc.F($"声卡读取失败：{snap.Meta.StandardError} 请确认设备在线后点「刷新声卡」。");
+                StatusBanner = Loc.T("声卡读取失败");
                 return;
             }
 
@@ -1269,14 +1269,14 @@ public sealed partial class DriverPageViewModel
             }
             else
             {
-                AudioStatusText = "未发现可用 ALSA 声卡节点。";
+                AudioStatusText = Loc.T("未发现可用 ALSA 声卡节点。");
             }
 
-            StatusBanner = $"声卡 {SoundCards.Count} 张 · 播放端点 {PlaybackEndpoints.Count} 个 · 录制端点 {CaptureEndpoints.Count} 个";
+            StatusBanner = Loc.F($"声卡 {SoundCards.Count} 张 · 播放端点 {PlaybackEndpoints.Count} 个 · 录制端点 {CaptureEndpoints.Count} 个");
         }
         catch (Exception ex)
         {
-            AudioStatusText = "探测音频子系统失败：" + ex.Message;
+            AudioStatusText = Loc.T("探测音频子系统失败：") + ex.Message;
         }
         finally
         {
@@ -1307,7 +1307,7 @@ public sealed partial class DriverPageViewModel
         }
         catch (Exception ex)
         {
-            AudioStatusText = "读取 tinymix 控件失败：" + ex.Message;
+            AudioStatusText = Loc.T("读取 tinymix 控件失败：") + ex.Message;
         }
         finally
         {
@@ -1347,7 +1347,7 @@ public sealed partial class DriverPageViewModel
     {
         if (_allMixerControls.Count == 0) return;
         _mixerBaseline = _allMixerControls.ToDictionary(c => c.CtlId, c => c.CurrentValue);
-        AudioStatusText = $"已保存当前 {_mixerBaseline.Count} 个 Mixer 控件作为对比基准。调节音频场景后点「刷新音频」即可对比差异。";
+        AudioStatusText = Loc.F($"已保存当前 {_mixerBaseline.Count} 个 Mixer 控件作为对比基准。调节音频场景后点「刷新音频」即可对比差异。");
     }
 
     [RelayCommand]
@@ -1383,7 +1383,7 @@ public sealed partial class DriverPageViewModel
             }
             else
             {
-                MessageBox.Show(msg, "写入 tinymix 失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(msg, Loc.T("写入 tinymix 失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         finally
@@ -1402,7 +1402,7 @@ public sealed partial class DriverPageViewModel
         var lines = (AudioRouteScript ?? string.Empty).Split('\n');
 
         IsBusy = true;
-        AudioRouteStatus = "正在备份原值并按序下发通路配置…";
+        AudioRouteStatus = Loc.T("正在备份原值并按序下发通路配置…");
         try
         {
             var res = await _driver.ApplyAudioRouteStepsAsync(serial, cardId, lines, DetectedTinyMixSyntax).ConfigureAwait(true);
@@ -1416,7 +1416,7 @@ public sealed partial class DriverPageViewModel
             }
 
             AudioRouteStatus = res.SummaryMessage;
-            ShellDrawer.EchoGuiCommand($"应用音频通路步骤 ({res.Steps.Count} 项)");
+            ShellDrawer.EchoGuiCommand(Loc.F($"应用音频通路步骤 ({res.Steps.Count} 项)"));
         }
         finally
         {
@@ -1431,7 +1431,7 @@ public sealed partial class DriverPageViewModel
         if (serial is null || _lastAppliedRouteSteps.Count == 0) return;
 
         IsBusy = true;
-        AudioRouteStatus = "正在按逆序恢复控件原值…";
+        AudioRouteStatus = Loc.T("正在按逆序恢复控件原值…");
         try
         {
             var res = await _driver.RestoreAudioRouteStepsAsync(serial, _lastAppliedRouteSteps, DetectedTinyMixSyntax).ConfigureAwait(true);
@@ -1445,7 +1445,7 @@ public sealed partial class DriverPageViewModel
             }
 
             AudioRouteStatus = res.SummaryMessage;
-            ShellDrawer.EchoGuiCommand("逆序恢复音频通路原值");
+            ShellDrawer.EchoGuiCommand(Loc.T("逆序恢复音频通路原值"));
         }
         finally
         {
@@ -1458,8 +1458,8 @@ public sealed partial class DriverPageViewModel
     {
         var dlg = new OpenFileDialog
         {
-            Title = "选择测试 WAV 音频文件（留空则自动生成 1kHz 标准正弦波）",
-            Filter = "WAV 音频 (*.wav)|*.wav|所有文件 (*.*)|*.*",
+            Title = Loc.T("选择测试 WAV 音频文件（留空则自动生成 1kHz 标准正弦波）"),
+            Filter = Loc.T("WAV 音频 (*.wav)|*.wav|所有文件 (*.*)|*.*"),
         };
         if (dlg.ShowDialog() == true)
         {
@@ -1498,7 +1498,7 @@ public sealed partial class DriverPageViewModel
         var ep = SelectedPlaybackEndpoint;
         if (serial is null || ep is null)
         {
-            MessageBox.Show("请先选择一个可用的播放 PCM 端点。", "音频播放", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("请先选择一个可用的播放 PCM 端点。"), Loc.T("音频播放"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -1516,7 +1516,7 @@ public sealed partial class DriverPageViewModel
         using var cts = new CancellationTokenSource();
         _audioPlayCts = cts;
         IsAudioPlaying = true;
-        PcmDiagnosticText = $"正在向 card {ep.CardId} device {ep.DeviceId} 推送并播放测试音频…\n";
+        PcmDiagnosticText = Loc.F($"正在向 card {ep.CardId} device {ep.DeviceId} 推送并播放测试音频…\n");
         ShellDrawer.EchoGuiCommand($"tinyplay <wav> -D {ep.CardId} -d {ep.DeviceId}");
 
         try
@@ -1556,10 +1556,10 @@ public sealed partial class DriverPageViewModel
 
             var dlg = new SaveFileDialog
             {
-                Title = "保存设备端录音 WAV 文件",
+                Title = Loc.T("保存设备端录音 WAV 文件"),
                 InitialDirectory = exportDir,
                 FileName = $"tinycap-c{_activeAudioCaptureSession.RemoteWavPath.GetHashCode():X4}-{DateTime.Now:yyyyMMdd-HHmmss}.wav",
-                Filter = "WAV 音频 (*.wav)|*.wav",
+                Filter = Loc.T("WAV 音频 (*.wav)|*.wav"),
                 DefaultExt = ".wav",
             };
 
@@ -1569,7 +1569,7 @@ public sealed partial class DriverPageViewModel
             }
 
             IsBusy = true;
-            AudioStatusText = "正在发送隔离 SIGINT 收尾信号并拉取校验 WAV 头…";
+            AudioStatusText = Loc.T("正在发送隔离 SIGINT 收尾信号并拉取校验 WAV 头…");
             var session = _activeAudioCaptureSession;
             var task = _activeAudioCaptureTask;
             _activeAudioCaptureSession = null;
@@ -1582,15 +1582,15 @@ public sealed partial class DriverPageViewModel
                 AudioStatusText = fin.SummaryMessage;
                 PcmDiagnosticText = fin.Inspection is null
                     ? fin.SummaryMessage
-                    : $"{fin.SummaryMessage}\nRIFF 诊断: {fin.Inspection.DiagnosticMessage}";
+                    : Loc.F($"{fin.SummaryMessage}\nRIFF 诊断: {fin.Inspection.DiagnosticMessage}");
 
                 if (fin.Succeeded)
                 {
-                    SavedFileNotice.Show("设备录音", fin.RepairedCopyPath ?? fin.OriginalFilePath);
+                    SavedFileNotice.Show(Loc.T("设备录音"), fin.RepairedCopyPath ?? fin.OriginalFilePath);
                 }
                 else
                 {
-                    MessageBox.Show(fin.SummaryMessage, "录音拉取失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(fin.SummaryMessage, Loc.T("录音拉取失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             finally
@@ -1605,7 +1605,7 @@ public sealed partial class DriverPageViewModel
         var ep = SelectedCaptureEndpoint;
         if (serial is null || ep is null)
         {
-            MessageBox.Show("请先选择一个支持录制的 PCM 端点。", "设备端录音", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.T("请先选择一个支持录制的 PCM 端点。"), Loc.T("设备端录音"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -1634,7 +1634,7 @@ public sealed partial class DriverPageViewModel
             }
             else
             {
-                MessageBox.Show(msg, "启动录音失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(msg, Loc.T("启动录音失败"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         finally

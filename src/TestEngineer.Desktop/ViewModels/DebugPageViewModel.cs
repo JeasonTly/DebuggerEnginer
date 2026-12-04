@@ -13,35 +13,34 @@ using TestEngineer.Desktop.Views;
 namespace TestEngineer.Desktop.ViewModels;
 
 /// <summary>调试页分类轨项。</summary>
-public sealed partial class DebugCategoryItem : ObservableObject
+public sealed partial class DebugCategoryItem : LocalizedObservableObject
 {
     public DebugCategoryItem(string key, string label)
     {
         Key = key;
-        Label = label;
+        _label = label;
     }
 
     public string Key { get; }
-    public string Label { get; }
+    private readonly string _label;
+    public string Label => Loc.T(_label);
 
     [ObservableProperty] private bool _isSelected;
 }
 
 /// <summary>调试指令行（标题 + 命令摘要 + 执行/配置）。</summary>
-public sealed partial class DebugCommandItemViewModel : ObservableObject
+public sealed partial class DebugCommandItemViewModel : LocalizedObservableObject
 {
     public DebugCommandItemViewModel(DebugCommandDefinition definition)
     {
         Definition = definition;
-        Title = definition.Title;
         CommandSummary = BuildSummary(definition);
-        ActionLabel = definition.Kind is "monkey-stop" ? "停止" : NeedsConfig(definition) ? "配置" : "执行";
     }
 
     public DebugCommandDefinition Definition { get; }
-    public string Title { get; }
+    public string Title => Loc.T(Definition.Title);
     public string CommandSummary { get; private set; }
-    public string ActionLabel { get; }
+    public string ActionLabel => Definition.Kind is "monkey-stop" ? Loc.T("停止") : NeedsConfig(Definition) ? Loc.T("配置") : Loc.T("执行");
 
     [ObservableProperty] private bool _isEnabled = true;
     [ObservableProperty] private string? _disabledReason;
@@ -69,6 +68,7 @@ public sealed partial class DebugCommandItemViewModel : ObservableObject
     {
         if (d.ParameterList.Count > 0) return true;
         return d.Kind is "monkey-app" or "monkey-system" or "export-logs" or "bugreport"
+            or "sprd-unlock" or "sprd-lock" or "mtk-unlock" or "mtk-lock" or "qcom-unlock" or "qcom-lock"
             or "am-force-stop" or "pm-path" or "pm-clear";
     }
 
@@ -76,15 +76,15 @@ public sealed partial class DebugCommandItemViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(d.Description))
         {
-            return d.Description;
+            return Loc.T(d.Description);
         }
 
         return d.Kind switch
         {
             "screencap" => "screencap + pull",
-            "export-logs" => "logcat + bugreport + 平台日志 → 型号_日期.zip",
+            "export-logs" => Loc.T("logcat + bugreport + 平台日志 → 型号_日期.zip"),
             "bugreport" => "adb bugreport <path.zip>",
-            "monkey-app" => "从全部应用中选择 · 有图标优先",
+            "monkey-app" => Loc.T("从全部应用中选择 · 有图标优先"),
             "monkey-system" => "monkey --throttle 300 -v <events>",
             "am-force-stop" => "am force-stop <pkg>",
             "pm-path" => "pm path <pkg>",
@@ -95,7 +95,7 @@ public sealed partial class DebugCommandItemViewModel : ObservableObject
     }
 }
 
-public sealed partial class DebugPageViewModel : ObservableObject
+public sealed partial class DebugPageViewModel : LocalizedObservableObject
 {
     private static readonly string[] PreferredCategoryOrder =
         ["诊断查询", "日志管理", "现场条件", "应用", "显示按键", "设置菜单", "Monkey"];
@@ -109,11 +109,12 @@ public sealed partial class DebugPageViewModel : ObservableObject
     private readonly DispatcherTimer _taskTimer;
     private readonly List<ActiveRun> _runs = [];
 
-    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps)
+    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps, IAppSettings settings)
     {
         _devices = devices;
         _debug = debug;
         _apps = apps;
+        _bootloaderSettings = settings;
         _taskTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _taskTimer.Tick += (_, _) => RefreshTaskClock();
 
@@ -134,7 +135,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
     public ObservableCollection<DebugCommandItemViewModel> FilteredCommands { get; } = [];
 
     [ObservableProperty] private string _selectedCategory = "";
-    [ObservableProperty] private string _status = "快捷操作 · 结果弹窗 · 作用于当前设备";
+    [ObservableProperty] private string _status = Loc.T("快捷操作 · 结果弹窗 · 作用于当前设备");
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _taskTitle = "";
     [ObservableProperty] private string _taskDetail = "";
@@ -167,7 +168,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
         var run = _runs[0];
         run.HoldDetail = true;
-        run.Detail = "正在取消…";
+        run.Detail = Loc.T("正在取消…");
         TaskDetail = run.Detail;
         run.Cts.Cancel();
     }
@@ -183,11 +184,16 @@ public sealed partial class DebugPageViewModel : ObservableObject
         }
 
         var cmd = item.Definition;
+        if (cmd.Kind is "sprd-unlock" or "sprd-lock" or "mtk-unlock" or "mtk-lock" or "qcom-unlock" or "qcom-lock")
+        {
+            await RunBootloaderAsync(cmd);
+            return;
+        }
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            Status = "设备已断开";
-            ModalSession.Alert("设备已断开，无法执行指令。", "调试指令", MessageBoxButton.OK, MessageBoxImage.Information);
+            Status = Loc.T("设备已断开");
+            ModalSession.Alert(Loc.T("设备已断开，无法执行指令。"), Loc.T("调试指令"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -223,7 +229,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
                 }
                 else
                 {
-                    var entered = PromptText(cmd.Title, parameter.Label, parameter.DefaultValue);
+                    var entered = PromptText(Loc.T(cmd.Title), Loc.T(parameter.Label), parameter.DefaultValue);
                     if (entered is null)
                     {
                         return;
@@ -237,7 +243,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
                     if (text.Length == 0)
                     {
-                        Status = "缺少" + parameter.Label;
+                        Status = Loc.T("缺少") + Loc.T(parameter.Label);
                         return;
                     }
                 }
@@ -257,15 +263,15 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
         if (cmd.IsDangerous)
         {
-            if (ModalSession.Alert($"确认执行危险指令：{cmd.Title}？", "确认", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (ModalSession.Alert(Loc.F($"确认执行危险指令：{Loc.T(cmd.Title)}？"), Loc.T("确认"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
                 return;
             }
         }
 
-        var run = BeginTask($"执行 {cmd.Title}", indeterminate: true);
+        var run = BeginTask(Loc.F($"执行 {Loc.T(cmd.Title)}"), indeterminate: true);
         var token = run.Cts.Token;
-        Status = $"执行 {cmd.Title}…";
+        Status = Loc.F($"执行 {Loc.T(cmd.Title)}…");
         var capture = new Capture { Run = run };
         var echo = BuildEcho(serial, cmd, parameters);
         AppendCaptured(capture, echo);
@@ -278,24 +284,24 @@ public sealed partial class DebugPageViewModel : ObservableObject
             }
 
             Status = result.Cancelled
-                ? "已取消"
+                ? Loc.T("已取消")
                 : result.Succeeded
-                    ? (cmd.SilentResult ? $"已执行 {cmd.Title}" : "完成")
-                    : ("失败：" + result.FailureMessage);
+                    ? (cmd.SilentResult ? Loc.F($"已执行 {Loc.T(cmd.Title)}") : Loc.T("完成"))
+                    : (Loc.T("失败：") + result.FailureMessage);
             var shown = cmd.Id == "top-activity"
                 ? ForegroundComponentParser.Format(string.IsNullOrWhiteSpace(result.CombinedOutput) ? capture.Buffer.ToString() : result.CombinedOutput)
                 : capture.Buffer.ToString();
-            ShowIfNeeded(cmd, cmd.Title, shown);
+            ShowIfNeeded(cmd, Loc.T(cmd.Title), shown);
         }
         catch (OperationCanceledException)
         {
-            Status = "已取消";
-            ShowIfNeeded(cmd, cmd.Title, capture.Buffer.ToString() + Environment.NewLine + "已取消");
+            Status = Loc.T("已取消");
+            ShowIfNeeded(cmd, Loc.T(cmd.Title), capture.Buffer.ToString() + Environment.NewLine + Loc.T("已取消"));
         }
         catch (Exception ex)
         {
-            Status = "异常：" + ex.Message;
-            ShowIfNeeded(cmd, cmd.Title, echo + Environment.NewLine + ex);
+            Status = Loc.T("异常：") + ex.Message;
+            ShowIfNeeded(cmd, Loc.T(cmd.Title), echo + Environment.NewLine + ex);
         }
         finally
         {
@@ -319,20 +325,20 @@ public sealed partial class DebugPageViewModel : ObservableObject
             MonkeyPackage = package;
         }
 
-        var minutesText = PromptText(systemWide ? "系统 Monkey" : "应用 Monkey", "时长（分钟）", MonkeyMinutes.ToString());
+        var minutesText = PromptText(systemWide ? Loc.T("系统 Monkey") : Loc.T("应用 Monkey"), Loc.T("时长（分钟）"), MonkeyMinutes.ToString());
         if (!int.TryParse(minutesText, out var minutes) || minutes < 1)
         {
-            Status = "时长无效";
+            Status = Loc.T("时长无效");
             return;
         }
 
         MonkeyMinutes = minutes;
-        var seedText = PromptText(systemWide ? "系统 Monkey" : "应用 Monkey", "Seed（可空）", "42");
+        var seedText = PromptText(systemWide ? Loc.T("系统 Monkey") : Loc.T("应用 Monkey"), Loc.T("Seed（可空）"), "42");
         long? seed = long.TryParse(seedText, out var s) ? s : null;
 
         var confirm = systemWide
-            ? $"确认对整机运行 Monkey {minutes} 分钟？（高危）"
-            : $"对 {displayName}（{package}）跑 Monkey {minutes} 分钟？";
+            ? Loc.F($"确认对整机运行 Monkey {minutes} 分钟？（高危）")
+            : Loc.F($"对 {displayName}（{package}）跑 Monkey {minutes} 分钟？");
         if (ModalSession.Alert(confirm, "Monkey", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
             return;
@@ -340,13 +346,13 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
         if (_runs.Any(r => r.IsMonkey && !r.Cts.IsCancellationRequested))
         {
-            Status = "已有 Monkey 在运行";
+            Status = Loc.T("已有 Monkey 在运行");
             return;
         }
 
-        var run = BeginTask($"Monkey {minutes} 分钟", indeterminate: false, monkey: true);
+        var run = BeginTask(Loc.F($"Monkey {minutes} 分钟"), indeterminate: false, monkey: true);
         var token = run.Cts.Token;
-        Status = "Monkey 运行中…";
+        Status = Loc.T("Monkey 运行中…");
         var progress = new Progress<RunningTaskState>(state => ApplyTaskProgress(run, state));
         var capture = new Capture { Run = run };
         try
@@ -359,17 +365,17 @@ public sealed partial class DebugPageViewModel : ObservableObject
                 token);
             if (capture.Buffer.Length == 0) AppendCaptured(capture, result.Command.CombinedOutput);
             AppendCaptured(capture, $"crash={result.CrashCount} anr={result.AnrCount} byDuration={result.StoppedByDuration}");
-            Status = $"Monkey 结束 · crash={result.CrashCount} anr={result.AnrCount}";
-            ShowResult(systemWide ? "系统 Monkey" : "应用 Monkey", capture.Buffer.ToString());
+            Status = Loc.F($"Monkey 结束 · crash={result.CrashCount} anr={result.AnrCount}");
+            ShowResult(systemWide ? Loc.T("系统 Monkey") : Loc.T("应用 Monkey"), capture.Buffer.ToString());
         }
         catch (OperationCanceledException)
         {
-            Status = "Monkey 已取消";
-            ShowResult("Monkey", capture.Buffer.ToString() + Environment.NewLine + "已取消");
+            Status = Loc.T("Monkey 已取消");
+            ShowResult("Monkey", capture.Buffer.ToString() + Environment.NewLine + Loc.T("已取消"));
         }
         catch (Exception ex)
         {
-            Status = "Monkey 失败：" + ex.Message;
+            Status = Loc.T("Monkey 失败：") + ex.Message;
             ShowResult("Monkey", ex.ToString());
         }
         finally
@@ -383,7 +389,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
     private async Task<AppPackage?> PickMonkeyAppAsync()
     {
-        var run = BeginTask("读取应用列表", indeterminate: true);
+        var run = BeginTask(Loc.T("读取应用列表"), indeterminate: true);
         var token = run.Cts.Token;
         IReadOnlyList<AppPackage> apps;
         try
@@ -397,8 +403,8 @@ public sealed partial class DebugPageViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Status = "应用列表加载失败：" + ex.Message;
-            ModalSession.Alert("读取应用列表失败：" + ex.Message, "选择应用", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Status = Loc.T("应用列表加载失败：") + ex.Message;
+            ModalSession.Alert(Loc.T("读取应用列表失败：") + ex.Message, Loc.T("选择应用"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return null;
         }
         finally
@@ -408,8 +414,8 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
         if (apps.Count == 0)
         {
-            Status = "没有可选择的应用";
-            ModalSession.Alert("当前设备没有可选择的应用。", "选择应用", MessageBoxButton.OK, MessageBoxImage.Information);
+            Status = Loc.T("没有可选择的应用");
+            ModalSession.Alert(Loc.T("当前设备没有可选择的应用。"), Loc.T("选择应用"), MessageBoxButton.OK, MessageBoxImage.Information);
             return null;
         }
 
@@ -427,8 +433,8 @@ public sealed partial class DebugPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            Status = "设备已断开";
-            ModalSession.Alert("设备已断开，无法停止 Monkey。", "停止 Monkey", MessageBoxButton.OK, MessageBoxImage.Information);
+            Status = Loc.T("设备已断开");
+            ModalSession.Alert(Loc.T("设备已断开，无法停止 Monkey。"), Loc.T("停止 Monkey"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -437,7 +443,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
         if (local is not null)
         {
             local.HoldDetail = true;
-            local.Detail = "正在停止 Monkey…";
+            local.Detail = Loc.T("正在停止 Monkey…");
             if (_runs.Count > 0 && ReferenceEquals(_runs[0], local))
             {
                 TaskDetail = local.Detail;
@@ -454,11 +460,11 @@ public sealed partial class DebugPageViewModel : ObservableObject
                 return;
             }
 
-            Status = result.Succeeded ? "Monkey 已停止" : ("停止失败：" + result.FailureMessage);
+            Status = result.Succeeded ? Loc.T("Monkey 已停止") : (Loc.T("停止失败：") + result.FailureMessage);
         }
         catch (Exception ex)
         {
-            Status = "停止 Monkey 失败：" + ex.Message;
+            Status = Loc.T("停止 Monkey 失败：") + ex.Message;
         }
     }
 
@@ -468,7 +474,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
         var serial = _devices.Current?.Serial;
         if (string.IsNullOrWhiteSpace(serial) || _devices.Current?.IsOnline != true)
         {
-            Status = "设备未连接";
+            Status = Loc.T("设备未连接");
             return;
         }
 
@@ -478,33 +484,33 @@ public sealed partial class DebugPageViewModel : ObservableObject
         var stamp = DateTime.Now.ToString("yyyyMMdd");
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "导出日志包（logcat / bugreport / 平台日志）",
+            Title = Loc.T("导出日志包（logcat / bugreport / 平台日志）"),
             Filter = "Zip|*.zip",
             InitialDirectory = DefaultExportDirectory(),
             FileName = $"{model}_{stamp}.zip",
         };
         if (ModalSession.Show(dlg) != true) return;
 
-        var run = BeginTask("导出日志包", indeterminate: true);
+        var run = BeginTask(Loc.T("导出日志包"), indeterminate: true);
         var token = run.Cts.Token;
-        Status = "导出日志包（含 bugreport 与平台日志，可能较久）…";
+        Status = Loc.T("导出日志包（含 bugreport 与平台日志，可能较久）…");
         var progress = new Progress<RunningTaskState>(state => ApplyTaskProgress(run, state));
         try
         {
             var result = await _debug.ExportLogcatZipAsync(serial, dlg.FileName, progress, token);
-            Status = result.Cancelled ? "已取消" : result.Succeeded ? ("已导出：" + dlg.FileName) : ("失败：" + result.FailureMessage);
-            ShowResult("导出日志包并压缩",
+            Status = result.Cancelled ? Loc.T("已取消") : result.Succeeded ? (Loc.T("已导出：") + dlg.FileName) : (Loc.T("失败：") + result.FailureMessage);
+            ShowResult(Loc.T("导出日志包并压缩"),
                 $"$ adb -s {serial} … → {dlg.FileName}\n\n{result.CombinedOutput}");
         }
         catch (OperationCanceledException)
         {
-            Status = "日志包已取消";
-            ShowResult("导出日志包", "已取消");
+            Status = Loc.T("日志包已取消");
+            ShowResult(Loc.T("导出日志包"), Loc.T("已取消"));
         }
         catch (Exception ex)
         {
-            Status = "日志包导出异常：" + ex.Message;
-            ShowResult("导出日志包", ex.ToString());
+            Status = Loc.T("日志包导出异常：") + ex.Message;
+            ShowResult(Loc.T("导出日志包"), ex.ToString());
         }
         finally
         {
@@ -558,7 +564,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
     private void PublishRun(ActiveRun run)
     {
-        TaskTitle = _runs.Count <= 1 ? run.Title : $"{run.Title} · 另有 {_runs.Count - 1} 条";
+        TaskTitle = _runs.Count <= 1 ? run.Title : Loc.F($"{run.Title} · 另有 {_runs.Count - 1} 条");
         TaskIndeterminate = run.Indeterminate;
         TaskProgress = run.Progress;
         TaskDetail = run.Detail;
@@ -573,6 +579,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
         }
 
         var run = _runs[0];
+        if (run.PersistentDetail) return;
         if (run.HoldDetail)
         {
             run.HoldDetail = false;
@@ -586,8 +593,8 @@ public sealed partial class DebugPageViewModel : ObservableObject
 
         var elapsed = DateTime.UtcNow - run.StartedUtc;
         run.Detail = string.IsNullOrEmpty(run.LastLine)
-            ? $"已运行 {elapsed:mm\\:ss}"
-            : $"已运行 {elapsed:mm\\:ss} · {run.LastLine}";
+            ? Loc.F($"已运行 {elapsed:mm\\:ss}")
+            : Loc.F($"已运行 {elapsed:mm\\:ss} · {run.LastLine}");
         TaskDetail = run.Detail;
     }
 
@@ -603,7 +610,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
             if (!capture.Truncated)
             {
                 capture.Truncated = true;
-                capture.Buffer.AppendLine("…后续输出已省略");
+                capture.Buffer.AppendLine(Loc.T("…后续输出已省略"));
             }
         }
         else
@@ -657,8 +664,9 @@ public sealed partial class DebugPageViewModel : ObservableObject
         public string LastLine = "";
         public bool Indeterminate { get; set; } = true;
         public double Progress { get; set; }
-        public string Detail { get; set; } = "已运行 00:00";
+        public string Detail { get; set; } = Loc.T("已运行 00:00");
         public bool HoldDetail { get; set; }
+        public bool PersistentDetail { get; set; }
     }
 
     private sealed class Capture
@@ -676,10 +684,15 @@ public sealed partial class DebugPageViewModel : ObservableObject
         {
             var def = item.Definition;
             var baseSummary = DebugCommandItemViewModel.BuildSummary(def);
+            if (def.Kind is "sprd-unlock" or "sprd-lock" or "mtk-unlock" or "mtk-lock" or "qcom-unlock" or "qcom-lock")
+            {
+                item.SetAvailable(baseSummary);
+                continue;
+            }
             if (!online)
             {
                 item.IsEnabled = false;
-                item.DisabledReason = "设备已断开";
+                item.DisabledReason = Loc.T("设备已断开");
                 continue;
             }
 
@@ -698,12 +711,12 @@ public sealed partial class DebugPageViewModel : ObservableObject
                 }
                 else
                 {
-                    item.SetUnavailable($"OEM={def.WhenPackageExists} 未检测到");
+                    item.SetUnavailable(Loc.F($"OEM={def.WhenPackageExists} 未检测到"));
                 }
             }
             catch
             {
-                item.SetUnavailable($"OEM={def.WhenPackageExists} 未检测到");
+                item.SetUnavailable(Loc.F($"OEM={def.WhenPackageExists} 未检测到"));
             }
         }
     }
@@ -797,7 +810,7 @@ public sealed partial class DebugPageViewModel : ObservableObject
     {
         if (output.Length > MaxResultChars)
         {
-            output = output[..MaxResultChars] + Environment.NewLine + "…输出过长，已截断显示。";
+            output = output[..MaxResultChars] + Environment.NewLine + Loc.T("…输出过长，已截断显示。");
         }
 
         ModalSession.Show(new CommandResultWindow(title, output));
@@ -832,9 +845,9 @@ public sealed partial class DebugPageViewModel : ObservableObject
             Margin = new Thickness(0, 16, 0, 0),
         };
         System.Windows.Controls.DockPanel.SetDock(buttons, System.Windows.Controls.Dock.Bottom);
-        var cancelBtn = new System.Windows.Controls.Button { Content = "取消", Margin = new Thickness(0, 0, 8, 0), MinWidth = 72 };
+        var cancelBtn = new System.Windows.Controls.Button { Content = Loc.T("取消"), Margin = new Thickness(0, 0, 8, 0), MinWidth = 72 };
         cancelBtn.Click += (_, _) => dialog.Close();
-        var okBtn = new System.Windows.Controls.Button { Content = "开始", MinWidth = 72, Style = (Style)Application.Current.FindResource("Button.Primary") };
+        var okBtn = new System.Windows.Controls.Button { Content = Loc.T("开始"), MinWidth = 72, Style = (Style)Application.Current.FindResource("Button.Primary") };
         okBtn.Click += (_, _) => { ok = true; dialog.Close(); };
         buttons.Children.Add(cancelBtn);
         buttons.Children.Add(okBtn);

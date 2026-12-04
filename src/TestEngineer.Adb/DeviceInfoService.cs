@@ -90,7 +90,7 @@ public sealed class DeviceInfoService : IDeviceInfoService
         // 回环地址不算对外 IP。
         var ip = wifiInfo?.Ip ?? (primary?.Name == "lo" ? null : primary?.Ipv4);
         var networkType = activeType
-            ?? (connectivity.Result is not null ? (ip is not null ? "UNKNOWN" : "无连接") : null);
+            ?? (connectivity.Result is not null ? (ip is not null ? "UNKNOWN" : Loc.T("无连接")) : null);
 
         return new DeviceSnapshot
         {
@@ -171,7 +171,7 @@ public sealed class DeviceInfoService : IDeviceInfoService
                 warnings.Enqueue($"{label}: {result.FailureMessage}");
             }
 
-            _logger.LogDebug("设备 {Serial} 采集 {Label} 失败：{Message}", serial, label, result.FailureMessage);
+            _logger.LogDebug(Loc.T("设备 {Serial} 采集 {Label} 失败：{Message}"), serial, label, result.FailureMessage);
             return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

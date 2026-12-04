@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -673,7 +673,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                _viewModel.MirrorStatus = "启动失败：" + ex.Message;
+                _viewModel.MirrorStatus = Loc.T("启动失败：") + ex.Message;
             }
         }
 
@@ -691,7 +691,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _viewModel.MirrorStatus = "启动失败：" + ex.Message;
+            _viewModel.MirrorStatus = Loc.T("启动失败：") + ex.Message;
         }
 
         UpdateLayout();

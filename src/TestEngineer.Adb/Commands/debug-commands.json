@@ -1,6 +1,13 @@
 {
   "version": 1,
   "commands": [
+    { "id": "reboot-bootloader-direct", "title": "重启到 Bootloader", "category": "解锁与上锁", "description": "adb reboot bootloader · 重启后可执行 fastboot 操作", "args": ["reboot", "bootloader"], "dangerous": true },
+    { "id": "bootloader.sprd.unlock", "title": "展讯解锁 Bootloader", "category": "解锁与上锁", "description": "读取 token · 选择机型 PEM 签名 · 音量－确认", "kind": "sprd-unlock", "dangerous": true },
+    { "id": "bootloader.sprd.lock", "title": "展讯上锁 Bootloader", "category": "解锁与上锁", "description": "fastboot flashing lock · 启用启动验证", "kind": "sprd-lock", "dangerous": true },
+    { "id": "bootloader.mtk.unlock", "title": "MTK 解锁 Bootloader", "category": "解锁与上锁", "description": "fastboot flashing unlock · 音量＋确认", "kind": "mtk-unlock", "dangerous": true },
+    { "id": "bootloader.mtk.lock", "title": "MTK 上锁 Bootloader", "category": "解锁与上锁", "description": "fastboot flashing lock · 启用启动验证", "kind": "mtk-lock", "dangerous": true },
+    { "id": "bootloader.qcom.unlock", "title": "高通解锁 Bootloader", "category": "解锁与上锁", "description": "fastboot flashing unlock · 音量＋/－选择 · 电源键确认 · 设备自行重启", "kind": "qcom-unlock", "dangerous": true },
+    { "id": "bootloader.qcom.lock", "title": "高通上锁 Bootloader", "category": "解锁与上锁", "description": "fastboot flashing lock · 音量＋/－选择 · 电源键确认 · 设备自行重启", "kind": "qcom-lock", "dangerous": true },
     {
       "id": "top-activity",
       "category": "诊断查询",

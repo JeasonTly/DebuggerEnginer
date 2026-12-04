@@ -213,10 +213,10 @@ internal static class ExplorerDragOut
                 var paths = _prepare(progress, _cancel.Token).GetAwaiter().GetResult().ToArray();
                 if (paths.Length == 0)
                 {
-                    throw new InvalidOperationException("没有可拖出的文件。");
+                    throw new InvalidOperationException(Loc.T("没有可拖出的文件。"));
                 }
 
-                _dispatcher.BeginInvoke(() => _window?.ShowCompleted($"已取出 {paths.Length} 项"));
+                _dispatcher.BeginInvoke(() => _window?.ShowCompleted(Loc.F($"已取出 {paths.Length} 项")));
                 return paths;
             }
             catch (Exception ex) when (ex.GetBaseException() is not OperationCanceledException)
@@ -224,7 +224,7 @@ internal static class ExplorerDragOut
                 var message = ex.GetBaseException().Message;
                 if (string.IsNullOrWhiteSpace(message))
                 {
-                    message = "拖出失败。";
+                    message = Loc.T("拖出失败。");
                 }
 
                 _dispatcher.BeginInvoke(() => _window?.ShowFailure(message));
@@ -394,7 +394,7 @@ internal static class ExplorerDragOut
         var handle = GlobalAlloc(Ghnd, (nuint)bytes.Length);
         if (handle == IntPtr.Zero)
         {
-            throw new COMException("无法分配拖放数据。", EFail);
+            throw new COMException(Loc.T("无法分配拖放数据。"), EFail);
         }
 
         var locked = GlobalLock(handle);

@@ -34,6 +34,9 @@
 
   <!-- 随包工具：从仓库 tools/third-party 复制到输出目录，便于 ToolLocator 向上查找 -->
   <ItemGroup>
+    <Content Include="..\..\tools\third-party\sprd-fastboot\**\*"
+             Link="tools\third-party\sprd-fastboot\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\tools\third-party\platform-tools\**\*"
              Link="tools\third-party\platform-tools\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"

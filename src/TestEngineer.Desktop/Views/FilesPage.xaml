@@ -178,30 +178,30 @@
             Background="{DynamicResource Brush.Surface}">
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Bottom" Margin="0,0,16,0">
-          <TextBlock Text="文件管理" Style="{StaticResource Text.PageTitle}" />
-          <TextBlock Text="双击进入目录 · 长按进入多选 · 拖到资源管理器导出 · 右键操作"
+          <TextBlock Text="{DynamicResource Loc.b3bd5ac7cc4d668b}" Style="{StaticResource Text.PageTitle}" />
+          <TextBlock Text="{DynamicResource Loc.f6e043dc3c4a79b0}"
                      Style="{StaticResource Text.PageSubtitle}" />
         </StackPanel>
         <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                    Orientation="Horizontal">
-          <Button Content="粘贴" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+          <Button Content="{DynamicResource Loc.33517926747180e6}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                   Command="{Binding PasteCommand}"
                   ToolTip="{Binding PasteToolTip}"
-                  AutomationProperties.Name="粘贴" />
-          <Button Content="新建" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+                  AutomationProperties.Name="{DynamicResource Loc.33517926747180e6}" />
+          <Button Content="{DynamicResource Loc.50ef2f4cf6a46924}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                   Command="{Binding CreateFolderCommand}"
                   ToolTip="{Binding WriteToolTip}"
-                  AutomationProperties.Name="新建" />
-          <Button Content="上传" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+                  AutomationProperties.Name="{DynamicResource Loc.50ef2f4cf6a46924}" />
+          <Button Content="{DynamicResource Loc.9e07e3c0532d4976}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                   Command="{Binding ImportLocalCommand}"
                   ToolTip="{Binding WriteToolTip}"
-                  AutomationProperties.Name="上传" />
-          <Button Content="清空选中" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
+                  AutomationProperties.Name="{DynamicResource Loc.9e07e3c0532d4976}" />
+          <Button Content="{DynamicResource Loc.6df6c3e2a1d954be}" Margin="0,0,8,0" Style="{StaticResource Button.Secondary}"
                   Command="{Binding ClearSelectionCommand}"
-                  AutomationProperties.Name="清空选中" />
-          <Button Content="导出选中" Style="{StaticResource Button.Primary}"
+                  AutomationProperties.Name="{DynamicResource Loc.6df6c3e2a1d954be}" />
+          <Button Content="{DynamicResource Loc.9b90a385000093cc}" Style="{StaticResource Button.Primary}"
                   Command="{Binding ExportSelectionCommand}"
-                  AutomationProperties.Name="导出选中" />
+                  AutomationProperties.Name="{DynamicResource Loc.9b90a385000093cc}" />
         </WrapPanel>
       </DockPanel>
     </Border>
@@ -226,43 +226,43 @@
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                   CornerRadius="6" Padding="12">
             <StackPanel>
-              <TextBlock Text="导入" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{DynamicResource Loc.576d81bb0631b165}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,8" />
-              <TextBlock Text="批量推送到当前可写目录" FontSize="12"
+              <TextBlock Text="{DynamicResource Loc.9297b071fd9be1db}" FontSize="12"
                          Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
-              <Button Content="选择文件" Margin="0,8,0,0" HorizontalAlignment="Left"
+              <Button Content="{DynamicResource Loc.822fb37dba29381a}" Margin="0,8,0,0" HorizontalAlignment="Left"
                       Style="{StaticResource Button.Primary}"
                       Command="{Binding ImportLocalCommand}"
                       ToolTip="{Binding WriteToolTip}"
-                      AutomationProperties.Name="选择文件" />
+                      AutomationProperties.Name="{DynamicResource Loc.822fb37dba29381a}" />
             </StackPanel>
           </Border>
           <Border Grid.Column="2" Background="{DynamicResource Brush.Surface}"
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                   CornerRadius="6" Padding="12">
             <StackPanel>
-              <TextBlock Text="缺陷证据包" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{DynamicResource Loc.72aa80e6110ba615}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,8" />
-              <TextBlock Text="截图 + 录屏 + logcat → ZIP" FontSize="12"
+              <TextBlock Text="{DynamicResource Loc.9154ddfb8c2e27c1}" FontSize="12"
                          Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
-              <Button Content="导出证据包" Margin="0,8,0,0" HorizontalAlignment="Left"
+              <Button Content="{DynamicResource Loc.4a6f0a0b410fb664}" Margin="0,8,0,0" HorizontalAlignment="Left"
                       Style="{StaticResource Button.Primary}"
                       Command="{Binding ExportEvidencePackCommand}"
-                      AutomationProperties.Name="导出证据包" />
+                      AutomationProperties.Name="{DynamicResource Loc.4a6f0a0b410fb664}" />
             </StackPanel>
           </Border>
           <Border Grid.Column="4" Background="{DynamicResource Brush.Surface}"
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                   CornerRadius="6" Padding="12">
             <StackPanel>
-              <TextBlock Text="系统信息" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{DynamicResource Loc.3fa4b23d8bce61c3}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,8" />
-              <TextBlock Text="getprop / dumpsys 摘要导出（文件导出用右键或工具栏）" FontSize="12"
+              <TextBlock Text="{DynamicResource Loc.ef9ffe73470a0eb7}" FontSize="12"
                          Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" />
-              <Button Content="导出系统信息" Margin="0,8,0,0" HorizontalAlignment="Left"
+              <Button Content="{DynamicResource Loc.615b1595779cb2bc}" Margin="0,8,0,0" HorizontalAlignment="Left"
                       Style="{StaticResource Button.Secondary}"
                       Command="{Binding ExportSystemInfoCommand}"
-                      AutomationProperties.Name="导出系统信息" />
+                      AutomationProperties.Name="{DynamicResource Loc.615b1595779cb2bc}" />
             </StackPanel>
           </Border>
         </Grid>
@@ -280,15 +280,15 @@
                          Foreground="{DynamicResource Brush.AccentText}" />
             </Border>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Content="查看列表" Style="{StaticResource Button.Ghost}"
+              <Button Content="{DynamicResource Loc.92d68e72e4c42bd2}" Style="{StaticResource Button.Ghost}"
                       Command="{Binding ViewSelectionCommand}"
-                      AutomationProperties.Name="查看列表" />
-              <Button Content="删除" Margin="4,0,0,0" Style="{StaticResource Button.Danger}"
+                      AutomationProperties.Name="{DynamicResource Loc.92d68e72e4c42bd2}" />
+              <Button Content="{DynamicResource Loc.2f9daa828907b93f}" Margin="4,0,0,0" Style="{StaticResource Button.Danger}"
                       Command="{Binding DeleteSelectionCommand}"
-                      AutomationProperties.Name="删除选中" />
-              <Button Content="取消" Margin="4,0,0,0" Style="{StaticResource Button.Ghost}"
+                      AutomationProperties.Name="{DynamicResource Loc.469f67cf665e1add}" />
+              <Button Content="{DynamicResource Loc.2cd0f3be8738a86c}" Margin="4,0,0,0" Style="{StaticResource Button.Ghost}"
                       Command="{Binding ClearSelectionCommand}"
-                      AutomationProperties.Name="取消多选" />
+                      AutomationProperties.Name="{DynamicResource Loc.9b5ee88e58d0a2ab}" />
             </StackPanel>
             <TextBlock Text="{Binding SelectionPathsSummary}" FontSize="11"
                        FontFamily="{StaticResource Font.Mono}"
@@ -306,9 +306,9 @@
                      StrokeDashArray="3 2"
                      Fill="{DynamicResource Brush.Surface}" />
           <DockPanel Margin="10,6">
-            <Button DockPanel.Dock="Right" Content="清除剪贴板" Style="{StaticResource Button.Ghost}"
+            <Button DockPanel.Dock="Right" Content="{DynamicResource Loc.16f1b1e314ffcdc6}" Style="{StaticResource Button.Ghost}"
                     Command="{Binding ClearClipboardCommand}"
-                    AutomationProperties.Name="清除剪贴板" />
+                    AutomationProperties.Name="{DynamicResource Loc.16f1b1e314ffcdc6}" />
             <TextBlock Text="{Binding ClipboardSummary}" FontSize="12"
                        Foreground="{DynamicResource Brush.TextSecondary}"
                        VerticalAlignment="Center" />
@@ -328,14 +328,14 @@
                   BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
                   CornerRadius="6" Padding="12">
             <StackPanel>
-              <TextBlock Text="入口" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{DynamicResource Loc.1a7930272017090b}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,8" />
               <Button Style="{StaticResource RootEntryButton}"
                       Command="{Binding UseSdcardCommand}"
                       Selector.IsSelected="{Binding RootMode, Converter={StaticResource StrEq}, ConverterParameter=sdcard, Mode=OneWay}"
-                      AutomationProperties.Name="内部存储">
+                      AutomationProperties.Name="{DynamicResource Loc.bd75efe1ec97d393}">
                 <StackPanel>
-                  <TextBlock Text="内部存储" FontSize="14" TextWrapping="Wrap"
+                  <TextBlock Text="{DynamicResource Loc.bd75efe1ec97d393}" FontSize="14" TextWrapping="Wrap"
                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                   <TextBlock Text="/sdcard" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
                              Foreground="{DynamicResource Brush.TextSecondary}" />
@@ -344,9 +344,9 @@
               <Button Style="{StaticResource RootEntryButton}"
                       Command="{Binding UseRootCommand}"
                       Selector.IsSelected="{Binding RootMode, Converter={StaticResource StrEq}, ConverterParameter=root, Mode=OneWay}"
-                      AutomationProperties.Name="根目录">
+                      AutomationProperties.Name="{DynamicResource Loc.42ee2863b6d776ff}">
                 <StackPanel>
-                  <TextBlock Text="根目录" FontSize="14" TextWrapping="Wrap"
+                  <TextBlock Text="{DynamicResource Loc.42ee2863b6d776ff}" FontSize="14" TextWrapping="Wrap"
                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                   <TextBlock Text="/system · /system_ext" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
                              Foreground="{DynamicResource Brush.TextSecondary}" />
@@ -364,13 +364,13 @@
             <Button DockPanel.Dock="Right" Margin="12,0,0,0"
                     Style="{StaticResource RefreshPathButton}"
                     Command="{Binding RefreshCommand}"
-                    ToolTip="重新读取当前目录"
-                    AutomationProperties.Name="刷新当前目录"
+                    ToolTip="{DynamicResource Loc.3bcfff77f6be3a33}"
+                    AutomationProperties.Name="{DynamicResource Loc.6518ae147e1da14e}"
                     VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
                 <ContentControl Style="{StaticResource Icon.Glyph}" Width="14" Height="14" Margin="0,0,4,0"
                                 Content="{StaticResource Icon.Device.Refresh}" />
-                <TextBlock Text="刷新" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource Loc.aee88743413144a2}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <ItemsControl ItemsSource="{Binding Breadcrumbs}"
@@ -451,15 +451,15 @@
                             Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}" />
                     <Border Grid.Column="1" Width="6"
                             Visibility="{Binding IsSelectionMode, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Grid.Column="2" Text="名称" FontSize="12" FontWeight="Medium"
+                    <TextBlock Grid.Column="2" Text="{DynamicResource Loc.d44e9b3d3b31d37b}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <TextBlock Grid.Column="4" Text="权限" FontSize="12" FontWeight="Medium"
+                    <TextBlock Grid.Column="4" Text="{DynamicResource Loc.978cbca6265d1af2}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <TextBlock Grid.Column="6" Text="模式" FontSize="12" FontWeight="Medium"
+                    <TextBlock Grid.Column="6" Text="{DynamicResource Loc.47a270081ab2892f}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <TextBlock Grid.Column="8" Text="大小" FontSize="12" FontWeight="Medium"
+                    <TextBlock Grid.Column="8" Text="{DynamicResource Loc.50db7447b966f5ef}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <TextBlock Grid.Column="10" Text="修改" FontSize="12" FontWeight="Medium"
+                    <TextBlock Grid.Column="10" Text="{DynamicResource Loc.37090f45651676fc}" FontSize="12" FontWeight="Medium"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
                   </Grid>
                 </Border>
@@ -483,14 +483,14 @@
                            ContextMenuOpening="OnContextMenuOpening">
                     <ListBox.ContextMenu>
                       <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="复制" Command="{Binding CopyCommand}"
+                        <MenuItem Header="{DynamicResource Loc.63d90d977348ab1f}" Command="{Binding CopyCommand}"
                                   CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                        <MenuItem Header="剪切" Command="{Binding CutCommand}"
+                        <MenuItem Header="{DynamicResource Loc.410a8e8a6bf253ac}" Command="{Binding CutCommand}"
                                   CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         <Separator />
-                        <MenuItem Header="导出到目录…" Command="{Binding ExportSelectionCommand}" />
+                        <MenuItem Header="{DynamicResource Loc.786978a79f38147a}" Command="{Binding ExportSelectionCommand}" />
                         <Separator />
-                        <MenuItem Header="删除" Click="OnDeleteMenuClick"
+                        <MenuItem Header="{DynamicResource Loc.2f9daa828907b93f}" Click="OnDeleteMenuClick"
                                   Foreground="{DynamicResource Brush.Danger}" />
                       </ContextMenu>
                     </ListBox.ContextMenu>

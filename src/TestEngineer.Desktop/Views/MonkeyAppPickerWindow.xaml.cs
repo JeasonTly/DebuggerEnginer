@@ -46,8 +46,8 @@ public partial class MonkeyAppPickerWindow : Window
         AppList.ItemsSource = list;
         var withIcon = list.Count(p => p.HasIcon);
         CountText.Text = query.Length == 0
-            ? $"共 {list.Count} 个，其中 {withIcon} 个有图标"
-            : $"匹配 {list.Count} 个";
+            ? Loc.F($"共 {list.Count} 个，其中 {withIcon} 个有图标")
+            : Loc.F($"匹配 {list.Count} 个");
     }
 
     private void OnSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
