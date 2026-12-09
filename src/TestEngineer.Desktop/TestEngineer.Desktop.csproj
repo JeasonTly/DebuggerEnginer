@@ -49,6 +49,10 @@
              Link="tools\device-helper\device-helper.jar"
              CopyToOutputDirectory="PreserveNewest"
              Condition="Exists('..\..\tools\device-helper\device-helper.jar')" />
+    <Content Include="..\..\tools\device-agent\te-agent.apk"
+             Link="tools\device-agent\te-agent.apk"
+             CopyToOutputDirectory="PreserveNewest"
+             Condition="Exists('..\..\tools\device-agent\te-agent.apk')" />
   </ItemGroup>
 
 </Project>

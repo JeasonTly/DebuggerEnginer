@@ -47,7 +47,8 @@ try {
     'tools\third-party\sprd-fastboot\fastboot.exe',
     'tools\third-party\scrcpy-win64-v3.3.3\scrcpy-win64-v3.3.3\scrcpy.exe',
     'tools\third-party\scrcpy-win64-v3.3.3\scrcpy-win64-v3.3.3\adb.exe',
-    'tools\device-helper\device-helper.jar'
+    'tools\device-helper\device-helper.jar',
+    'tools\device-agent\te-agent.apk'
   )
   foreach ($relative in $requiredTools) {
     if (-not (Test-Path -LiteralPath (Join-Path $repo $relative) -PathType Leaf)) { throw "随包工具缺失：$relative。请恢复该文件后重试。" }

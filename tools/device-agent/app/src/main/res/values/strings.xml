@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TestEngineer Agent</string>
+    <string name="notif_channel">Test runs</string>
+    <string name="notif_running">%1$s running</string>
+
+    <string name="module_idle">Heartbeat</string>
+    <string name="module_gpu">GPU stress</string>
+    <string name="module_video">Video playback</string>
+    <string name="module_audio">Audio playback</string>
+    <string name="module_record">Audio recording</string>
+    <string name="module_camcorder">Video recording</string>
+    <string name="module_memory">Memory stress</string>
+    <string name="module_sensor">Sensors</string>
+    <string name="module_gnss">GPS / GNSS</string>
+    <string name="module_wifi">Wi-Fi</string>
+    <string name="module_bt">Bluetooth</string>
+    <string name="module_camera">Camera photo comparison</string>
+
+    <string name="btn_skip">Skip</string>
+    <string name="btn_redo">Redo</string>
+    <string name="btn_next">Done</string>
+
+    <string name="guide_waiting">Starting…</string>
+    <string name="guide_keep_still">Keep still, measuring…</string>
+    <string name="guide_touched_remeasure">Phone moved, measuring again</string>
+    <string name="guide_step_of">Step %1$d of %2$d</string>
+    <string name="guide_measuring_left">%1$d s left</string>
+    <string name="guide_timeout_left">times out in %1$d s</string>
+    <string name="guide_all_done">All steps finished</string>
+    <string name="guide_can_unplug">Setup finished. You can unplug the cable; the test keeps running.</string>
+
+    <string name="gpu_starting">Starting GPU load…</string>
+    <string name="gpu_status">%1$d fps · loops %2$d · layers %3$d</string>
+
+    <string name="sensor_moving">phone is moving</string>
+    <string name="sensor_flat_title">Lay the phone flat</string>
+    <string name="sensor_flat_instr">Put the phone screen-up on a level table and don\'t touch it.</string>
+    <string name="sensor_face_instr">Turn the phone so the shown side faces up and hold it still for 2 seconds.</string>
+    <string name="sensor_face_screen">Screen up</string>
+    <string name="sensor_face_back">Back up</string>
+    <string name="sensor_face_left">Left edge up</string>
+    <string name="sensor_face_right">Right edge up</string>
+    <string name="sensor_face_top">Top edge up</string>
+    <string name="sensor_face_bottom">Bottom edge up</string>
+    <string name="sensor_face_status">Facing up: %1$s · target %2$s</string>
+    <string name="sensor_rotate_title">Rotate one full turn</string>
+    <string name="sensor_rotate_instr">Pick up the phone and slowly turn it one full circle around the axis shown.</string>
+    <string name="sensor_rotate_status">Axis %1$s: turned %2$d° of 360°</string>
+    <string name="sensor_mag_title">Magnetometer</string>
+    <string name="sensor_mag_instr">Move away from computers and metal, then draw a few figure-8s in the air.</string>
+    <string name="sensor_mag_status">Directions covered %1$d%% · field %2$d µT</string>
+    <string name="sensor_prox_title">Proximity sensor</string>
+    <string name="sensor_prox_instr">Cover the area near the earpiece with your hand, then move it away. Repeat 3 times.</string>
+    <string name="sensor_light_title">Light sensor</string>
+    <string name="sensor_light_instr">Fully cover the top of the screen with your hand, then move it away. Repeat 3 times.</string>
+    <string name="sensor_toggle_status">Done %1$d of 3 · now: %2$s</string>
+    <string name="sensor_near">near</string>
+    <string name="sensor_far">far</string>
+    <string name="sensor_dark">dark</string>
+    <string name="sensor_bright">bright</string>
+    <string name="sensor_vib_title">Vibration motor</string>
+    <string name="sensor_vib_instr">Lay the phone flat. It will vibrate a few times; no need to touch it.</string>
+    <string name="sensor_vib_status">Pulses measured: %1$d of 3</string>
+
+    <string name="btn_continue">Continue</string>
+    <string name="gnss_place_title">Place the phone for GNSS</string>
+    <string name="gnss_place_instr">Put the phone outdoors or by a window, antenna side up, with nothing blocking it.</string>
+    <string name="gnss_place_timeout">No fix yet. Try another spot and tap Redo, or tap Continue.</string>
+    <string name="gnss_status">Visible: %1$d · used: %2$d · top-4 C/N0: %3$d dB-Hz · %4$s</string>
+    <string name="gnss_fixed">fixed</string>
+    <string name="gnss_no_fix">no fix</string>
+    <string name="gnss_ttff_title">Time to first fix</string>
+    <string name="gnss_static_title">Static GNSS run</string>
+
+    <string name="video_status">Stream %1$d · dropped %2$d · loops %3$d · %4$s</string>
+
+    <string name="loop_place_title">Audio loopback</string>
+    <string name="loop_place_instr">Do this somewhere quiet. Lay the phone flat on a table and keep the speaker and microphone uncovered.</string>
+    <string name="loop_ready">Ready</string>
+    <string name="loop_not_flat">Lay the phone flat and keep it still</string>
+    <string name="loop_volume_zero">Media volume is muted. Press volume up (about half is fine)</string>
+    <string name="loop_noise_title">Background noise</string>
+    <string name="loop_noise_instr">Stay quiet for 3 seconds while the background noise is recorded.</string>
+    <string name="loop_recording">Recording…</string>
+    <string name="loop_rep_title">Speaker → microphone</string>
+    <string name="loop_rep_instr">The phone plays a tone and a sweep while recording. Keep quiet.</string>
+    <string name="loop_playing">Round %1$d of 3: playing and recording…</string>
+
+    <string name="camera_place_title">Place the phone for the camera</string>
+    <string name="camera_place_instr">Put the phone on a stand facing the printed test chart. Fit the chart inside the frame, then step away.</string>
+    <string name="camera_place_front_title">Place the phone (front camera)</string>
+    <string name="camera_place_front_instr">Turn the phone around so the front camera faces the test chart. Fit the chart inside the frame, then step away.</string>
+    <string name="camera_place_status">Sharpness %1$d · brightness %2$d · light %3$s lx</string>
+    <string name="camera_still">steady</string>
+    <string name="camera_moving">moving</string>
+    <string name="camera_dont_touch">Taking photos. Don\'t touch the phone.</string>
+    <string name="camera_burst_status">Camera %1$s · photos taken: %2$d</string>
+</resources>

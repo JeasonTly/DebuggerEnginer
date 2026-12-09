@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">测试运行</string>
+    <string name="notif_running">%1$s运行中</string>
+
+    <string name="module_idle">心跳</string>
+    <string name="module_gpu">GPU 压力</string>
+    <string name="module_video">视频播放</string>
+    <string name="module_audio">音频播放</string>
+    <string name="module_record">录音</string>
+    <string name="module_camcorder">录像</string>
+    <string name="module_memory">内存加压</string>
+    <string name="module_sensor">传感器</string>
+    <string name="module_gnss">GPS / GNSS</string>
+    <string name="module_wifi">Wi-Fi</string>
+    <string name="module_bt">蓝牙</string>
+    <string name="module_camera">相机拍照比对</string>
+
+    <string name="btn_skip">跳过</string>
+    <string name="btn_redo">重做</string>
+    <string name="btn_next">已完成</string>
+
+    <string name="guide_waiting">正在启动…</string>
+    <string name="guide_keep_still">请保持不动，正在采集…</string>
+    <string name="guide_touched_remeasure">手机被碰到了，重新采集</string>
+    <string name="guide_step_of">第 %1$d 步，共 %2$d 步</string>
+    <string name="guide_measuring_left">还剩 %1$d 秒</string>
+    <string name="guide_timeout_left">%1$d 秒后超时</string>
+    <string name="guide_all_done">全部步骤已完成</string>
+    <string name="guide_can_unplug">准备完成，可以拔线，测试会继续运行。</string>
+
+    <string name="gpu_starting">正在启动 GPU 负载…</string>
+    <string name="gpu_status">%1$d 帧/秒 · 循环 %2$d · 层数 %3$d</string>
+
+    <string name="sensor_moving">手机在动</string>
+    <string name="sensor_flat_title">平放静止</string>
+    <string name="sensor_flat_instr">把手机屏幕朝上平放在桌面上，不要碰它。</string>
+    <string name="sensor_face_instr">把图示的一面朝上，保持不动 2 秒。</string>
+    <string name="sensor_face_screen">屏幕朝上</string>
+    <string name="sensor_face_back">背面朝上</string>
+    <string name="sensor_face_left">左边朝上</string>
+    <string name="sensor_face_right">右边朝上</string>
+    <string name="sensor_face_top">顶部朝上</string>
+    <string name="sensor_face_bottom">底部朝上</string>
+    <string name="sensor_face_status">当前朝上：%1$s · 目标 %2$s</string>
+    <string name="sensor_rotate_title">三轴旋转</string>
+    <string name="sensor_rotate_instr">拿起手机，绕图示的轴慢慢转一整圈。</string>
+    <string name="sensor_rotate_status">%1$s 轴：已转 %2$d° / 360°</string>
+    <string name="sensor_mag_title">磁力计</string>
+    <string name="sensor_mag_instr">远离电脑和金属物体，在空中画几个 8 字。</string>
+    <string name="sensor_mag_status">方向覆盖 %1$d%% · 磁场 %2$d µT</string>
+    <string name="sensor_prox_title">距离传感器</string>
+    <string name="sensor_prox_instr">用手遮住听筒附近再移开，重复 3 次。</string>
+    <string name="sensor_light_title">光线传感器</string>
+    <string name="sensor_light_instr">用手完全遮住屏幕顶部，再移开，重复 3 次。</string>
+    <string name="sensor_toggle_status">已完成 %1$d / 3 次 · 当前：%2$s</string>
+    <string name="sensor_near">近</string>
+    <string name="sensor_far">远</string>
+    <string name="sensor_dark">暗</string>
+    <string name="sensor_bright">亮</string>
+    <string name="sensor_vib_title">振动马达</string>
+    <string name="sensor_vib_instr">把手机平放，接下来会振动几次，不用碰它。</string>
+    <string name="sensor_vib_status">已测振动 %1$d / 3 次</string>
+
+    <string name="btn_continue">继续</string>
+    <string name="gnss_place_title">摆放手机（GNSS）</string>
+    <string name="gnss_place_instr">请把手机放到户外或者窗边，天线一侧朝上，不要遮挡。</string>
+    <string name="gnss_place_timeout">还没有定位。可以换个位置后点「重做」，或者点「继续」。</string>
+    <string name="gnss_status">卫星 可见 %1$d · 参与定位 %2$d · 前 4 名 %3$d dB-Hz · %4$s</string>
+    <string name="gnss_fixed">已定位</string>
+    <string name="gnss_no_fix">未定位</string>
+    <string name="gnss_ttff_title">首次定位时间</string>
+    <string name="gnss_static_title">静态长时测试</string>
+
+    <string name="video_status">第 %1$d 路 · 丢帧 %2$d · 循环 %3$d · %4$s</string>
+
+    <string name="loop_place_title">录音回环</string>
+    <string name="loop_place_instr">请在安静的环境中进行，把手机平放在桌上，不要遮挡扬声器和麦克风。</string>
+    <string name="loop_ready">已就绪</string>
+    <string name="loop_not_flat">请把手机平放并保持不动</string>
+    <string name="loop_volume_zero">媒体音量为 0，请按音量+键调高（一半左右即可）</string>
+    <string name="loop_noise_title">环境底噪</string>
+    <string name="loop_noise_instr">保持安静 3 秒，正在录制环境底噪。</string>
+    <string name="loop_recording">正在录音…</string>
+    <string name="loop_rep_title">扬声器 → 麦克风</string>
+    <string name="loop_rep_instr">手机会播放一段提示音和扫频，同时录音。请保持安静。</string>
+    <string name="loop_playing">第 %1$d / 3 轮：正在播放并录音…</string>
+
+    <string name="camera_place_title">摆放手机（相机）</string>
+    <string name="camera_place_instr">把手机放在支架上，对准打印好的测试卡，让测试卡落在取景框内，然后离开。</string>
+    <string name="camera_place_front_title">摆放手机（前置摄像头）</string>
+    <string name="camera_place_front_instr">把手机翻过来，让前置摄像头对准测试卡，测试卡落在取景框内，然后离开。</string>
+    <string name="camera_place_status">清晰度 %1$d · 亮度 %2$d · 光线 %3$s lx</string>
+    <string name="camera_still">已稳定</string>
+    <string name="camera_moving">在晃动</string>
+    <string name="camera_dont_touch">正在拍照，请不要碰手机。</string>
+    <string name="camera_burst_status">摄像头 %1$s：已拍 %2$d 张</string>
+</resources>

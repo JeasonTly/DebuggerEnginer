@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="guide_bg">#FF101418</color>
+    <color name="guide_text">#FFF2F4F7</color>
+    <color name="guide_accent">#FF4F9DFF</color>
+    <color name="guide_ok">#FF4CC38A</color>
+    <color name="guide_warn">#FFFFB547</color>
+</resources>
