@@ -1,0 +1,40 @@
+@@UP
+100000
+@@EP
+1796803739
+@@STAT
+cpu  7934034 1107226 8571015 66470515 45575 1317064 315863 258183 0 0
+@@MEM
+MemTotal:        5643188 kB
+MemAvailable:    2345972 kB
+@@BAT
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  Dock powered: false
+  Max charging voltage: 0
+  status: 2
+  level: 80
+  scale: 100
+  voltage: 4214
+  temperature: 330
+@@CUR
+@@THERM
+Thermal Status: 0
+Cached temperatures:
+	Temperature{mValue=62.3, mType=0, mName=CPU7, mStatus=0}
+	Temperature{mValue=52.6, mType=1, mName=GPU, mStatus=0}
+	Temperature{mValue=38.955, mType=3, mName=skin, mStatus=0}
+HAL Ready: true
+Current temperatures from HAL:
+	Temperature{mValue=46.9, mType=0, mName=CPU7, mStatus=0}
+	Temperature{mValue=41.3, mType=1, mName=GPU, mStatus=0}
+	Temperature{mValue=38.168, mType=3, mName=skin, mStatus=0}
+Current cooling devices from HAL:
+@@FREQ
+policy0 1478400 1958400 1958400
+policy6 2054400 2208000 2208000
+@@PSI
+cpu
+memory
+io

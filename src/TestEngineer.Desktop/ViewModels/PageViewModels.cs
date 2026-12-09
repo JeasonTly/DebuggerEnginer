@@ -141,6 +141,13 @@ public sealed partial class CastPageViewModel : LocalizedObservableObject
         return System.IO.Path.Combine(RecordDirectory, $"mirror-{id}-{DateTime.Now:yyyyMMdd-HHmmss}.mp4");
     }
 
+    public ScreenRecordOptions ToRecordOptions() => new()
+    {
+        MaxSize = MaxSize is > 0 and <= 8192 ? MaxSize : 0,
+        BitRate = BitRate is > 0 ? BitRate : 8_000_000,
+        MaxFps = MaxFps is > 0 and <= 120 ? MaxFps : 30,
+    };
+
     public MirrorOptions ToOptions(string? recordPath = null, int windowWidth = 0, int windowHeight = 0) => new()
     {
         MaxSize = MaxSize is > 0 and <= 8192 ? MaxSize : 0,

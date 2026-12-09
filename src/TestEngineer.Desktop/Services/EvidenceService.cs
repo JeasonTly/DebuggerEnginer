@@ -10,13 +10,14 @@ using TestEngineer.Core.Settings;
 namespace TestEngineer.Desktop.Services;
 
 /// <summary>
-/// 一键证据：截屏 → 最近 N 分钟 logcat → 栈顶 Activity → 设备信息（可选 dmesg / ANR），打成一个 zip。
+/// 一键证据：截屏 → 最近 N 分钟 logcat → 栈顶 Activity → 设备信息（可选 dmesg / ANR / 所选 dumpsys 服务），打成一个 zip。
 /// 全程不弹窗，作为一个任务进入任务中心；某一项失败不影响其他项，原因写进 summary.txt。
 /// </summary>
 public sealed class EvidenceService
 {
     private const int FallbackLogcatLines = 5000;
     private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan DumpsysTimeout = TimeSpan.FromSeconds(120);
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly IDeviceContext _devices;
@@ -196,6 +197,29 @@ public sealed class EvidenceService
                 Record(anrOk, "anr/", anrDetail);
             }
 
+            var dumpsys = (options.DumpsysServices ?? [])
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (dumpsys.Count > 0)
+            {
+                var dumpDir = Path.Combine(staging, "dumpsys");
+                System.IO.Directory.CreateDirectory(dumpDir);
+                for (var i = 0; i < dumpsys.Count; i++)
+                {
+                    var service = dumpsys[i];
+                    Step(0.86 + (0.06 * i / dumpsys.Count), "dumpsys " + service + "…");
+                    var dump = await RunTextAsync(serial, ["shell", "dumpsys", service], token, DumpsysTimeout).ConfigureAwait(false);
+                    var empty = dump.Ok && (string.IsNullOrWhiteSpace(dump.Text) || dump.Text.TrimStart().StartsWith("Can't find service", StringComparison.OrdinalIgnoreCase));
+                    if (dump.Ok && !empty)
+                    {
+                        await File.WriteAllTextAsync(Path.Combine(dumpDir, SafeName(service) + ".txt"), dump.Text, new UTF8Encoding(false), token).ConfigureAwait(false);
+                    }
+
+                    Record(dump.Ok && !empty, "dumpsys/" + SafeName(service) + ".txt", empty ? Loc.T("设备上没有这个服务或输出为空") : (dump.Ok ? null : dump.Text));
+                }
+            }
+
             Step(0.92, Loc.T("打包…"));
             var summary = new StringBuilder();
             summary.AppendLine(Loc.T("TestEngineer 一键证据"));
@@ -203,6 +227,10 @@ public sealed class EvidenceService
             summary.AppendLine(Loc.F($"采集时间：{capturedAt}"));
             summary.AppendLine(Loc.F($"设备：{identity.Model}  序列号：{serial}"));
             summary.AppendLine(Loc.F($"logcat 范围：最近 {options.LogcatMinutes} 分钟"));
+            if (dumpsys.Count > 0)
+            {
+                summary.AppendLine("dumpsys: " + string.Join(", ", dumpsys));
+            }
             if (topLines.Count > 0)
             {
                 summary.AppendLine(Loc.F($"栈顶：{topLines[0]}"));
@@ -305,9 +333,9 @@ public sealed class EvidenceService
     }
 
     /// <summary>执行 adb 并返回 (成功, 文本)：成功时为 stdout，失败时为失败原因。</summary>
-    private async Task<(bool Ok, string Text)> RunTextAsync(string serial, IReadOnlyList<string> arguments, CancellationToken token)
+    private async Task<(bool Ok, string Text)> RunTextAsync(string serial, IReadOnlyList<string> arguments, CancellationToken token, TimeSpan? timeout = null)
     {
-        var result = await _adb.RunAsync(arguments, serial, StepTimeout, cancellationToken: token).ConfigureAwait(false);
+        var result = await _adb.RunAsync(arguments, serial, timeout ?? StepTimeout, cancellationToken: token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         return result.Succeeded
             ? (true, result.StandardOutput.Replace("\r\n", "\n", StringComparison.Ordinal))

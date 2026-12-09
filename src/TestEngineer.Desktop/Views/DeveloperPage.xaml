@@ -51,18 +51,19 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <DataTemplate x:Key="AnalyzeLine">
-      <TextBox Style="{StaticResource AnalyzeLineBox}" Text="{Binding Mode=OneWay}">
-        <TextBox.ContextMenu>
-          <ContextMenu>
-            <MenuItem Header="{DynamicResource Loc.63d90d977348ab1f}" Command="ApplicationCommands.Copy"
-                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-            <MenuItem Header="{DynamicResource Loc.3a5040b68abf75f9}" Command="ApplicationCommands.SelectAll"
-                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-          </ContextMenu>
-        </TextBox.ContextMenu>
-      </TextBox>
-    </DataTemplate>
+    <ContextMenu x:Key="AnalyzeLineMenu" x:Shared="False">
+      <MenuItem Header="{DynamicResource Loc.63d90d977348ab1f}" Command="ApplicationCommands.Copy"
+                CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+      <MenuItem Header="{DynamicResource Loc.3a5040b68abf75f9}" Command="ApplicationCommands.SelectAll"
+                CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+    </ContextMenu>
+    <!-- 每组一个文本框而不是每行一个：几百个行控件在切入/切出页面时创建与测量会明显卡顿。 -->
+    <Style x:Key="AnalyzeBlockBox" TargetType="TextBox" BasedOn="{StaticResource AnalyzeLineBox}">
+      <Setter Property="Margin" Value="0,1,12,0" />
+      <Setter Property="TextBlock.LineHeight" Value="20" />
+      <Setter Property="TextBlock.LineStackingStrategy" Value="BlockLineHeight" />
+      <Setter Property="ContextMenu" Value="{StaticResource AnalyzeLineMenu}" />
+    </Style>
     <Style x:Key="AnalyzeGroup" TargetType="Expander">
       <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
       <Setter Property="Background" Value="Transparent" />
@@ -473,35 +474,29 @@
                   <StackPanel>
                     <TextBlock Text="{DynamicResource Loc.a33db573055626c5}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <ItemsControl ItemsSource="{Binding AnalyzeOverviewLines}"
-                                  ItemTemplate="{StaticResource AnalyzeLine}" />
+                    <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzeOverviewText, Mode=OneWay}" />
                     <TextBlock Text="{DynamicResource Loc.e9bc4afaa460ea1e}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <ItemsControl ItemsSource="{Binding AnalyzeMainEntries}"
-                                  ItemTemplate="{StaticResource AnalyzeLine}" />
+                    <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzeMainEntriesText, Mode=OneWay}" />
                     <TextBlock Text="{DynamicResource Loc.785d65c70fde627a}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,4"
                                Foreground="{DynamicResource Brush.TextSecondary}" />
-                    <ItemsControl ItemsSource="{Binding AnalyzeActivities}"
-                                  ItemTemplate="{StaticResource AnalyzeLine}" />
+                    <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzeActivitiesText, Mode=OneWay}" />
                   </StackPanel>
                 </Expander>
                 <Expander Style="{StaticResource AnalyzeGroup}"
                           IsExpanded="{Binding AnalyzeServicesExpanded, Mode=TwoWay}"
                           Header="{Binding AnalyzeServicesTitle}">
-                  <ItemsControl ItemsSource="{Binding AnalyzeServices}"
-                                ItemTemplate="{StaticResource AnalyzeLine}" />
+                  <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzeServicesText, Mode=OneWay}" />
                 </Expander>
                 <Expander Style="{StaticResource AnalyzeGroup}"
                           IsExpanded="{Binding AnalyzeProvidersExpanded, Mode=TwoWay}"
                           Header="{Binding AnalyzeProvidersTitle}">
-                  <ItemsControl ItemsSource="{Binding AnalyzeProviders}"
-                                ItemTemplate="{StaticResource AnalyzeLine}" />
+                  <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzeProvidersText, Mode=OneWay}" />
                 </Expander>
                 <Expander Style="{StaticResource AnalyzeGroup}"
                           IsExpanded="{Binding AnalyzePermissionsExpanded, Mode=TwoWay}"
                           Header="{Binding AnalyzePermissionsTitle}">
-                  <ItemsControl ItemsSource="{Binding AnalyzePermissions}"
-                                ItemTemplate="{StaticResource AnalyzeLine}" />
+                  <TextBox Style="{StaticResource AnalyzeBlockBox}" Text="{Binding AnalyzePermissionsText, Mode=OneWay}" />
                 </Expander>
               </StackPanel>
             </ScrollViewer>

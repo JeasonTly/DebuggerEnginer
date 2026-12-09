@@ -77,5 +77,13 @@
   <SolidColorBrush x:Key="Brush.DeviceTag.4" Color="{StaticResource Color.DeviceTag.4}" />
   <SolidColorBrush x:Key="Brush.DeviceTag.5" Color="{StaticResource Color.DeviceTag.5}" />
   <SolidColorBrush x:Key="Brush.DeviceTag.6" Color="{StaticResource Color.DeviceTag.6}" />
+  <!-- 图表分类色（固定顺序，已按亮/暗底色校验色觉区分度）：1 蓝 2 橙 3 青 4 黄 5 品红 6 绿 7 紫 -->
+  <SolidColorBrush x:Key="Brush.Series.1" Color="#338CED" />
+  <SolidColorBrush x:Key="Brush.Series.2" Color="#E76624" />
+  <SolidColorBrush x:Key="Brush.Series.3" Color="#00A888" />
+  <SolidColorBrush x:Key="Brush.Series.4" Color="#D28E05" />
+  <SolidColorBrush x:Key="Brush.Series.5" Color="#E24D8B" />
+  <SolidColorBrush x:Key="Brush.Series.6" Color="#0AAC23" />
+  <SolidColorBrush x:Key="Brush.Series.7" Color="#9887EF" />
 </ResourceDictionary>
 

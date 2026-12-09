@@ -17,4 +17,12 @@
     <None Include="Commands\debug-commands.json" CopyToOutputDirectory="PreserveNewest" Link="Commands\debug-commands.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="DeviceTests\Scripts\runner.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.runner.sh" />
+    <EmbeddedResource Include="DeviceTests\Scripts\watchdog.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.watchdog.sh" />
+    <EmbeddedResource Include="DeviceTests\Scripts\lib\common.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.common.sh" />
+    <EmbeddedResource Include="DeviceTests\Scripts\lib\mem.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.mem.sh" />
+    <EmbeddedResource Include="DeviceTests\Scripts\lib\cpu.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.cpu.sh" />
+  </ItemGroup>
+
 </Project>

@@ -25,8 +25,14 @@ public static class AdbRunnerExtensions
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(runner);
-        return runner.RunAsync(["shell", shellCommand], serial, timeout, cancellationToken: cancellationToken);
+        return runner.RunAsync(["shell", NormalizeShell(shellCommand)], serial, timeout, cancellationToken: cancellationToken);
     }
+
+    /// <summary>
+    /// 源文件在 Windows 上是 CRLF。多行脚本原样传给手机时，<c>fi</c> 会变成带 <c>\r</c> 的词，mksh 报 unmatched 'if'。
+    /// </summary>
+    public static string NormalizeShell(string shellCommand) =>
+        shellCommand.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 }
 
 /// <summary>设备端 POSIX shell 的单引号转义。</summary>

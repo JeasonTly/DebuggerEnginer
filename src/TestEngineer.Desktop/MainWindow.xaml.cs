@@ -7,6 +7,8 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using TestEngineer.Core.Settings;
+using TestEngineer.Desktop.Services;
 using TestEngineer.Desktop.ViewModels;
 using TestEngineer.Mirror;
 
@@ -97,6 +99,15 @@ public partial class MainWindow : Window
         catch (InvalidOperationException)
         {
             // 宿主已经在拆。
+        }
+
+        try
+        {
+            await _viewModel.StopRecordingForExitAsync().ConfigureAwait(true);
+        }
+        catch (Exception)
+        {
+            // 录屏收尾失败也要继续退出。
         }
 
         try
@@ -1018,9 +1029,90 @@ public partial class MainWindow : Window
         };
         menu.Items.Add(anr);
         menu.Items.Add(new Separator());
+        menu.Items.Add(BuildDumpsysMenu(evidence, options));
+        menu.Items.Add(new Separator());
         var open = new MenuItem { Header = Loc.T("打开证据目录") };
         open.Click += (_, _) => evidence.OpenDirectory();
         menu.Items.Add(open);
         menu.IsOpen = true;
+    }
+
+    /// <summary>dumpsys 子菜单：勾选的服务在取证时各导出一份；勾选后菜单不关，便于连续多选。</summary>
+    private static MenuItem BuildDumpsysMenu(EvidenceService evidence, EvidenceOptions options)
+    {
+        options.DumpsysServices ??= [];
+        var root = new MenuItem();
+        void UpdateHeader() => root.Header = options.DumpsysServices.Count == 0
+            ? Loc.T("附带 dumpsys…")
+            : Loc.F($"附带 dumpsys（已选 {options.DumpsysServices.Count} 项）");
+        UpdateHeader();
+
+        var items = new List<MenuItem>();
+        foreach (var (service, label) in EvidenceDumpsysCatalog.Items)
+        {
+            var item = new MenuItem
+            {
+                Header = label,
+                Tag = service,
+                IsCheckable = true,
+                StaysOpenOnClick = true,
+                IsChecked = options.DumpsysServices.Contains(service, StringComparer.Ordinal),
+            };
+            item.Click += (_, _) =>
+            {
+                options.DumpsysServices.RemoveAll(s => string.Equals(s, service, StringComparison.Ordinal));
+                if (item.IsChecked)
+                {
+                    options.DumpsysServices.Add(service);
+                }
+
+                UpdateHeader();
+                evidence.SaveOptions();
+            };
+            items.Add(item);
+        }
+
+        var common = new MenuItem { Header = Loc.T("选择常用（wm / am / pm / audio）"), StaysOpenOnClick = true };
+        common.Click += (_, _) =>
+        {
+            string[] picks = ["window", "activity", "package", "audio"];
+            foreach (var item in items)
+            {
+                var service = (string)item.Tag;
+                if (picks.Contains(service, StringComparer.Ordinal))
+                {
+                    item.IsChecked = true;
+                    if (!options.DumpsysServices.Contains(service, StringComparer.Ordinal))
+                    {
+                        options.DumpsysServices.Add(service);
+                    }
+                }
+            }
+
+            UpdateHeader();
+            evidence.SaveOptions();
+        };
+        var clear = new MenuItem { Header = Loc.T("全部不选"), StaysOpenOnClick = true };
+        clear.Click += (_, _) =>
+        {
+            options.DumpsysServices.Clear();
+            foreach (var item in items)
+            {
+                item.IsChecked = false;
+            }
+
+            UpdateHeader();
+            evidence.SaveOptions();
+        };
+
+        root.Items.Add(common);
+        root.Items.Add(clear);
+        root.Items.Add(new Separator());
+        foreach (var item in items)
+        {
+            root.Items.Add(item);
+        }
+
+        return root;
     }
 }

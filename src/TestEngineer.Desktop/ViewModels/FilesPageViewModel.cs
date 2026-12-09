@@ -561,7 +561,7 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
 
         var folder = dlg.FolderName;
         var targets = paths.ToList();
-        await RunTransferDialogAsync(Loc.T("正在导出"), Loc.T("导出完成"), Loc.T("导出失败"), async (progress, token) =>
+        await RunTransferAsync(Loc.T("正在导出"), async (progress, token) =>
         {
             var ok = 0;
             var fail = 0;
@@ -624,7 +624,7 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
 
         var list = localPaths.ToList();
         var remoteDirectory = CurrentPath;
-        await RunTransferDialogAsync(Loc.T("正在导入"), Loc.T("导入完成"), Loc.T("导入失败"), async (progress, token) =>
+        await RunTransferAsync(Loc.T("正在导入"), async (progress, token) =>
         {
             var ok = 0;
             var fail = 0;
@@ -666,20 +666,16 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
         await RefreshAsync();
     }
 
-    private async Task RunTransferDialogAsync(
+    /// <summary>
+    /// 传输进度只显示在顶部栏（任务中心里也有记录），不弹进度窗，结束后也不需要点关闭。
+    /// </summary>
+    private async Task RunTransferAsync(
         string title,
-        string successTitle,
-        string failureTitle,
         Func<IProgress<RunningTaskState>, CancellationToken, Task<string>> work)
     {
-        var window = new DragOutProgressWindow { Owner = Application.Current?.MainWindow };
-        window.Prepare(title);
         using var cts = new CancellationTokenSource();
-        window.Bind(cts);
-        window.Show();
-        // 进度窗自己会显示完成结果，任务中心只记录，不再发成功提示条。
-        var tracked = _tasks.Start(title, _devices.Current?.Serial, cts, notifyOnSuccess: false);
-        var lastUi = DateTime.UtcNow;
+        var tracked = _tasks.Start(title, _devices.Current?.Serial, cts, notifyOnSuccess: false, showInHeader: true);
+        var lastUi = DateTime.MinValue;
         IProgress<RunningTaskState> progress = new Progress<RunningTaskState>(state =>
         {
             var now = DateTime.UtcNow;
@@ -689,7 +685,6 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
             }
 
             lastUi = now;
-            window.Apply(state);
             if (state.IsActive)
             {
                 tracked.Report(state);
@@ -701,26 +696,23 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
         try
         {
             var message = await work(progress, cts.Token).ConfigureAwait(true);
-            window.ShowCompleted(message, successTitle);
             Status = message;
             tracked.Complete(RunningTaskStatus.Succeeded, message);
         }
         catch (OperationCanceledException)
         {
-            window.ShowFailure(Loc.T("已取消"), failureTitle);
             Status = title + Loc.T("已取消");
-            tracked.Complete(RunningTaskStatus.Cancelled);
+            tracked.Complete(RunningTaskStatus.Cancelled, Loc.T("已取消"));
         }
         catch (Exception ex)
         {
             var message = ex.GetBaseException().Message;
-            window.ShowFailure(message, failureTitle);
             Status = title + Loc.T("失败：") + message;
             tracked.Complete(RunningTaskStatus.Failed, message);
         }
     }
 
-    /// <summary>松手后把选中项直接写入目标文件夹。拉取在后台进行，进度窗只负责显示。</summary>
+    /// <summary>松手后把选中项直接写入目标文件夹。拉取在后台进行，进度显示在顶部栏。</summary>
     public async Task ExportDroppedAsync(string targetDirectory)
     {
         var serial = _devices.Current?.Serial;
@@ -742,63 +734,40 @@ public sealed partial class FilesPageViewModel : LocalizedObservableObject
             return;
         }
 
-        var window = new DragOutProgressWindow { Owner = Application.Current?.MainWindow };
-        using var cts = new CancellationTokenSource();
-        window.Bind(cts);
-        window.Show();
-        IProgress<RunningTaskState> progress = new Progress<RunningTaskState>(state =>
-        {
-            window.Apply(state);
-            Status = string.IsNullOrWhiteSpace(state.Message) ? state.Title : state.Message;
-        });
-
-        try
+        var targets = paths.ToList();
+        await RunTransferAsync(Loc.T("正在导出"), (progress, token) => Task.Run(async () =>
         {
             var written = new List<string>();
-            await Task.Run(async () =>
+            for (var i = 0; i < targets.Count; i++)
             {
-                for (var i = 0; i < paths.Count; i++)
+                token.ThrowIfCancellationRequested();
+                var remote = targets[i];
+                var name = RemotePath.GetName(remote).Trim('/');
+                if (string.IsNullOrEmpty(name) || name == "/")
                 {
-                    cts.Token.ThrowIfCancellationRequested();
-                    var remote = paths[i];
-                    var name = RemotePath.GetName(remote).Trim('/');
-                    if (string.IsNullOrEmpty(name) || name == "/")
-                    {
-                        name = "export";
-                    }
-
-                    var local = System.IO.Path.Combine(targetDirectory, name);
-                    progress.Report(RunningTaskState.Begin(Loc.T("正在导出到 ") + targetDirectory).Update((double)i / paths.Count, name));
-                    var result = await _files.PullAsync(serial, remote, local, progress, cts.Token).ConfigureAwait(false);
-                    if (result.Cancelled || cts.IsCancellationRequested)
-                    {
-                        throw new OperationCanceledException();
-                    }
-
-                    if (!result.Succeeded || (!System.IO.File.Exists(local) && !System.IO.Directory.Exists(local)))
-                    {
-                        var reason = string.IsNullOrWhiteSpace(result.FailureMessage) ? Loc.T("目标位置没有 ") + name : result.FailureMessage;
-                        throw new InvalidOperationException(reason);
-                    }
-
-                    written.Add(local);
+                    name = "export";
                 }
-            }, cts.Token).ConfigureAwait(true);
+
+                var local = System.IO.Path.Combine(targetDirectory, name);
+                progress.Report(RunningTaskState.Begin(Loc.T("正在导出到 ") + targetDirectory).Update((double)i / targets.Count, name));
+                var result = await _files.PullAsync(serial, remote, local, progress, token).ConfigureAwait(false);
+                if (result.Cancelled || token.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException();
+                }
+
+                if (!result.Succeeded || (!System.IO.File.Exists(local) && !System.IO.Directory.Exists(local)))
+                {
+                    var reason = string.IsNullOrWhiteSpace(result.FailureMessage) ? Loc.T("目标位置没有 ") + name : result.FailureMessage;
+                    throw new InvalidOperationException(reason);
+                }
+
+                written.Add(local);
+            }
 
             var dest = written.Count == 1 ? written[0] : targetDirectory;
-            window.ShowCompleted(Loc.T("已导出到 ") + dest);
-            Status = Loc.T("已导出到 ") + dest;
-        }
-        catch (OperationCanceledException)
-        {
-            window.ShowFailure(Loc.T("已取消"));
-            Status = Loc.T("导出已取消");
-        }
-        catch (Exception ex)
-        {
-            window.ShowFailure(ex.GetBaseException().Message);
-            Status = Loc.T("导出失败：") + ex.GetBaseException().Message;
-        }
+            return Loc.T("已导出到 ") + dest;
+        }, token));
     }
 
     /// <summary>将当前焦点/勾选项拉取到临时目录，供拖出到资源管理器。进度由对话框显示，不盖住文件页。</summary>

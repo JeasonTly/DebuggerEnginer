@@ -34,6 +34,7 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
     private int _historyIndex = -1;
     private int _flushScheduled;
     private CancellationTokenSource? _runCts;
+    private DateTime _runStartedUtc;
 
     public DriverShellDrawerViewModel(
         IDeviceContext devices,
@@ -204,11 +205,18 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
         _ = RunOrCancelAsync();
     }
 
-    [RelayCommand]
+    // 运行/中止共用一个按钮：默认异步命令执行期间 CanExecute=false，会让「中止」变灰。
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RunOrCancelAsync()
     {
         if (IsRunning)
         {
+            // 双击「运行」的第二下不当作中止。
+            if (DateTime.UtcNow - _runStartedUtc < TimeSpan.FromMilliseconds(400))
+            {
+                return;
+            }
+
             CancelRunningCommand();
             StatusHint = Loc.T("正在中止命令…");
             return;
@@ -275,6 +283,7 @@ public sealed partial class DriverShellDrawerViewModel : LocalizedObservableObje
 
         using var cts = new CancellationTokenSource();
         _runCts = cts;
+        _runStartedUtc = DateTime.UtcNow;
         IsRunning = true;
         StatusHint = Loc.T("运行中…（点击「中止」可立即停止流）");
 

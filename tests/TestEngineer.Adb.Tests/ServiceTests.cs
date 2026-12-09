@@ -448,6 +448,20 @@ public sealed class DebugAndConsoleTests
         Assert.True(parsed.NeedsDevice);
     }
 
+    [Theory]
+    [InlineData("logcat | grep \"ActivityManager\"", "logcat | grep 'ActivityManager'")]
+    [InlineData("adb logcat -v threadtime|grep -i am_", "logcat -v threadtime | grep -i am_")]
+    [InlineData("shell dumpsys window | grep mCurrentFocus", "dumpsys window | grep mCurrentFocus")]
+    [InlineData("shell \"dumpsys window | grep -E 'a|b'\"", "dumpsys window | grep -E 'a|b'")]
+    [InlineData("logcat | grep -E \"a|b\"", "logcat | grep -E 'a|b'")]
+    public void ConsoleParse_PipelinesRunInDeviceShell(string line, string deviceCommand)
+    {
+        var parsed = ConsoleCommandLine.Parse(line);
+
+        Assert.Equal(["shell", deviceCommand], parsed.AdbArguments);
+        Assert.True(parsed.NeedsDevice);
+    }
+
     [Fact]
     public void ConsoleParse_ExplicitSerialAndGlobalCommands()
     {

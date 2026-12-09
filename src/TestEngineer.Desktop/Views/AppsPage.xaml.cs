@@ -15,7 +15,8 @@ public partial class AppsPage : UserControl
     {
         if (DataContext is AppsPageViewModel vm)
         {
-            await vm.RefreshCommand.ExecuteAsync(null);
+            // 页面经 DataTemplate 每次切入都会重建并触发 Loaded；这里只在没有缓存时才拉取。
+            await vm.EnsureLoadedAsync();
         }
     }
 

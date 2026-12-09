@@ -132,7 +132,6 @@
           <!-- 自带滚动的只读 TextBox，便于拖选 / Ctrl+C 复制 -->
           <TextBox x:Name="OutputBox" Grid.Row="0"
                    Style="{StaticResource Console.OutputBox}"
-                   Text="{Binding Output, Mode=OneWay}"
                    IsReadOnly="True"
                    IsReadOnlyCaretVisible="True"
                    Focusable="True"

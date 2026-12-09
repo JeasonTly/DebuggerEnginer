@@ -1,0 +1,161 @@
+Load: 3.16 / 6.32 / 5.98
+CPU usage from 307797ms to 292470ms ago (2026-12-09 15:19:52.938 to 2026-12-09 15:20:08.264):
+  21% 2280/system_server: 11% user + 9.4% kernel / faults: 5616 minor 3 major
+    3.9% 3852/binder:2280_16: 2.6% user + 1.3% kernel
+    3.2% 3456/binder:2280_9: 2% user + 1.1% kernel
+    3.1% 2948/SensorService: 1.6% user + 1.4% kernel
+    2.2% 2280/system_server: 1.5% user + 0.7% kernel
+    1.3% 3454/binder:2280_8: 0.5% user + 0.7% kernel
+    1.2% 3068/VivoWifiFeature: 0.2% user + 0.9% kernel
+    0.9% 2512/ActivityManager: 0.3% user + 0.6% kernel
+    0.5% 2349/HeapTaskDaemon: 0.5% user + 0% kernel
+    0.5% 3320/CellMonitorStat: 0.5% user + 0% kernel
+    0.5% 3191/BrightnessLux: 0.2% user + 0.2% kernel
+    0.2% 3213/VivoPermission: 0.2% user + 0% kernel
+    0.1% 2347/system_server: 0% user + 0.1% kernel
+    0.1% 2521/quick_frozen: 0% user + 0.1% kernel
+    0.1% 2541/FreezeResourceM: 0.1% user + 0% kernel
+    0.1% 2556/batterystats-ha: 0% user + 0.1% kernel
+    0.1% 2564/VivoBatteryStat: 0% user + 0.1% kernel
+    0.1% 3052/NetworkStats: 0.1% user + 0% kernel
+    0.1% 3865/binder:2280_1B: 0.1% user + 0% kernel
+    0.1% 2351/FinalizerDaemon: 0% user + 0% kernel
+    0.1% 2577/CpuTracker: 0% user + 0.1% kernel
+    0.1% 2584/PowerManagerSer: 0% user + 0.1% kernel
+    0.1% 3058/NetworkPolicy: 0.1% user + 0% kernel
+    0.1% 3111/ConnectivitySer: 0% user + 0% kernel
+    0.1% 3705/binder:2280_14: 0% user + 0% kernel
+    0% 2417/PerfQoSCoreThre: 0% user + 0% kernel
+    0% 2418/atchdog.monitor: 0% user + 0% kernel
+    0% 2420/android.ui: 0% user + 0% kernel
+    0% 2507/FreezerManager_: 0% user + 0% kernel
+    0% 2537/rms_ams: 0% user + 0% kernel
+    0% 2538/rms: 0% user + 0% kernel
+    0% 2565/VivoPivotImpl: 0% user + 0% kernel
+    0% 2566/processGroupCre: 0% user + 0% kernel
+    0% 2573/bgres-controlle: 0% user + 0% kernel
+    0% 2996/InputReader: 0% user + 0% kernel
+    0% 3082/WifiAutoOpenSta: 0% user + 0% kernel
+    0% 3185/SDCImpl: 0% user + 0% kernel
+    0% 3204/VivoAudioPolicy: 0% user + 0% kernel
+    0% 3209/VideoProcessMon: 0% user + 0% kernel
+    0% 4139/MobileDataStats: 0% user + 0% kernel
+    0% 8079/pool-39-thread-: 0% user + 0% kernel
+  8% 1514/media.hwcodec: 4% user + 3.9% kernel / faults: 389 minor 1 major
+  4.8% 4511/com.android.phone: 2.2% user + 2.6% kernel / faults: 2118 minor 5 major
+  4.6% 16001/app_process: 2.2% user + 2.3% kernel / faults: 37 minor 42 major
+  4.2% 2877/adbd: 0.5% user + 3.7% kernel / faults: 4273 minor
+  2.5% 3431/com.android.systemui: 1.5% user + 0.9% kernel / faults: 400 minor 7 major
+  2.4% 1441/android.hardware.sensors-service.multihal: 1.2% user + 1.2% kernel
+  1.7% 17/rcuog/0: 0% user + 1.7% kernel
+  1.7% 8383/com.tencent.mobileqq: 0.9% user + 0.8% kernel / faults: 225 minor 15 major
+  1.6% 1638/surfaceflinger: 0.7% user + 0.8% kernel
+  1.4% 8458/kworker/u16:5-page_recycle_stats_coll: 0% user + 1.4% kernel / faults: 62 minor
+  1.4% 14532/com.tencent.mm:appbrand1: 0.9% user + 0.5% kernel / faults: 6 minor
+  1.4% 4214/com.vivo.sps:rms: 0.3% user + 1.1% kernel / faults: 187 minor 2 major
+  1.4% 12916/kworker/u16:6-kgsl-lockless-work: 0% user + 1.4% kernel / faults: 49 minor
+  1.3% 16/rcu_preempt: 0% user + 1.3% kernel
+  1.3% 14079/com.tencent.mm: 0.2% user + 1.1% kernel / faults: 96 minor 2 major
+  1.2% 909/kgsl_dispatcher: 0% user + 1.2% kernel
+  1.2% 1500/glink-IPCRTR: 0% user + 1.2% kernel
+  1.1% 11391/kworker/u16:4-memlat_wq: 0% user + 1.1% kernel / faults: 54 minor
+  1.1% 19892/com.litedo: 0.7% user + 0.3% kernel / faults: 89 minor 3 major
+  1% 865/logd: 0.6% user + 0.3% kernel / faults: 268 minor 18 major
+  0.9% 1498/vendor.qti.hardware.perf2-hal-service: 0% user + 0.8% kernel / faults: 106 minor 1 major
+  0.9% 1711/sensors.logger: 0.1% user + 0.7% kernel
+  0.8% 52/rcuog/4: 0% user + 0.8% kernel
+  0.7% 1732/qcrilNrd: 0.3% user + 0.4% kernel / faults: 44 minor 33 major
+  0.7% 13609/irq/186-dwc3: 0% user + 0.7% kernel
+  0.7% 1246/netd: 0.2% user + 0.4% kernel
+  0.7% 1495/vendor.qti.hardware.display.composer-service: 0.3% user + 0.3% kernel / faults: 7 minor
+  0.6% 530/irq/150-19091000.qcom,bwmon-ddr: 0% user + 0.6% kernel
+  0.6% 1569/ipacm: 0% user + 0.6% kernel
+  0.6% 1739/shsusrd: 0% user + 0.5% kernel / faults: 396 minor
+  0.6% 4238/com.pemPieProcess: 0.1% user + 0.4% kernel / faults: 195 minor 17 major
+  0.6% 13959/com.tencent.mm:appbrand0: 0.4% user + 0.1% kernel / faults: 24 minor 5 major
+  0.5% 3997/com.vivo.aiengine: 0.2% user + 0.3% kernel / faults: 421 minor 240 major
+  0.5% 14039/com.tencent.mm:push: 0.2% user + 0.3% kernel / faults: 43 minor 21 major
+  0.4% 18/rcuop/0: 0% user + 0.4% kernel
+  0.3% 31/rcuop/1: 0% user + 0.3% kernel
+  0.3% 38/rcuop/2: 0% user + 0.3% kernel
+  0.3% 176/qrtr_ns: 0% user + 0.3% kernel
+  0.3% 861/irq/226-msm-vidc: 0% user + 0.3% kernel
+  0.3% 1516/glink-PMIC_RTR_ADSP_APPS: 0% user + 0.3% kernel
+  0.3% 4109/com.android.networkstack.process: 0.1% user + 0.2% kernel / faults: 144 minor 3 major
+  0.3% 5675/com.android.providers.media.module: 0.2% user + 0.1% kernel / faults: 70 minor 9 major
+  0.3% 13086/com.vivo.accessibilityenhance:persist: 0% user + 0.3% kernel / faults: 153 minor 392 major
+  0.3% 16503/com.android.mms:smartsms: 0.1% user + 0.1% kernel / faults: 72 minor
+  0.3% 19662/Yworker/u18:4-kverityd: 0% user + 0.3% kernel
+  0.3% 30641/Yworker/u18:6-kverityd: 0% user + 0.3% kernel
+  0.3% 31038/kworker/u17:1-qc_ufs_qos_swq: 0% user + 0.3% kernel
+  0.3% 4446/com.vivo.daemonService: 0.1% user + 0.1% kernel / faults: 167 minor 1 major
+  0.3% 14518/kworker/7:1-kdmflush/254:62: 0% user + 0.3% kernel
+  0.2% 1/init: 0.1% user + 0.1% kernel
+  0.2% 67/rcuop/6: 0% user + 0.2% kernel
+  0.2% 74/rcuop/7: 0% user + 0.2% kernel
+  0.2% 365/com.tencent.mobileqq:MSF: 0.1% user + 0.1% kernel / faults: 99 minor
+  0.2% 908/kgsl_devfreq_notifier: 0% user + 0.2% kernel
+  0.2% 954/crtc_commit:88: 0% user + 0.2% kernel
+  0.2% 963/android.hardware.security.keymint-service-qti: 0% user + 0.2% kernel / faults: 1 major
+  0.2% 1248/statsd: 0.1% user + 0.1% kernel
+  0.2% 3612/com.vivo.abe: 0% user + 0.2% kernel / faults: 124 minor 237 major
+  0.2% 4374/com.qti.phone: 0% user + 0.1% kernel / faults: 22 minor 1 major
+  0.1% 45/rcuop/3: 0% user + 0.1% kernel
+  0.1% 53/rcuop/4: 0% user + 0.1% kernel
+  0.1% 1352/diag-router: 0% user + 0.1% kernel
+  0.1% 3396/com.vivo.sps: 0% user + 0.1% kernel / faults: 47 minor 24 major
+  0.1% 26480/Yworker/u18:8-kverityd: 0% user + 0.1% kernel
+  0.1% 15/ksoftirqd/0: 0% user + 0.1% kernel
+  0.1% 60/rcuop/5: 0% user + 0.1% kernel
+  0.1% 906/kgsl-events: 0% user + 0.1% kernel
+  0.1% 955/crtc_event:88: 0% user + 0.1% kernel
+  0.1% 998/android.system.suspend-service: 0% user + 0% kernel
+  0.1% 999/keystore2: 0.1% user + 0% kernel / faults: 27 minor 11 major
+  0% 1250/com.vivo.sdkplugin: 0% user + 0% kernel / faults: 12 minor 6 major
+  0.1% 1734/qcrilNrd: 0% user + 0.1% kernel
+  0.1% 1816/dr: 0.1% user + 0% kernel
+  0% 4475/.qtidataservices: 0% user + 0% kernel / faults: 21 minor 11 major
+  0.1% 9891/android.process.acore: 0% user + 0% kernel / faults: 11 minor 1 major
+  0.1% 11921/kworker/0:1-events: 0% user + 0.1% kernel
+  0.1% 15844/Yworker/u18:2-ufs_clk_gating_0: 0% user + 0.1% kernel
+  0.1% 15845/Yworker/u18:3-kverityd: 0% user + 0.1% kernel
+  0.1% 22599/kworker/3:2-kdmflush/254:62: 0% user + 0.1% kernel
+  0.1% 26611/ip6tables-restore: 0% user + 0% kernel
+  0.1% 32603/kworker/4:2-events: 0% user + 0.1% kernel
+  0% 22/migration/0: 0% user + 0% kernel
+  0% 76/kauditd: 0% user + 0% kernel
+  0% 189/fas_looper: 0% user + 0% kernel
+  0% 198/f2fs_gc-8:8: 0% user + 0% kernel
+  0% 856/qseecom-unload-ta: 0% user + 0% kernel
+  0% 869/servicemanager: 0% user + 0% kernel
+  0% 967/vold: 0% user + 0% kernel / faults: 1 major
+  0% 1046/f2fs_ckpt-254:62: 0% user + 0% kernel
+  0% 1249/zygote64: 0% user + 0% kernel / faults: 129 minor
+  0% 1347/ssgtzd: 0% user + 0% kernel
+  0% 1424/android.hardware.gnss-aidl-service-qti: 0% user + 0% kernel / faults: 3 minor 4 major
+  0% 1470/poweropt-service: 0% user + 0% kernel / faults: 1 minor 1 major
+  0% 1518/vendor.qti.syshealthmon-service: 0% user + 0% kernel
+  0% 1588/pd-mapper: 0% user + 0% kernel
+  0% 1590/pm-service: 0% user + 0% kernel
+  0% 1642/tftp_server: 0% user + 0% kernel
+  0% 1772/vivo_daemon: 0% user + 0% kernel / faults: 130 minor 3 major
+  0% 1838/media.metrics: 0% user + 0% kernel / faults: 3 major
+  0% 1889/imsdaemon: 0% user + 0% kernel
+  0% 2186/android.hardware.nfc@1.2-service-goodix: 0% user + 0% kernel
+  0% 2442/glink-IPCRTR: 0% user + 0% kernel
+  0% 2854/ims_rtp_daemon: 0% user + 0% kernel
+  0% 3752/com.vivo.gamecube:daemon: 0% user + 0% kernel / faults: 6 minor 1 major
+  0% 4831/kworker/2:0: 0% user + 0% kernel
+  0% 4867/com.vivo.aiengine:vcode: 0% user + 0% kernel / faults: 13 minor 18 major
+  0% 5313/msm_irqbalance: 0% user + 0% kernel
+  0% 5641/com.iqoo.secure:remote: 0% user + 0% kernel / faults: 7 minor 4 major
+  0% 5857/com.android.nfc: 0% user + 0% kernel / faults: 28 minor 35 major
+  0% 5925/com.vivo.hiboard: 0% user + 0% kernel / faults: 1 minor
+  0% 13598/kworker/0:4-events: 0% user + 0% kernel
+  0% 15593/kworker/1:3-pm: 0% user + 0% kernel
+  0% 15848/Yworker/u18:7-kverityd: 0% user + 0% kernel
+  0% 18293/com.vivo.gallery.aiservice: 0% user + 0% kernel / faults: 3 minor
+  0% 18374/com.vivo.gallery: 0% user + 0% kernel
+  0% 22860/kworker/6:1-mm_percpu_wq: 0% user + 0% kernel
+  0% 26609/iptables-restore: 0% user + 0% kernel
+15% TOTAL: 5.1% user + 8% kernel + 0% iowait + 1.6% irq + 0.2% softirq

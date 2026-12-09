@@ -1,0 +1,18 @@
+{
+  "runId": "20261209-010203-ab12",
+  "type": "sample",
+  "runnerVersion": "1",
+  "status": "running",
+  "startUptimeMs": 519772060,
+  "elapsedMs": 5000,
+  "durationMs": 600000,
+  "bootId": "b1c2d3e4-0000-4000-8000-000000000001",
+  "heartbeatUptimeMs": 519777060,
+  "heartbeatEpoch": 330,
+  "sampleRows": 1,
+  "loadRows": 0,
+  "eventRows": 1,
+  "lastEvent": "start runner",
+  "guardReason": "",
+  "exitReason": ""
+}

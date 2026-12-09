@@ -123,11 +123,19 @@ public sealed class NullToDashConverter : IValueConverter
 /// <summary>PNG 字节 → BitmapImage；空则返回 unset（占位字可见）。</summary>
 public sealed class PngBytesToImageConverter : IValueConverter
 {
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], BitmapImage> Cache = new();
+
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is not byte[] bytes || bytes.Length == 0)
         {
             return null;
+        }
+
+        // 列表虚拟化 + 页面每次切入重建，同一图标会被反复解码；按字节数组缓存已解码结果。
+        if (Cache.TryGetValue(bytes, out var cached))
+        {
+            return cached;
         }
 
         try
@@ -139,6 +147,7 @@ public sealed class PngBytesToImageConverter : IValueConverter
             image.StreamSource = ms;
             image.EndInit();
             image.Freeze();
+            Cache.AddOrUpdate(bytes, image);
             return image;
         }
         catch

@@ -33,17 +33,21 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
 
     public ObservableCollection<SigningProfileRow> SigningProfiles { get; } = [];
 
-    public ObservableCollection<string> AnalyzeOverviewLines { get; } = [];
+    // 每组结果只保留一份行列表，界面绑定拼好的整段文本：每行一个控件时，
+    // 几百个 TextBox 会在每次切入页面（DataTemplate 重建）时全部创建并测量，切换明显卡顿。
+    private readonly List<string> _analyzeOverviewLines = [];
+    private readonly List<string> _analyzeMainEntries = [];
+    private readonly List<string> _analyzeActivities = [];
+    private readonly List<string> _analyzeServices = [];
+    private readonly List<string> _analyzeProviders = [];
+    private readonly List<string> _analyzePermissions = [];
 
-    public ObservableCollection<string> AnalyzeMainEntries { get; } = [];
-
-    public ObservableCollection<string> AnalyzeActivities { get; } = [];
-
-    public ObservableCollection<string> AnalyzeServices { get; } = [];
-
-    public ObservableCollection<string> AnalyzeProviders { get; } = [];
-
-    public ObservableCollection<string> AnalyzePermissions { get; } = [];
+    [ObservableProperty] private string _analyzeOverviewText = "";
+    [ObservableProperty] private string _analyzeMainEntriesText = "";
+    [ObservableProperty] private string _analyzeActivitiesText = "";
+    [ObservableProperty] private string _analyzeServicesText = "";
+    [ObservableProperty] private string _analyzeProvidersText = "";
+    [ObservableProperty] private string _analyzePermissionsText = "";
 
     [ObservableProperty] private string _section = "home";
     [ObservableProperty] private string _imageFormat = "bmp";
@@ -641,36 +645,33 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
 
     private void ShowAnalyzeGroups(ApkManifestReport report)
     {
-        ReplaceLines(AnalyzeOverviewLines,
-        [
+        var overview = new List<string>
+        {
             Loc.T("包名：") + (string.IsNullOrEmpty(report.PackageName) ? Loc.T("（未读出）") : report.PackageName),
             Loc.F($"界面：{report.Activities.Count} 个"),
             Loc.F($"服务：{report.Services.Count} 个"),
             Loc.F($"内容提供者：{report.Providers.Count} 个"),
             Loc.F($"权限：{report.Permissions.Count} 个"),
             "android:sharedUserId=\"android.uid.system\"：" + (report.IsSystemSharedUser ? Loc.T("是") : Loc.T("否")),
-        ]);
+        };
         if (!report.IsSystemSharedUser && !string.IsNullOrEmpty(report.SharedUserId))
         {
-            AnalyzeOverviewLines.Add(Loc.T("当前 sharedUserId：") + report.SharedUserId);
+            overview.Add(Loc.T("当前 sharedUserId：") + report.SharedUserId);
         }
+
+        AnalyzeOverviewText = ReplaceLines(_analyzeOverviewLines, overview);
 
         var mains = report.Activities.Where(activity => activity.IsMainEntry).ToList();
-        if (mains.Count == 0)
-        {
-            ReplaceLines(AnalyzeMainEntries, [Loc.T("（没有 ACTION_MAIN + CATEGORY_LAUNCHER）")]);
-        }
-        else
-        {
-            ReplaceLines(AnalyzeMainEntries, mains.Select(activity => activity.IsAlias ? activity.Name + Loc.T("（别名）") : activity.Name));
-        }
+        AnalyzeMainEntriesText = ReplaceLines(_analyzeMainEntries, mains.Count == 0
+            ? [Loc.T("（没有 ACTION_MAIN + CATEGORY_LAUNCHER）")]
+            : mains.Select(activity => activity.IsAlias ? activity.Name + Loc.T("（别名）") : activity.Name));
 
-        ReplaceLines(AnalyzeActivities, report.Activities.Count == 0
+        AnalyzeActivitiesText = ReplaceLines(_analyzeActivities, report.Activities.Count == 0
             ? [Loc.T("（无）")]
             : report.Activities.Select(FormatActivity));
-        ReplaceLines(AnalyzeServices, report.Services.Count == 0 ? [Loc.T("（无）")] : report.Services);
-        ReplaceLines(AnalyzeProviders, report.Providers.Count == 0 ? [Loc.T("（无）")] : report.Providers);
-        ReplaceLines(AnalyzePermissions, report.Permissions.Count == 0 ? [Loc.T("（无）")] : report.Permissions);
+        AnalyzeServicesText = ReplaceLines(_analyzeServices, report.Services.Count == 0 ? [Loc.T("（无）")] : report.Services);
+        AnalyzeProvidersText = ReplaceLines(_analyzeProviders, report.Providers.Count == 0 ? [Loc.T("（无）")] : report.Providers);
+        AnalyzePermissionsText = ReplaceLines(_analyzePermissions, report.Permissions.Count == 0 ? [Loc.T("（无）")] : report.Permissions);
 
         AnalyzeActivitiesTitle = Loc.F($"界面 · {report.Activities.Count}");
         AnalyzeServicesTitle = Loc.F($"服务 · {report.Services.Count}");
@@ -685,12 +686,12 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
 
     private void ClearAnalyzeGroups()
     {
-        AnalyzeOverviewLines.Clear();
-        AnalyzeMainEntries.Clear();
-        AnalyzeActivities.Clear();
-        AnalyzeServices.Clear();
-        AnalyzeProviders.Clear();
-        AnalyzePermissions.Clear();
+        AnalyzeOverviewText = ReplaceLines(_analyzeOverviewLines, []);
+        AnalyzeMainEntriesText = ReplaceLines(_analyzeMainEntries, []);
+        AnalyzeActivitiesText = ReplaceLines(_analyzeActivities, []);
+        AnalyzeServicesText = ReplaceLines(_analyzeServices, []);
+        AnalyzeProvidersText = ReplaceLines(_analyzeProviders, []);
+        AnalyzePermissionsText = ReplaceLines(_analyzePermissions, []);
         HasAnalyzeResult = false;
     }
 
@@ -721,12 +722,12 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
     private string BuildAnalyzeText()
     {
         var sb = new StringBuilder();
-        AppendSection(sb, Loc.T("总览"), AnalyzeOverviewLines);
-        AppendSection(sb, Loc.T("主入口"), AnalyzeMainEntries);
-        AppendSection(sb, AnalyzeActivitiesTitle, AnalyzeActivities);
-        AppendSection(sb, AnalyzeServicesTitle, AnalyzeServices);
-        AppendSection(sb, AnalyzeProvidersTitle, AnalyzeProviders);
-        AppendSection(sb, AnalyzePermissionsTitle, AnalyzePermissions);
+        AppendSection(sb, Loc.T("总览"), _analyzeOverviewLines);
+        AppendSection(sb, Loc.T("主入口"), _analyzeMainEntries);
+        AppendSection(sb, AnalyzeActivitiesTitle, _analyzeActivities);
+        AppendSection(sb, AnalyzeServicesTitle, _analyzeServices);
+        AppendSection(sb, AnalyzeProvidersTitle, _analyzeProviders);
+        AppendSection(sb, AnalyzePermissionsTitle, _analyzePermissions);
         return sb.ToString().TrimEnd();
     }
 
@@ -744,13 +745,11 @@ public sealed partial class DeveloperPageViewModel : LocalizedObservableObject
         }
     }
 
-    private static void ReplaceLines(ObservableCollection<string> target, IEnumerable<string> lines)
+    private static string ReplaceLines(List<string> target, IEnumerable<string> lines)
     {
         target.Clear();
-        foreach (var line in lines)
-        {
-            target.Add(line);
-        }
+        target.AddRange(lines);
+        return string.Join(Environment.NewLine, target);
     }
 
     private static string FormatActivity(ApkComponent activity)

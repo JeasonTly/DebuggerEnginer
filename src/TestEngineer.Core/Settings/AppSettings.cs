@@ -27,6 +27,37 @@ public sealed class EvidenceOptions
     public bool IncludeAnr { get; set; }
 
     public string? Directory { get; set; }
+
+    /// <summary>要一并导出的 dumpsys 服务名（如 window、activity、package、audio），每项写成 dumpsys/&lt;服务&gt;.txt。</summary>
+    public List<string> DumpsysServices { get; set; } = [];
+}
+
+/// <summary>一键证据可选的 dumpsys 项：服务名 + 界面短名（wm/am/pm 等常用叫法）。</summary>
+public static class EvidenceDumpsysCatalog
+{
+    public static IReadOnlyList<(string Service, string Label)> Items { get; } =
+    [
+        ("window", "wm · window"),
+        ("activity", "am · activity"),
+        ("package", "pm · package"),
+        ("audio", "audio"),
+        ("media.audio_flinger", "media.audio_flinger"),
+        ("media.audio_policy", "media.audio_policy"),
+        ("power", "power"),
+        ("battery", "battery"),
+        ("display", "display"),
+        ("input", "input"),
+        ("SurfaceFlinger", "SurfaceFlinger"),
+        ("meminfo", "meminfo"),
+        ("cpuinfo", "cpuinfo"),
+        ("connectivity", "connectivity"),
+        ("wifi", "wifi"),
+        ("location", "location"),
+        ("sensorservice", "sensorservice"),
+        ("telephony.registry", "telephony.registry"),
+        ("alarm", "alarm"),
+        ("jobscheduler", "jobscheduler"),
+    ];
 }
 
 /// <summary>settings.json 的内存形态，直接用于 JSON 序列化。</summary>

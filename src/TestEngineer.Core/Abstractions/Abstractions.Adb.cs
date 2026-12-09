@@ -93,3 +93,35 @@ public interface IDeviceContext
 
     Task RefreshAsync(CancellationToken cancellationToken = default);
 }
+
+/// <summary>手机性能分析：采样 CPU（top + dumpsys cpuinfo）与内存（dumpsys meminfo），找出占用高的进程并说明主要原因。</summary>
+public interface IPerformanceAnalysisService
+{
+    Task<PerformanceReport> AnalyzeAsync(
+        string serial,
+        PerformanceAnalysisOptions options,
+        IProgress<RunningTaskState>? progress = null,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>Monkey 压测期间的性能与稳定性监控：开始时采基线并定时采样，结束时汇总成报告。</summary>
+public interface IMonkeyPerfMonitor
+{
+    /// <summary>采集基线（设备时间、各进程内存、重置 gfxinfo）并启动后台采样。</summary>
+    Task<IMonkeyPerfSession> StartAsync(string serial, MonkeyMonitorOptions options, CancellationToken cancellationToken = default);
+}
+
+/// <summary>一次监控。采样事件在后台线程触发。</summary>
+public interface IMonkeyPerfSession : IAsyncDisposable
+{
+    event Action<DeviceMetricSample>? DeviceSampled;
+
+    event Action<AppMetricSample>? AppSampled;
+
+    /// <summary>停止采样，读取结束数据（dropbox、各进程内存、gfxinfo）并生成报告。</summary>
+    Task<MonkeyPerfReport> FinishAsync(
+        MonkeyRunResult? run,
+        bool cancelled,
+        IProgress<RunningTaskState>? progress = null,
+        CancellationToken cancellationToken = default);
+}

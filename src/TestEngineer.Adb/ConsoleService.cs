@@ -55,6 +55,21 @@ public static class ConsoleCommandLine
                 continue;
             }
 
+            if (c == '|')
+            {
+                // 未加引号的管道符单独成词，便于识别「logcat | grep x」这类需要交给设备 shell 的命令。
+                if (inToken)
+                {
+                    tokens.Add(new ConsoleToken(current.ToString(), quoted));
+                    current.Clear();
+                    inToken = false;
+                    quoted = false;
+                }
+
+                tokens.Add(new ConsoleToken("|", WasQuoted: false));
+                continue;
+            }
+
             if (char.IsWhiteSpace(c))
             {
                 if (inToken)
@@ -106,6 +121,13 @@ public static class ConsoleCommandLine
         }
 
         var subcommand = tokens[0].Text;
+        if (subcommand != "shell" && subcommand != "exec-out" && tokens.Any(IsPipe))
+        {
+            // adb 本身不懂管道：「logcat | grep x」会把 | 和 grep 当成 logcat 参数，输出完全不过滤。
+            // 整行交给设备端 shell 执行（设备自带 toybox grep）。
+            return new ParsedConsoleCommand(["shell", JoinForShell(tokens)], serial, NeedsDevice: true);
+        }
+
         if (subcommand == "shell" && tokens.Count == 1)
         {
             throw new FormatException(Loc.T("控制台不支持交互式 shell，请直接给出命令，例如：shell ls /sdcard"));
@@ -115,13 +137,18 @@ public static class ConsoleCommandLine
         {
             // adb 会把 shell 之后的多个参数用空格拼接后交给设备端 shell，因此需要自行保留引用。
             // 只有一个词元时视为用户写好的完整命令（如 shell "ls -la /sdcard"），原样传递。
-            var command = tokens.Count == 2 ? tokens[1].Text : string.Join(' ', tokens.Skip(1).Select(t => t.WasQuoted || t.Text.Any(char.IsWhiteSpace) ? ShellQuote.Quote(t.Text) : t.Text));
+            var command = tokens.Count == 2 ? tokens[1].Text : JoinForShell(tokens.Skip(1));
             return new ParsedConsoleCommand([subcommand, command], serial, NeedsDevice: true);
         }
 
         var needsDevice = !GlobalCommands.Contains(subcommand);
         return new ParsedConsoleCommand([.. tokens.Select(t => t.Text)], serial, needsDevice);
     }
+
+    private static bool IsPipe(ConsoleToken token) => !token.WasQuoted && token.Text == "|";
+
+    private static string JoinForShell(IEnumerable<ConsoleToken> tokens) =>
+        string.Join(' ', tokens.Select(t => IsPipe(t) ? "|" : t.WasQuoted || t.Text.Any(char.IsWhiteSpace) ? ShellQuote.Quote(t.Text) : t.Text));
 }
 
 /// <summary>

@@ -1,0 +1,2 @@
+519772060	start	runner
+519777060	settings_rejected	screen_off_timeout 目标 2147483647 读回 300000

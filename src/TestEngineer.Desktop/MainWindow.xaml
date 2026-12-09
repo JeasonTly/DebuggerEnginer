@@ -28,6 +28,7 @@
     <KeyBinding Modifiers="Ctrl" Key="D7" Command="{Binding NavigateCommand}" CommandParameter="Developer" />
     <KeyBinding Modifiers="Ctrl" Key="D8" Command="{Binding NavigateCommand}" CommandParameter="Driver" />
     <KeyBinding Modifiers="Ctrl" Key="D9" Command="{Binding NavigateCommand}" CommandParameter="Nmea" />
+    <KeyBinding Modifiers="Ctrl" Key="D0" Command="{Binding NavigateCommand}" CommandParameter="DeviceTest" />
   </Window.InputBindings>
   <Window.Resources>
     <conv:NavWidthConverter x:Key="NavWidthConverter" />
@@ -125,6 +126,9 @@
     <DataTemplate DataType="{x:Type vm:DebugPageViewModel}">
       <views:DebugPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DeviceTestPageViewModel}">
+      <views:DeviceTestPage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ConsolePageViewModel}">
       <views:ConsolePage />
     </DataTemplate>
@@ -154,6 +158,55 @@
 
     <Border Grid.Row="0" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
       <DockPanel Margin="12,0">
+        <!-- 顶部栏传输进度：文件拖入/拖出、导入/导出不弹窗，进度和结果显示在这里，结束几秒后自动隐藏。 -->
+        <Border x:Name="HeaderTaskHost" DockPanel.Dock="Right" DataContext="{Binding Tasks}" VerticalAlignment="Center"
+                MaxWidth="460" Margin="12,0,0,0" Padding="10,3" CornerRadius="6"
+                Background="{DynamicResource Brush.Raised}"
+                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                Visibility="{Binding HasHeaderTask, Converter={StaticResource BoolToVis}}">
+          <Grid DataContext="{Binding HeaderTask}" ToolTip="{Binding HeaderText}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ProgressBar Width="96" Height="4" VerticalAlignment="Center" Margin="0,0,8,0"
+                         Style="{StaticResource ProgressBar.Meter}"
+                         Value="{Binding ProgressPercent, Mode=OneWay}"
+                         IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                         Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Grid.Column="1" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Text="{Binding HeaderText, Mode=OneWay}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSucceeded}" Value="True">
+                      <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                      <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Grid.Column="2" Margin="8,0,0,0" FontSize="11" VerticalAlignment="Center"
+                       FontFamily="{DynamicResource Font.Mono}"
+                       Foreground="{DynamicResource Brush.TextSecondary}"
+                       Text="{Binding StatusText, Mode=OneWay}" />
+            <Button Grid.Column="3" Margin="6,0,-4,0" Width="22" Height="22" MinHeight="22" Padding="0"
+                    Style="{StaticResource Button.Icon}"
+                    Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"
+                    Command="{Binding DataContext.CancelCommand, ElementName=HeaderTaskHost}"
+                    CommandParameter="{Binding}"
+                    ToolTip="{DynamicResource Loc.537d17f1c5313861}"
+                    AutomationProperties.Name="{DynamicResource Loc.537d17f1c5313861}">
+              <ContentControl Style="{StaticResource Icon.Glyph}" Width="12" Height="12" Content="{StaticResource Icon.Action.Close}" />
+            </Button>
+          </Grid>
+        </Border>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Image Width="18" Height="18" Margin="0,0,8,0" ToolTip="TestEngineer"
                  Source="pack://application:,,,/Assets/AppIcon.png"
@@ -407,6 +460,14 @@
                 <TextBlock Style="{StaticResource NavLabel}" Text="{DynamicResource Loc.6eec62f86b8a8d3d}" />
               </StackPanel>
             </Button>
+            <Button Style="{StaticResource NavItemStyle}" ToolTip="{DynamicResource Loc.660644fe3bb1171a}" AutomationProperties.Name="{DynamicResource Loc.660644fe3bb1171a}"
+                    Command="{Binding NavigateCommand}" CommandParameter="DeviceTest"
+                    Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=DeviceTest, Mode=OneWay}">
+              <StackPanel Orientation="Horizontal">
+                <ContentControl Style="{StaticResource Icon.Glyph}" Content="{StaticResource Icon.Nav.DeviceTest}" />
+                <TextBlock Style="{StaticResource NavLabel}" Text="{DynamicResource Loc.660644fe3bb1171a}" />
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource NavItemStyle}" ToolTip="{DynamicResource Loc.d0d07d1531619036}" AutomationProperties.Name="{DynamicResource Loc.d0d07d1531619036}"
                     Command="{Binding NavigateCommand}" CommandParameter="Console"
                     Selector.IsSelected="{Binding CurrentPageViewModel, Converter={StaticResource PageActive}, ConverterParameter=Console, Mode=OneWay}">
@@ -482,16 +543,6 @@
         <DockPanel>
           <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="8">
             <StackPanel>
-                <!-- 录屏计时：原生投屏窗口上无法叠加 WPF 元素，所以放在工具栏最上方；圆点不闪烁（MOTION 1）。 -->
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
-                            Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}"
-                            AutomationProperties.LiveSetting="Polite"
-                            AutomationProperties.Name="{Binding RecordingBadgeText}">
-                  <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
-                  <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12"
-                             FontFamily="{DynamicResource Font.Mono}"
-                             Foreground="{DynamicResource Brush.Danger}" Text="{Binding RecordingBadgeText}" />
-                </StackPanel>
                 <WrapPanel>
                   <Button Margin="0,0,6,0" Style="{StaticResource Button.Primary}" Command="{Binding StartMirrorCommand}"
                           ToolTip="{DynamicResource Loc.8f4399fa6983e74c}" AutomationProperties.Name="{DynamicResource Loc.8f4399fa6983e74c}">
@@ -520,10 +571,28 @@
                     </StackPanel>
                   </Button>
                 </WrapPanel>
-                <TextBlock Text="{Binding MirrorStatus}" Margin="0,4,0,0" VerticalAlignment="Center" TextWrapping="NoWrap"
-                           ToolTip="{Binding MirrorStatus}"
-                           TextTrimming="CharacterEllipsis" TextAlignment="Right"
-                           Foreground="{DynamicResource Brush.TextSecondary}" FontSize="11" />
+                <!-- 状态行固定高度：录屏计时放在这一行左侧，出现/消失都不改变投屏区尺寸。
+                     投屏区尺寸一变就会整段重启 scrcpy（画面消失几秒），所以录屏状态不能新增一行。 -->
+                <Grid Margin="0,4,0,0" Height="16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <!-- 原生投屏窗口上无法叠加 WPF 元素，计时放在状态行；圆点不闪烁（MOTION 1）。 -->
+                  <StackPanel Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center"
+                              Visibility="{Binding IsRecordBadgeVisible, Converter={StaticResource BoolToVis}}"
+                              AutomationProperties.LiveSetting="Polite"
+                              AutomationProperties.Name="{Binding RecordingBadgeText}">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
+                    <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" FontSize="11"
+                               FontFamily="{DynamicResource Font.Mono}"
+                               Foreground="{DynamicResource Brush.Danger}" Text="{Binding RecordingBadgeText}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding MirrorStatus}" VerticalAlignment="Center" TextWrapping="NoWrap"
+                             ToolTip="{Binding MirrorStatus}"
+                             TextTrimming="CharacterEllipsis" TextAlignment="Right"
+                             Foreground="{DynamicResource Brush.TextSecondary}" FontSize="11" />
+                </Grid>
             </StackPanel>
           </Border>
           <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Surface}"
@@ -550,11 +619,25 @@
                         Command="{Binding ScreenshotCommand}">
                   <ContentControl Style="{StaticResource Icon.Glyph}" Width="16" Height="16" Content="{StaticResource Icon.Mirror.Screenshot}" />
                 </Button>
-                <Button Style="{StaticResource Button.Icon}"
+                <!-- 录屏：未录制显示圆点图标；录制中变成红色停止方块；启动/保存期间禁用。
+                     宽度保持固定：按钮变宽会让工具栏换行、投屏区变矮，触发 scrcpy 重启。时长显示在顶部状态行。 -->
+                <Button x:Name="RecordButton" Style="{StaticResource Button.Icon}"
                         ToolTip="{Binding RecordActionLabel}"
                         AutomationProperties.Name="{Binding RecordActionLabel}"
                         Command="{Binding StartMirrorRecordCommand}">
-                  <ContentControl Style="{StaticResource Icon.Glyph}" Width="16" Height="16" Content="{StaticResource Icon.Mirror.Record}" />
+                    <ContentControl Width="16" Height="16" VerticalAlignment="Center">
+                      <ContentControl.Style>
+                        <Style TargetType="ContentControl" BasedOn="{StaticResource Icon.Glyph}">
+                          <Setter Property="Content" Value="{StaticResource Icon.Mirror.Record}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                              <Setter Property="Content" Value="{StaticResource Icon.Mirror.Stop}" />
+                              <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ContentControl.Style>
+                    </ContentControl>
                 </Button>
                 <!-- 一键证据：点按钮直接采集；右侧小箭头打开配置菜单。 -->
                 <Button Style="{StaticResource Button.Icon}" Margin="4,0,0,0"
@@ -662,7 +745,7 @@
         <TextBlock Margin="12,0" VerticalAlignment="Center" FontSize="11" TextTrimming="CharacterEllipsis"
                    Foreground="{DynamicResource Brush.TextSecondary}" Text="{Binding StatusText}" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center"
-                    Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                    Visibility="{Binding IsRecordBadgeVisible, Converter={StaticResource BoolToVis}}">
           <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center" />
           <TextBlock Margin="5,0,0,0" FontSize="11" FontFamily="{DynamicResource Font.Mono}"
                      Foreground="{DynamicResource Brush.Danger}" Text="{Binding RecordingBadgeText}" />

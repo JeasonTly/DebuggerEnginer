@@ -17,17 +17,85 @@ public sealed partial class AppsPageViewModel : LocalizedObservableObject
     private readonly IAppManagerService _apps;
     private readonly List<AppPackage> _cache = [];
     private string? _cacheSerial;
+    private bool _showingOffline;
 
     public AppsPageViewModel(IDeviceContext devices, IAppManagerService apps)
     {
         _devices = devices;
         _apps = apps;
-        _devices.CurrentChanged += (_, _) => Application.Current.Dispatcher.Invoke(() =>
+        _devices.CurrentChanged += (_, _) => Application.Current.Dispatcher.Invoke(OnCurrentDeviceChanged);
+    }
+
+    /// <summary>
+    /// 设备对象是 record，状态/属性变化（同一台机器）也会触发 CurrentChanged；
+    /// 只有换了设备才丢缓存，否则同一台机器每次状态刷新都会重新全量拉取。
+    /// </summary>
+    private void OnCurrentDeviceChanged()
+    {
+        var current = _devices.Current;
+        if (current?.IsOnline == true
+            && _cache.Count > 0
+            && string.Equals(_cacheSerial, current.Serial, StringComparison.Ordinal))
         {
-            _cache.Clear();
-            _cacheSerial = null;
-            _ = RefreshAsync();
-        });
+            if (_showingOffline)
+            {
+                // 同一台设备重新上线：直接用缓存恢复列表和状态，不重新拉取。
+                ApplyCacheFilter();
+            }
+
+            return;
+        }
+
+        if (current?.IsOnline != true)
+        {
+            // 掉线/未选设备：保留缓存与序列号，重新上线时直接复用；界面提示未连接。
+            if (current is null || !string.Equals(_cacheSerial, current.Serial, StringComparison.Ordinal))
+            {
+                _cache.Clear();
+                _cacheSerial = null;
+                Packages.Clear();
+                IsEmpty = true;
+            }
+
+            Status = Loc.T("设备未连接");
+            _showingOffline = true;
+            return;
+        }
+
+        _cache.Clear();
+        _cacheSerial = null;
+        _ = RefreshAsync();
+    }
+
+    /// <summary>切入页面时调用：当前设备已有缓存就直接用，不再打 adb；只有手动刷新才强制重拉。</summary>
+    public Task EnsureLoadedAsync()
+    {
+        var current = _devices.Current;
+        if (IsBusy)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (current?.IsOnline != true)
+        {
+            Status = Loc.T("设备未连接");
+            IsEmpty = Packages.Count == 0;
+            _showingOffline = true;
+            return Task.CompletedTask;
+        }
+
+        if (_cache.Count > 0
+            && string.Equals(_cacheSerial, current.Serial, StringComparison.Ordinal))
+        {
+            if (Packages.Count == 0 || _showingOffline)
+            {
+                ApplyCacheFilter();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        return RefreshAsync();
     }
 
     public ObservableCollection<AppPackage> Packages { get; } = [];
@@ -68,6 +136,7 @@ public sealed partial class AppsPageViewModel : LocalizedObservableObject
 
     private void ApplyCacheFilter()
     {
+        _showingOffline = false;
         var filtered = AppManagerService.ApplyClientFilter(_cache, CurrentFilter);
         if (!string.IsNullOrWhiteSpace(FilterText))
         {

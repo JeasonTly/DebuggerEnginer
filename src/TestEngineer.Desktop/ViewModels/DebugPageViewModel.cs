@@ -110,9 +110,11 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
     private readonly List<ActiveRun> _runs = [];
     private readonly TaskCenter _tasks;
 
-    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps, IAppSettings settings, TaskCenter tasks)
+    public DebugPageViewModel(IDeviceContext devices, IDebugCommandService debug, AppsPageViewModel apps, IAppSettings settings, TaskCenter tasks, IPerformanceAnalysisService performance, IMonkeyPerfMonitor monkeyMonitor)
     {
         _tasks = tasks;
+        _performance = performance;
+        _monkeyMonitor = monkeyMonitor;
         _devices = devices;
         _debug = debug;
         _apps = apps;
@@ -126,6 +128,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         }
 
         Categories = BuildCategories(_allItems.Select(i => i.Definition.Category));
+        AddPerformanceCategory();
         SelectedCategory = Categories.FirstOrDefault()?.Key ?? "";
         SyncCategorySelection();
         RefreshFiltered();
@@ -149,6 +152,8 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
 
     partial void OnSelectedCategoryChanged(string value)
     {
+        OnPropertyChanged(nameof(IsPerformanceCategory));
+        OnPropertyChanged(nameof(IsMonkeyCategory));
         SyncCategorySelection();
         RefreshFiltered();
     }
@@ -361,9 +366,15 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
         Status = Loc.T("Monkey 运行中…");
         var progress = new Progress<RunningTaskState>(state => ApplyTaskProgress(run, state));
         var capture = new Capture { Run = run };
+        var logTitle = systemWide ? Loc.T("系统 Monkey") : Loc.T("应用 Monkey");
+        IMonkeyPerfSession? monitor = null;
+        MonkeyRunResult? result = null;
+        var cancelled = false;
         try
         {
-            var result = await _debug.RunMonkeyAsync(
+            // 性能监控与 Monkey 同时进行；结果显示在 Monkey 分类下的监控面板里，不再弹日志窗。
+            monitor = await StartMonkeyMonitorAsync(serial, package, run, token);
+            result = await _debug.RunMonkeyAsync(
                 serial,
                 new MonkeyOptions(package, Math.Max(1, minutes) * 60, Seed: seed),
                 progress,
@@ -372,21 +383,28 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
             if (capture.Buffer.Length == 0) AppendCaptured(capture, result.Command.CombinedOutput);
             AppendCaptured(capture, $"crash={result.CrashCount} anr={result.AnrCount} byDuration={result.StoppedByDuration}");
             Status = Loc.F($"Monkey 结束 · crash={result.CrashCount} anr={result.AnrCount}");
-            ShowResult(systemWide ? Loc.T("系统 Monkey") : Loc.T("应用 Monkey"), capture.Buffer.ToString());
+            KeepMonkeyLog(logTitle, capture.Buffer.ToString());
         }
         catch (OperationCanceledException)
         {
+            cancelled = true;
             Status = Loc.T("Monkey 已取消");
-            ShowResult("Monkey", capture.Buffer.ToString() + Environment.NewLine + Loc.T("已取消"));
+            KeepMonkeyLog(logTitle, capture.Buffer.ToString() + Environment.NewLine + Loc.T("已取消"));
         }
         catch (Exception ex)
         {
             run.Failed = true;
             Status = Loc.T("Monkey 失败：") + ex.Message;
+            KeepMonkeyLog(logTitle, capture.Buffer.ToString() + Environment.NewLine + ex);
             ShowResult("Monkey", ex.ToString());
         }
         finally
         {
+            if (monitor is not null)
+            {
+                await FinishMonkeyMonitorAsync(monitor, result, cancelled, run);
+            }
+
             EndTask(run);
         }
     }
@@ -750,7 +768,7 @@ public sealed partial class DebugPageViewModel : LocalizedObservableObject
             FilteredCommands.Add(item);
         }
 
-        IsEmptyCategory = FilteredCommands.Count == 0;
+        IsEmptyCategory = FilteredCommands.Count == 0 && !IsPerformanceCategory;
     }
 
     private void SyncCategorySelection()

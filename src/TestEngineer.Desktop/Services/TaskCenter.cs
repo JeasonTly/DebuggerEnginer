@@ -15,6 +15,7 @@ public sealed partial class TaskItem : ObservableObject, IProgress<RunningTaskSt
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(HeaderText))]
     private string _title = string.Empty;
 
     [ObservableProperty]
@@ -24,6 +25,7 @@ public sealed partial class TaskItem : ObservableObject, IProgress<RunningTaskSt
     private double? _progress;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderText))]
     private string? _message;
 
     [ObservableProperty]
@@ -31,21 +33,34 @@ public sealed partial class TaskItem : ObservableObject, IProgress<RunningTaskSt
     [NotifyPropertyChangedFor(nameof(IsFailed))]
     [NotifyPropertyChangedFor(nameof(StatusText))]
     [NotifyPropertyChangedFor(nameof(CanCancel))]
+    [NotifyPropertyChangedFor(nameof(IsSucceeded))]
+    [NotifyPropertyChangedFor(nameof(HeaderText))]
     private RunningTaskStatus _status = RunningTaskStatus.Running;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResult))]
     private string? _resultPath;
 
-    internal TaskItem(TaskCenter owner, string title, DeviceIdentity? device, CancellationTokenSource? cts, bool notifyOnSuccess)
+    internal TaskItem(TaskCenter owner, string title, DeviceIdentity? device, CancellationTokenSource? cts, bool notifyOnSuccess, bool showInHeader)
     {
         _owner = owner;
         Title = title;
         _cts = cts;
         Device = device;
         NotifyOnSuccess = notifyOnSuccess;
+        ShowInHeader = showInHeader;
         StartedAt = DateTimeOffset.Now;
     }
+
+    /// <summary>在顶部栏显示进度（文件传输等不想弹窗的任务）。</summary>
+    internal bool ShowInHeader { get; }
+
+    public bool IsSucceeded => Status == RunningTaskStatus.Succeeded;
+
+    /// <summary>顶部栏一行文字：进行中显示当前步骤，结束后显示结果。</summary>
+    public string HeaderText => string.IsNullOrWhiteSpace(Message)
+        ? Title
+        : IsActive ? Title + " · " + Message : Message;
 
     public DeviceIdentity? Device { get; }
 
@@ -145,6 +160,17 @@ public sealed partial class TaskCenter : ObservableObject
     [ObservableProperty]
     private bool _isOpen;
 
+    /// <summary>顶部栏显示的传输任务：进行中的最新一条；结束后保留几秒显示结果再隐藏。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHeaderTask))]
+    private TaskItem? _headerTask;
+
+    private System.Windows.Threading.DispatcherTimer? _headerLinger;
+    private static readonly TimeSpan HeaderLingerTime = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan HeaderFailureLingerTime = TimeSpan.FromSeconds(10);
+
+    public bool HasHeaderTask => HeaderTask is not null;
+
     public TaskCenter(IDeviceContext devices, DeviceIdentityService identities, INotifier notifier)
     {
         _devices = devices;
@@ -184,7 +210,7 @@ public sealed partial class TaskCenter : ObservableObject
         : Loc.T("无任务");
 
     /// <summary>登记一个新任务。<paramref name="serial"/> 为空表示与设备无关（如本机文件处理）。</summary>
-    public TaskItem Start(string title, string? serial, CancellationTokenSource? cts = null, bool notifyOnSuccess = true)
+    public TaskItem Start(string title, string? serial, CancellationTokenSource? cts = null, bool notifyOnSuccess = true, bool showInHeader = false)
     {
         DeviceIdentity? identity = null;
         if (!string.IsNullOrWhiteSpace(serial))
@@ -193,8 +219,16 @@ public sealed partial class TaskCenter : ObservableObject
             identity = device is null ? _identities.Get(serial) : _identities.Get(device);
         }
 
-        var item = new TaskItem(this, title, identity, cts, notifyOnSuccess);
-        OnUi(() => Active.Add(item));
+        var item = new TaskItem(this, title, identity, cts, notifyOnSuccess, showInHeader);
+        OnUi(() =>
+        {
+            Active.Add(item);
+            if (showInHeader)
+            {
+                _headerLinger?.Stop();
+                HeaderTask = item;
+            }
+        });
         return item;
     }
 
@@ -231,6 +265,7 @@ public sealed partial class TaskCenter : ObservableObject
 
         item.Status = status;
         Active.Remove(item);
+        UpdateHeaderAfterComplete(item);
         Recent.Insert(0, item);
         while (Recent.Count > MaxRecent)
         {
@@ -257,8 +292,51 @@ public sealed partial class TaskCenter : ObservableObject
                     UnseenFailures++;
                 }
 
-                _notifier.Warn(Loc.F($"{item.Title} 失败"), Loc.T("查看"), () => IsOpen = true);
+                // 顶部栏任务的失败直接显示在顶部栏，不再额外弹提示条。
+                if (!item.ShowInHeader)
+                {
+                    _notifier.Warn(Loc.F($"{item.Title} 失败"), Loc.T("查看"), () => IsOpen = true);
+                }
+
                 break;
+        }
+    }
+
+    private void UpdateHeaderAfterComplete(TaskItem item)
+    {
+        if (!item.ShowInHeader)
+        {
+            return;
+        }
+
+        // 还有别的传输在跑就切到它；否则把结果停留几秒，不弹窗、不用点关闭。
+        var next = Active.LastOrDefault(t => t.ShowInHeader);
+        if (next is not null)
+        {
+            HeaderTask = next;
+            return;
+        }
+
+        if (!ReferenceEquals(HeaderTask, item))
+        {
+            return;
+        }
+
+        _headerLinger ??= new System.Windows.Threading.DispatcherTimer();
+        _headerLinger.Stop();
+        // 失败多停一会儿，方便看清原因；之后仍可在任务中心查看。
+        _headerLinger.Interval = item.IsFailed ? HeaderFailureLingerTime : HeaderLingerTime;
+        _headerLinger.Tick -= OnHeaderLingerTick;
+        _headerLinger.Tick += OnHeaderLingerTick;
+        _headerLinger.Start();
+    }
+
+    private void OnHeaderLingerTick(object? sender, EventArgs e)
+    {
+        _headerLinger?.Stop();
+        if (HeaderTask is { IsActive: false })
+        {
+            HeaderTask = null;
         }
     }
 

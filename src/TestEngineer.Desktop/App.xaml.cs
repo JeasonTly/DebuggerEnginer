@@ -100,6 +100,7 @@ public partial class App : Application
             try
             {
                 // 关窗口时已经优雅停过。这里再扫一遍，避免异步退出没跑完就留下 scrcpy。
+                _host.Services.GetService<IScreenRecorder>()?.ForceStop();
                 _host.Services.GetService<IMirrorSession>()?.ForceStop();
             }
             catch (Exception ex)
@@ -197,6 +198,8 @@ public partial class App : Application
         services.AddSingleton<IAppManagerService, AppManagerService>();
         services.AddSingleton<IFileManagerService, FileManagerService>();
         services.AddSingleton<IDebugCommandService, DebugCommandService>();
+        services.AddSingleton<IPerformanceAnalysisService, PerformanceAnalysisService>();
+        services.AddSingleton<IMonkeyPerfMonitor, MonkeyPerfMonitor>();
         services.AddSingleton<IConsoleHistory>(sp =>
         {
             var settings = sp.GetRequiredService<AppSettings>();
@@ -219,6 +222,7 @@ public partial class App : Application
                 sp.GetRequiredService<DeviceIdentityService>());
         });
         services.AddSingleton<IMirrorSession, ScrcpyMirrorSession>();
+        services.AddSingleton<IScreenRecorder, ScrcpyScreenRecorder>();
 
         services.AddSingleton<INmeaLogAnalyzer, NmeaLogAnalyzer>();
         services.AddSingleton<IKmlTrackWriter, KmlTrackWriter>();
@@ -240,6 +244,14 @@ public partial class App : Application
         services.AddSingleton<DriverPageViewModel>();
         services.AddSingleton<NmeaPageViewModel>();
         services.AddSingleton<AboutPageViewModel>();
+        services.AddSingleton<TestEngineer.Adb.DeviceTests.DeviceTestDeployer>();
+        services.AddSingleton<TestEngineer.Core.Abstractions.IDeviceTestDeployer>(sp => sp.GetRequiredService<TestEngineer.Adb.DeviceTests.DeviceTestDeployer>());
+        services.AddSingleton<TestEngineer.Adb.DeviceTests.DeviceTestSync>();
+        services.AddSingleton<TestEngineer.Core.Abstractions.IDeviceTestSync>(sp => sp.GetRequiredService<TestEngineer.Adb.DeviceTests.DeviceTestSync>());
+        services.AddSingleton<TestEngineer.Core.Abstractions.IDeviceTestStore, DeviceTestStore>();
+        services.AddSingleton<TestEngineer.Core.Abstractions.IDeviceTestAnalyzer, TestEngineer.Adb.DeviceTests.Analyzers.SampleOnlyAnalyzer>();
+        services.AddSingleton<DeviceTestCenter>();
+        services.AddSingleton<DeviceTestPageViewModel>();
         services.AddSingleton<MainWindow>();
 
         return builder.Build();

@@ -1,0 +1,171 @@
+<UserControl x:Class="TestEngineer.Desktop.Views.DeviceTestPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TestEngineer.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:TestEngineer.Desktop.Controls"
+             xmlns:conv="clr-namespace:TestEngineer.Desktop.Converters">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    <conv:InverseBoolToVisibilityConverter x:Key="InvBool" />
+  </UserControl.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource Loc.660644fe3bb1171a}" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{DynamicResource Loc.0e473d44482d7596}" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Brush.TextSecondary}" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="320" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+          <Border Padding="12" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
+            <StackPanel>
+              <TextBlock Text="{DynamicResource Loc.69e548fb24a6bd05}" FontWeight="SemiBold" />
+              <TextBlock Text="{DynamicResource Loc.23b632f17cfce170}" Margin="0,10,0,0" FontWeight="SemiBold" />
+              <TextBlock Text="{DynamicResource Loc.3bf45dfddd43aead}" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.676d00969ab050e1}" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
+              <TextBlock Text="{DynamicResource Loc.04a95e0654d3cec7}" Margin="0,12,0,4" />
+              <ComboBox ItemsSource="{Binding DurationChoices}" SelectedItem="{Binding SelectedDuration}" DisplayMemberPath="Label" />
+              <TextBox Margin="0,8,0,0" Text="{Binding CustomMinutes, UpdateSourceTrigger=PropertyChanged}"
+                       Visibility="{Binding IsCustomDuration, Converter={StaticResource BoolToVis}}"
+                       ToolTip="{DynamicResource Loc.dead84a7393ead0d}" />
+              <TextBlock Text="{Binding SampleItemsLabel}" Margin="0,12,0,4" />
+              <TextBlock Text="{Binding SampleItemsHint}" Margin="0,0,0,4" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
+              <CheckBox Content="{Binding SampleCpuText}" IsChecked="{Binding SampleCpu}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding CpuDutyLabel}" Margin="8,4,0,0"
+                         Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
+              <TextBox Margin="8,4,0,0" Text="{Binding CpuDuty, UpdateSourceTrigger=PropertyChanged}"
+                       Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
+              <CheckBox Content="{Binding SampleMemoryText}" IsChecked="{Binding SampleMemory}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding StressPercentLabel}" Margin="8,4,0,0"
+                         Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
+              <TextBox Margin="8,4,0,0" Text="{Binding StressPercent, UpdateSourceTrigger=PropertyChanged}"
+                       Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
+              <CheckBox Content="{Binding SampleTemperatureText}" IsChecked="{Binding SampleTemperature}" Margin="0,2,0,0" />
+              <Expander Header="{DynamicResource Loc.01ede2d48d5bb751}" Margin="0,12,0,0" IsExpanded="False">
+                <StackPanel Margin="0,8,0,0">
+                  <TextBlock Text="{DynamicResource Loc.8e55ec7b7e2fce71}" />
+                  <TextBox Margin="0,4,0,8" Text="{Binding GuardTemp, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Text="{DynamicResource Loc.f3e63f94cf4ebff7}" />
+                  <TextBox Margin="0,4,0,8" Text="{Binding GuardThermal, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Text="{DynamicResource Loc.1e298d5448794285}" />
+                  <TextBox Margin="0,4,0,8" Text="{Binding GuardBattery, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Text="{DynamicResource Loc.98c0ae18983452e6}" />
+                  <TextBox Margin="0,4,0,8" Text="{Binding IntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                  <CheckBox Content="{DynamicResource Loc.510941cf31a78aa6}" IsChecked="{Binding FixBrightness}" />
+                  <TextBlock Text="{DynamicResource Loc.65f2944e11520fb3}" Margin="0,8,0,0" />
+                  <TextBox Margin="0,4,0,8" Text="{Binding Brightness, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Text="{DynamicResource Loc.72c9c5bd6aaa72d3}" />
+                  <TextBox Margin="0,4,0,0" Text="{Binding EndBattery, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="{DynamicResource Loc.90356f24e3fc104e}" />
+                </StackPanel>
+              </Expander>
+              <TextBlock Text="{Binding FormError}" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" />
+              <Button Content="{DynamicResource Loc.69ed375721d90fff}" Style="{StaticResource Button.Primary}" Margin="0,12,0,0"
+                      HorizontalAlignment="Stretch" Command="{Binding StartCommand}"
+                      AutomationProperties.Name="{DynamicResource Loc.69ed375721d90fff}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <DockPanel Grid.Column="2">
+          <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.ec2fd33f09a4dba1}" FontWeight="SemiBold" Margin="0,0,0,8" />
+          <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.8be5fab9bcd9835e}" Margin="0,0,0,8"
+                     Foreground="{DynamicResource Brush.TextSecondary}"
+                     Visibility="{Binding HasRuns, Converter={StaticResource InvBool}}" />
+          <ScrollViewer DockPanel.Dock="Top" MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+            <ItemsControl ItemsSource="{Binding Runs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Margin="0,0,0,8" Padding="10" CornerRadius="8" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                          Background="{DynamicResource Brush.Surface}">
+                    <StackPanel>
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{DynamicResource Brush.TextSecondary}" />
+                        <TextBlock Text="{Binding TypeText}" FontWeight="SemiBold" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Serial}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" />
+                      <ProgressBar Height="6" Margin="0,6,0,0" Minimum="0" Maximum="100" Value="{Binding Progress}" />
+                      <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}">
+                        <Run Text="{Binding ElapsedText, Mode=OneWay}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding RemainingText, Mode=OneWay}" />
+                      </TextBlock>
+                      <TextBlock Text="{Binding DetailText}" Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding StopHint}" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource Brush.TextSecondary}" />
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="{DynamicResource Loc.db8db0530432bd15}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0"
+                                Command="{Binding DataContext.SelectRunCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="{DynamicResource Loc.ca4d973c0b006b75}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0"
+                                Command="{Binding DataContext.StopCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="{DynamicResource Loc.39d0e5d0db855c94}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0"
+                                Command="{Binding DataContext.PullCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="{DynamicResource Loc.2f9daa828907b93f}" Style="{StaticResource Button.Danger}"
+                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <StackPanel>
+            <TextBlock Text="{DynamicResource Loc.979a332955c855bf}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding SelectedRun.StatusText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedRun.DetailText}" Margin="0,2,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.TextSecondary}" />
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Button Content="{DynamicResource Loc.aa02b7597403b4b7}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0"
+                      Command="{Binding ExportHtmlCommand}" />
+              <Button Content="{DynamicResource Loc.dfcf6a05ab29f035}" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0"
+                      Command="{Binding CopySummaryCommand}" />
+              <Button Content="{DynamicResource Loc.c22717a5adf193b1}" Style="{StaticResource Button.Secondary}"
+                      Command="{Binding OpenReportCommand}" />
+            </StackPanel>
+            <TextBlock Text="{DynamicResource Loc.c560201b331c5443}" Margin="0,12,0,4" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding SelectedRun.Events}" Margin="0,0,0,8">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Charts}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:DeviceTestChartRow}">
+                  <Border Margin="0,0,8,8" Padding="10,8" CornerRadius="6" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Legend}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}"
+                                 Visibility="{Binding HasLegend, Converter={StaticResource BoolToVis}}" />
+                      <controls:TrendChart Height="130" Margin="0,4,0,0" Series="{Binding Series}" Unit="{Binding Unit}"
+                                           ValueFormat="{Binding ValueFormat}" XMax="{Binding XMax}" YMin="{Binding YMin}" YMax="{Binding YMax}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DockPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -35,6 +35,19 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
     private int _streamedChunks;
     private int _flushScheduled;
     private string? _pendingPrefix;
+    private int _droppedLines;
+    private DateTime _runStartedUtc;
+
+    /// <summary>
+    /// 输出区最多保留的字符数。流式 logcat 每秒可达上万行，全部堆进 TextBox 会让每次刷新都重排整段文本，最终卡死界面。
+    /// 超过上限时一次裁掉较早的部分，回到 <see cref="OutputTrimToChars"/>，避免每行都裁。
+    /// </summary>
+    internal const int MaxOutputChars = 300_000;
+
+    internal const int OutputTrimToChars = 200_000;
+
+    /// <summary>流式输出刷到界面的最短间隔。</summary>
+    private static readonly TimeSpan OutputFlushInterval = TimeSpan.FromMilliseconds(150);
 
     public ConsolePageViewModel(
         IDeviceContext devices,
@@ -91,11 +104,19 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
 
     partial void OnIsRunningChanged(bool value) => RunButtonLabel = value ? Loc.T("中止") : Loc.T("运行");
 
-    [RelayCommand]
+    // 运行和中止共用一个按钮：必须允许并发执行。默认的异步命令在 RunAsync 期间 CanExecute=false，
+    // 点「运行」启动的命令会让同一个按钮（此时显示「中止」）变灰，无法停止。
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task RunOrCancelAsync()
     {
         if (IsRunning)
         {
+            // 双击「运行」的第二下不当作中止。
+            if (DateTime.UtcNow - _runStartedUtc < TimeSpan.FromMilliseconds(400))
+            {
+                return;
+            }
+
             try
             {
                 _runCts?.Cancel();
@@ -128,6 +149,7 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
         Input = command;
         Remember(command);
         _runCts = new CancellationTokenSource();
+        _runStartedUtc = DateTime.UtcNow;
         IsRunning = true;
         Status = Loc.T("执行中…（可点「中止」）");
 
@@ -140,12 +162,14 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
             prefix += "\n";
         }
 
-        _pendingPrefix = prefix;
+        // 之前命令的输出只保留一部分，给本次输出留出空间。
+        _pendingPrefix = TrimHead(prefix, OutputTrimToChars / 2, out _);
         lock (_streamGate)
         {
             _streamBuf = new StringBuilder();
             _streamBuf.AppendLine("$ " + command);
             _streamedChunks = 0;
+            _droppedLines = 0;
         }
 
         Interlocked.Exchange(ref _flushScheduled, 0);
@@ -161,7 +185,15 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
 
             lock (_streamGate)
             {
-                _streamBuf?.AppendLine(line);
+                if (_streamBuf is { } buf)
+                {
+                    buf.AppendLine(line);
+                    if ((_pendingPrefix?.Length ?? 0) + buf.Length > MaxOutputChars)
+                    {
+                        TrimStreamBuffer(buf);
+                    }
+                }
+
                 _streamedChunks++;
             }
 
@@ -259,14 +291,67 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
             return;
         }
 
-        // BeginInvoke：不堵后台读管道，中止点击才能进 UI 队列
-        _ = dispatcher.BeginInvoke(
-            () =>
+        // 节流：最多每 150ms 刷一次；BeginInvoke 不堵后台读管道，中止点击才能进 UI 队列。
+        _ = Task.Delay(OutputFlushInterval).ContinueWith(
+            _ => dispatcher.BeginInvoke(
+                () =>
+                {
+                    Interlocked.Exchange(ref _flushScheduled, 0);
+                    FlushOutputToUi(force: false);
+                },
+                DispatcherPriority.Background),
+            TaskScheduler.Default);
+    }
+
+    /// <summary>裁掉流缓冲开头的若干整行（在 _streamGate 内调用）。首行「$ 命令」保留。</summary>
+    private void TrimStreamBuffer(StringBuilder buf)
+    {
+        // 先丢掉之前命令的输出，再裁本次输出。
+        if (!string.IsNullOrEmpty(_pendingPrefix))
+        {
+            _pendingPrefix = string.Empty;
+            if (buf.Length <= OutputTrimToChars)
             {
-                Interlocked.Exchange(ref _flushScheduled, 0);
-                FlushOutputToUi(force: false);
-            },
-            DispatcherPriority.Background);
+                return;
+            }
+        }
+
+        var text = buf.ToString();
+        var headerEnd = text.IndexOf('\n') + 1;
+        var cut = text.Length - OutputTrimToChars;
+        if (headerEnd <= 0 || cut <= headerEnd)
+        {
+            return;
+        }
+
+        var lineEnd = text.IndexOf('\n', cut);
+        if (lineEnd < 0)
+        {
+            return;
+        }
+
+        var removed = text.AsSpan(headerEnd, lineEnd + 1 - headerEnd);
+        _droppedLines += removed.Count('\n');
+        buf.Remove(headerEnd, lineEnd + 1 - headerEnd);
+    }
+
+    /// <summary>只保留末尾约 maxChars 个字符（从整行开始）。</summary>
+    private static string TrimHead(string text, int maxChars, out int droppedLines)
+    {
+        droppedLines = 0;
+        if (text.Length <= maxChars)
+        {
+            return text;
+        }
+
+        var lineEnd = text.IndexOf('\n', text.Length - maxChars);
+        if (lineEnd < 0)
+        {
+            return string.Empty;
+        }
+
+        droppedLines = text.AsSpan(0, lineEnd + 1).Count('\n');
+        return text[(lineEnd + 1)..];
     }
 
     private void FlushOutputToUi(bool force)
@@ -284,7 +369,17 @@ public sealed partial class ConsolePageViewModel : LocalizedObservableObject
                 return;
             }
 
-            text = (_pendingPrefix ?? "") + _streamBuf;
+            if (_droppedLines > 0)
+            {
+                var notice = Loc.F($"… 已省略较早的 {_droppedLines} 行输出（输出区仅保留最近的内容）…");
+                var buf = _streamBuf.ToString();
+                var headerEnd = buf.IndexOf('\n') + 1;
+                text = (_pendingPrefix ?? "") + buf[..headerEnd] + notice + "\n" + buf[headerEnd..];
+            }
+            else
+            {
+                text = (_pendingPrefix ?? "") + _streamBuf;
+            }
         }
 
         if (string.Equals(Output, text, StringComparison.Ordinal))

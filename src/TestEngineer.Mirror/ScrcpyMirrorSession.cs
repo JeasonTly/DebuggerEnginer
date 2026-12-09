@@ -373,6 +373,12 @@ public sealed partial class ScrcpyMirrorSession : IMirrorSession
         {
             try
             {
+                // 独立录屏进程没有窗口标题，不能被当成启动竞态的残留杀掉。
+                if (ScrcpyScreenRecorder.IsRecorderProcess(proc.Id))
+                {
+                    continue;
+                }
+
                 var windowTitle = "";
                 try { windowTitle = proc.MainWindowTitle ?? ""; } catch (InvalidOperationException) { /* 进程已退出 */ }
 

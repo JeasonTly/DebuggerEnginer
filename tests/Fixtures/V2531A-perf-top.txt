@@ -1,0 +1,63 @@
+Tasks: 738 total,   1 running, 737 sleeping,   0 stopped,   0 zombie
+  Mem:  5643188K total,  5583068K used,    60120K free,     3164K buffers
+ Swap:  6291452K total,  2035356K used,  4256096K free,  1768120K cached
+800%cpu  46%user   0%nice  82%sys 654%idle   0%iow  11%irq   4%sirq   4%host
+  PID USER        [%CPU] RES NAME
+ 2280 system       39.2 357M system_server
+23272 shell        10.7 5.5M top
+ 2877 shell        10.7 4.9M adbd
+14079 u0_a326       7.1 588M com.tencent.mm
+16001 shell         3.5 128M app_process
+ 1441 system        3.5 5.5M android.hardware.sensors-service.multihal
+   52 root          3.5    0 [rcuog/4]
+23070 root          0.0    0 [Yworker/u18:9-kverityd]
+23069 root          0.0    0 [Yworker/u18:1-kverityd]
+22093 root          0.0    0 [kworker/5:1]
+21431 root          0.0    0 [Yworker/u18:0-kverityd]
+21230 root          0.0    0 [kworker/7:0]
+21166 root          0.0    0 [kworker/1:0-mm_percpu_wq]
+20941 u0_a225       0.0  82M com.android.rkpdapp
+20272 root          0.0    0 [kworker/u17:2]
+20236 root          0.0    0 [kworker/0:0-events]
+20001 root          0.0    0 [kworker/4:1-events]
+19440 root          0.0    0 [kworker/2:2-pm]
+18374 u0_a148       0.0 204M com.vivo.gallery
+18293 u0_a148       0.0 205M com.vivo.gallery.aiservice
+17368 u0_a97        0.0  87M com.vivo.devicereg
+16503 u0_a57        0.0 123M com.android.mms:smartsms
+16262 root          0.0    0 [kworker/R-respo]
+16201 shell         0.0  97M app_process
+15995 shell         0.0 3.3M sh
+
+
+
+Tasks: 738 total,   1 running, 737 sleeping,   0 stopped,   0 zombie
+  Mem:  5643188K total,  5584084K used,    59104K free,     3172K buffers
+ Swap:  6291452K total,  2035100K used,  4256352K free,  1768120K cached
+800%cpu  59%user   1%nice  90%sys 634%idle   0%iow  13%irq   1%sirq   2%host
+  PID USER        [%CPU] RES NAME
+ 2280 system       48.0 358M system_server
+ 3431 u0_a63       27.0 276M com.android.systemui
+ 1638 system       13.0  30M surfaceflinger
+ 1514 mediacodec    8.0  23M media.hwcodec
+16001 shell         5.0 128M app_process
+ 4511 radio         4.0 130M com.android.phone
+23272 shell         3.0 6.0M top
+11391 root          3.0    0 [kworker/u16:4-memlat_wq]
+14079 u0_a326       3.0 588M com.tencent.mm
+19892 u0_a340       3.0 126M com.litedo
+ 1495 system        3.0  10M vendor.qti.hardware.display.composer-service
+14532 u0_a326       2.0 329M com.tencent.mm:appbrand1
+26609 root          2.0 2.7M iptables-restore
+ 4064 u0_a161       2.0  75M com.vivo.pushservice
+ 1739 radio         2.0 4.9M shsusrd
+ 1441 system        2.0 5.5M android.hardware.sensors-service.multihal
+  908 root          2.0    0 [kgsl_devfreq_notifier]
+  865 logd          2.0 8.6M logd
+   17 root          2.0    0 [rcuog/0]
+   16 root          2.0    0 [rcu_preempt]
+16503 u0_a57        1.0 123M com.android.mms:smartsms
+13959 u0_a326       1.0 489M com.tencent.mm:appbrand0
+ 8383 u0_a327       1.0 269M com.tencent.mobileqq
+ 8458 root          1.0    0 [kworker/u16:5-memlat_wq]
+26611 root          1.0 2.9M ip6tables-restore

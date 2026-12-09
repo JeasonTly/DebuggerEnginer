@@ -708,7 +708,9 @@ public sealed partial class DebugCommandService : IDebugCommandService
             command.Append(" --ignore-timeouts");
         }
 
-        command.Append(" --ignore-security-exceptions --monitor-native-crashes -v -v");
+        // 不加 --monitor-native-crashes：tombstone 多的机器上它会逐个等文件写完（每个约 1 秒），
+        // 压测前 30 秒左右不发事件，随后 Monkey 被系统结束（退出码 137）。Native 崩溃改由性能监控从 dropbox 统计。
+        command.Append(" --ignore-security-exceptions -v -v");
         command.Append(CultureInfo.InvariantCulture, $" {Math.Max(1, options.EventCount)}");
         return ["shell", command.ToString()];
     }

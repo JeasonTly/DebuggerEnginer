@@ -1,0 +1,2 @@
+# 手机端 shell 必须是 LF。core.autocrlf=true 时靠这条在检出时保持 LF。
+*.sh text eol=lf

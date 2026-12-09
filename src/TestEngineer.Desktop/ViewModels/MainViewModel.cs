@@ -23,6 +23,7 @@ public enum AppPage
     Driver,
     Nmea,
     About,
+    DeviceTest,
 }
 
 public sealed partial class DeviceListItem : LocalizedObservableObject
@@ -91,6 +92,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private readonly IDeviceContext _devices;
     private readonly IAppSettings _settings;
     private readonly IMirrorSession _mirror;
+    private readonly IScreenRecorder _recorder;
     private readonly IAdbProcessRunner _adb;
     private readonly IDebugCommandService _debug;
     private readonly DeviceIdentityService _identities;
@@ -99,7 +101,6 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private readonly EvidenceService _evidence;
     private TaskItem? _recordTask;
     private DispatcherTimer? _recordClock;
-    private DateTime _recordStartedUtc;
     private readonly DevicePageViewModel _devicePage;
     private readonly AppsPageViewModel _appsPage;
     private readonly FilesPageViewModel _filesPage;
@@ -110,6 +111,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private readonly DriverPageViewModel _driverPage;
     private readonly NmeaPageViewModel _nmeaPage;
     private readonly AboutPageViewModel _aboutPage;
+    private readonly DeviceTestPageViewModel _deviceTestPage;
     private bool _suppressSelect;
     private bool _preferMirrorRunning = true;
     private string? _activeMirrorSerial;
@@ -126,8 +128,6 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     private bool _restartingForOrient;
     private bool _aspectTrustedFromVideo;
     private CancellationTokenSource? _orientRestartDebounceCts;
-    private string? _recordingPath;
-    private bool _recordHandoff;
 
     public event EventHandler? MirrorAttachRequested;
     public event EventHandler<double>? MirrorAspectChanged;
@@ -138,6 +138,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         IDeviceContext devices,
         IAppSettings settings,
         IMirrorSession mirror,
+        IScreenRecorder recorder,
         IAdbProcessRunner adb,
         IDebugCommandService debug,
         DeviceIdentityService identities,
@@ -153,11 +154,13 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         DeveloperPageViewModel developerPage,
         DriverPageViewModel driverPage,
         NmeaPageViewModel nmeaPage,
-        AboutPageViewModel aboutPage)
+        AboutPageViewModel aboutPage,
+        DeviceTestPageViewModel deviceTestPage)
     {
         _devices = devices;
         _settings = settings;
         _mirror = mirror;
+        _recorder = recorder;
         _adb = adb;
         _debug = debug;
         _identities = identities;
@@ -174,6 +177,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _driverPage = driverPage;
         _nmeaPage = nmeaPage;
         _aboutPage = aboutPage;
+        _deviceTestPage = deviceTestPage;
 
         Palette = new CommandPalette(BuildPaletteCommands);
         NavCollapsed = settings.Current.NavCollapsed;
@@ -187,6 +191,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _devices.CurrentChanged += (_, _) => Application.Current.Dispatcher.Invoke(OnCurrentChanged);
         _mirror.StateChanged += (_, _) => Application.Current.Dispatcher.Invoke(OnMirrorStateChanged);
         _mirror.VideoSizeChanged += (_, size) => Application.Current.Dispatcher.Invoke(() => OnMirrorVideoSize(size));
+        _recorder.Interrupted += (_, result) => Application.Current.Dispatcher.BeginInvoke(() => OnRecordingInterrupted(result));
 
         ReloadDevices();
         // AppPage.Device==0 时赋值不触发 OnCurrentPageChanged，须显式挂上首屏，避免启动空白
@@ -229,6 +234,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         yield return Page(Loc.T("应用"), "Apps", "Ctrl+2");
         yield return Page(Loc.T("文件"), "Files", "Ctrl+3");
         yield return Page(Loc.T("调试指令"), "Debug", "Ctrl+4");
+        yield return Page(Loc.T("整机测试"), "DeviceTest", "Ctrl+0");
         yield return Page(Loc.T("控制台"), "Console", "Ctrl+5");
         yield return Page(Loc.T("远程投屏"), "Cast", "Ctrl+6");
         yield return Page(Loc.T("ROM定制"), "Developer", "Ctrl+7");
@@ -288,40 +294,62 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     [ObservableProperty] private bool _isRecording;
     [ObservableProperty] private DeviceIdentity? _currentIdentity;
 
-    /// <summary>如「录屏 00:42」；未录屏时为空。</summary>
+    /// <summary>如「录制中 00:42」；启动中为「正在启动录屏…」；未录屏时为空。</summary>
     [ObservableProperty] private string _recordingBadgeText = string.Empty;
+
+    /// <summary>正在拉起录屏进程、还没确认开始写文件。</summary>
+    [ObservableProperty] private bool _isRecordStarting;
+
+    /// <summary>正在结束录屏、等文件写完。</summary>
+    [ObservableProperty] private bool _isRecordStopping;
 
     /// <summary>投屏重连提示，如「正在重新连接…（第 2 次）」；不在重连时为空。</summary>
     [ObservableProperty] private string _mirrorReconnectText = string.Empty;
     [ObservableProperty] private string _recordActionLabel = Loc.T("录屏开始");
 
+    /// <summary>录屏状态条：启动中、录制中、保存中都显示。</summary>
+    public bool IsRecordBadgeVisible => IsRecording || IsRecordStarting || IsRecordStopping;
+
+    partial void OnIsRecordStartingChanged(bool value) => RefreshRecordState();
+
+    partial void OnIsRecordStoppingChanged(bool value) => RefreshRecordState();
+
     partial void OnIsRecordingChanged(bool value)
     {
-        RecordActionLabel = value ? Loc.T("录屏结束") : Loc.T("录屏开始");
         OnPropertyChanged(nameof(WindowTitle));
         if (value)
         {
-            _recordStartedUtc = DateTime.UtcNow;
             if (_recordClock is null)
             {
                 _recordClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
                 _recordClock.Tick += (_, _) => UpdateRecordingBadge();
             }
 
-            UpdateRecordingBadge();
             _recordClock.Start();
         }
         else
         {
             _recordClock?.Stop();
-            RecordingBadgeText = string.Empty;
         }
+
+        RefreshRecordState();
         if (!value && _recordTask is { } orphan)
         {
-            // 录屏不是经由「结束录屏」收尾的（投屏中断、退出等）。
+            // 录屏不是经由「录屏结束」收尾的（设备断开、退出等）。
             _recordTask = null;
             orphan.Complete(RunningTaskStatus.Failed, Loc.T("录屏被中断"));
         }
+    }
+
+    private void RefreshRecordState()
+    {
+        RecordActionLabel = IsRecordStopping
+            ? Loc.T("正在保存录屏…")
+            : IsRecordStarting
+                ? Loc.T("正在启动录屏…")
+                : IsRecording ? Loc.T("录屏结束") : Loc.T("录屏开始");
+        OnPropertyChanged(nameof(IsRecordBadgeVisible));
+        UpdateRecordingBadge();
     }
 
     partial void OnIsMirrorFullscreenChanged(bool value)
@@ -368,9 +396,39 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
     private void UpdateRecordingBadge()
     {
-        var elapsed = DateTime.UtcNow - _recordStartedUtc;
-        var clock = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}");
-        RecordingBadgeText = Loc.F($"录屏 {clock}");
+        if (IsRecordStopping)
+        {
+            RecordingBadgeText = Loc.T("正在保存录屏…");
+            return;
+        }
+
+        if (IsRecordStarting)
+        {
+            RecordingBadgeText = Loc.T("正在启动录屏…");
+            return;
+        }
+
+        if (!IsRecording)
+        {
+            RecordingBadgeText = string.Empty;
+            return;
+        }
+
+        var started = _recorder.StartedUtc ?? DateTime.UtcNow;
+        var clock = FormatDuration(DateTime.UtcNow - started);
+        RecordingBadgeText = Loc.F($"录制中 {clock}");
+    }
+
+    private static string FormatDuration(TimeSpan elapsed)
+    {
+        if (elapsed < TimeSpan.Zero)
+        {
+            elapsed = TimeSpan.Zero;
+        }
+
+        return elapsed.TotalHours >= 1
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{(int)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}")
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{(int)elapsed.TotalMinutes:00}:{elapsed.Seconds:00}");
     }
 
     private static bool ConfirmSwitchWhileRecording() =>
@@ -382,7 +440,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
     private async Task SwitchAfterRecordingAsync(string serial)
     {
-        await FinishRecordingAsync(restartMirror: false).ConfigureAwait(true);
+        await FinishRecordingAsync().ConfigureAwait(true);
         _devices.Select(serial);
     }
 
@@ -394,6 +452,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
             AppPage.Apps => _appsPage,
             AppPage.Files => _filesPage,
             AppPage.Debug => _debugPage,
+            AppPage.DeviceTest => _deviceTestPage,
             AppPage.Console => _consolePage,
             AppPage.Cast => _castPage,
             AppPage.Developer => _developerPage,
@@ -516,29 +575,96 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     [RelayCommand]
     private async Task StartMirrorAsync()
     {
-        if (IsRecording)
-        {
-            await FinishRecordingAsync(restartMirror: false);
-        }
-
         _preferMirrorRunning = true;
-        await StartMirrorCoreAsync(record: false);
+        await StartMirrorCoreAsync();
     }
 
     [RelayCommand]
     private async Task StartMirrorRecordAsync()
     {
-        if (IsRecording)
+        if (IsRecordStarting || IsRecordStopping)
         {
-            await FinishRecordingAsync(restartMirror: true);
             return;
         }
 
-        _preferMirrorRunning = true;
-        await StartMirrorCoreAsync(record: true);
+        if (IsRecording)
+        {
+            await FinishRecordingAsync();
+            return;
+        }
+
+        var device = _devices.Current;
+        if (device is null || !device.IsOnline)
+        {
+            _notifier.Warn(Loc.T("需要一台在线设备才能录屏。"));
+            return;
+        }
+
+        var serial = device.Serial;
+        string path;
+        try
+        {
+            path = _castPage.CreateRecordPath(serial);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            ErrorDialog.Show(Loc.T("录屏启动失败"), ex.Message, serial: serial);
+            return;
+        }
+
+        IsRecordStarting = true;
+        try
+        {
+            await _recorder.StartAsync(serial, path, _castPage.ToRecordOptions());
+            _recordTask = _tasks.Start(Loc.T("录屏"), serial, notifyOnSuccess: false);
+            IsRecording = true;
+            _notifier.Info(Loc.T("录屏已开始，再点一次录屏按钮结束。"));
+        }
+        catch (Exception ex)
+        {
+            TryDeleteEmptyFile(path);
+            ErrorDialog.Show(Loc.T("录屏启动失败"), ex.Message, serial: serial);
+        }
+        finally
+        {
+            IsRecordStarting = false;
+        }
     }
 
-    private async Task StartMirrorCoreAsync(bool record)
+    private void OnRecordingInterrupted(ScreenRecordResult result)
+    {
+        var task = _recordTask;
+        _recordTask = null;
+        IsRecording = false;
+        var detail = result.Error ?? Loc.T("录屏进程意外退出（设备可能已断开）。");
+        task?.Complete(result.Saved ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, result.Saved ? Loc.T("录屏被中断，已保存已录制的部分") : detail, result.Saved ? result.Path : null);
+        if (result.Saved)
+        {
+            _notifier.Warn(Loc.F($"录屏被中断，已保存 {FormatDuration(result.Duration)}：{System.IO.Path.GetFileName(result.Path)}"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(result.Path));
+        }
+        else
+        {
+            TryDeleteEmptyFile(result.Path);
+            ErrorDialog.Show(Loc.T("录屏失败"), detail + Environment.NewLine + result.Path);
+        }
+    }
+
+    private static void TryDeleteEmptyFile(string path)
+    {
+        try
+        {
+            if (System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length == 0)
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            // 留着空文件不影响使用。
+        }
+    }
+
+    private async Task StartMirrorCoreAsync()
     {
         if (_devices.Current is null || !_devices.Current.IsOnline)
         {
@@ -552,16 +678,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         StopOrientationWatch();
         try
         {
-            string? recordPath = null;
-            if (record)
-            {
-                recordPath = _castPage.CreateRecordPath(serial);
-                MirrorStatus = Loc.T("正在启动投屏并录制…");
-            }
-            else
-            {
-                MirrorStatus = Loc.T("正在启动 scrcpy…");
-            }
+            MirrorStatus = Loc.T("正在启动 scrcpy…");
 
             // dumpsys 在旋转瞬间常滞后；若已有 Texture 确认的比例，禁止被旧 dumpsys 覆盖
             var probed = await QueryAspectRatioAsync(serial).ConfigureAwait(true);
@@ -574,17 +691,11 @@ public sealed partial class MainViewModel : LocalizedObservableObject
 
             // 初始窗口按视频比 letterbox，与嵌入后子窗口尺寸一致，避免 SDL 起步就拉伸
             var (embedW, embedH) = ComputeEmbedSize(aspect > 0.05 ? aspect : _lastMirrorAspect);
-            var options = _castPage.ToOptions(recordPath, embedW, embedH);
+            var options = _castPage.ToOptions(null, embedW, embedH);
             await _mirror.StartAsync(_devices.Current, options).ConfigureAwait(true);
             if (epoch != _mirrorEpoch) return;
 
             _reconnectAttempts = 0;
-            if (record && !string.IsNullOrWhiteSpace(recordPath))
-            {
-                _recordingPath = recordPath;
-                IsRecording = true;
-                _recordTask = _tasks.Start(Loc.T("录屏"), serial, notifyOnSuccess: false);
-            }
 
             MirrorStatus = _mirror.WindowHandle == IntPtr.Zero
                 ? Loc.T("已启动（等待窗口嵌入）")
@@ -597,11 +708,6 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         {
             if (epoch != _mirrorEpoch) return;
             MirrorStatus = Loc.T("启动失败：") + ex.Message;
-            if (record)
-            {
-                IsRecording = false;
-                _recordingPath = null;
-            }
 
             _activeMirrorSerial = null;
             StopOrientationWatch();
@@ -686,7 +792,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         try
         {
             MirrorStatus = Loc.T("方向已切换，正在重建投屏…");
-            await StartMirrorCoreAsync(record: false);
+            await StartMirrorCoreAsync();
         }
         finally
         {
@@ -845,11 +951,6 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     {
         UpdateStatus();
         MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
-        if (_recordHandoff)
-        {
-            return;
-        }
-
         if (_mirror.State == MirrorSessionState.Failed && _preferMirrorRunning)
         {
             MirrorStatus = Loc.T("投屏中断，正在重连…");
@@ -911,11 +1012,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _reconnectCts?.Cancel();
         StopOrientationWatch();
         _reconnectAttempts = 0;
-        if (IsRecording)
-        {
-            await FinishRecordingAsync(restartMirror: false);
-        }
-        else if (_mirror.State is MirrorSessionState.Running or MirrorSessionState.Starting)
+        if (_mirror.State is MirrorSessionState.Running or MirrorSessionState.Starting)
         {
             _mirrorEpoch++;
             await _mirror.StopAsync();
@@ -933,7 +1030,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
     {
         if (!_preferMirrorRunning) return;
         if (_devices.Current is null || !_devices.Current.IsOnline) return;
-        await StartMirrorCoreAsync(record: false);
+        await StartMirrorCoreAsync();
     }
 
     [RelayCommand]
@@ -944,57 +1041,74 @@ public sealed partial class MainViewModel : LocalizedObservableObject
         _reconnectCts?.Cancel();
         StopOrientationWatch();
         _reconnectAttempts = 0;
-        if (IsRecording)
-        {
-            await FinishRecordingAsync(restartMirror: false);
-        }
-        else
-        {
-            _mirrorEpoch++;
-            _activeMirrorSerial = null;
-            await _mirror.StopAsync();
-        }
+        _mirrorEpoch++;
+        _activeMirrorSerial = null;
+        await _mirror.StopAsync();
 
         MirrorStatus = Loc.T("投屏已停止");
         MirrorAttachRequested?.Invoke(this, EventArgs.Empty);
         UpdateStatus();
     }
 
-    /// <summary>结束录屏并等文件写完。需要继续投屏时再无录制地拉起。</summary>
-    private async Task FinishRecordingAsync(bool restartMirror)
+    /// <summary>结束录屏并等文件写完；投屏不受影响。</summary>
+    private async Task FinishRecordingAsync()
     {
-        var path = _recordingPath;
+        if (!IsRecording || IsRecordStopping)
+        {
+            return;
+        }
+
         var task = _recordTask;
         _recordTask = null;
-        _recordHandoff = true;
-        _reconnectCts?.Cancel();
-        _mirrorEpoch++;
+        IsRecordStopping = true;
+        ScreenRecordResult? result;
         try
         {
-            await _mirror.StopAsync();
+            result = await _recorder.StopAsync();
         }
         finally
         {
+            IsRecordStopping = false;
             IsRecording = false;
-            _recordingPath = null;
-            _recordHandoff = false;
         }
 
-        if (!string.IsNullOrWhiteSpace(path))
+        if (result is null)
         {
-            var saved = System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length > 0;
-            task?.Complete(saved ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, null, saved ? path : null);
-            SavedFileNotice.Show(Loc.T("录屏"), path);
+            task?.Complete(RunningTaskStatus.Cancelled);
+            return;
+        }
+
+        var duration = FormatDuration(result.Duration);
+        task?.Complete(
+            result.Saved ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed,
+            result.Saved ? Loc.F($"时长 {duration}") : result.Error,
+            result.Saved ? result.Path : null);
+        if (result.Saved)
+        {
+            _notifier.Success(
+                Loc.F($"录屏已结束（{duration}）：{System.IO.Path.GetFileName(result.Path)}"),
+                Loc.T("打开所在位置"),
+                () => ShellReveal.Reveal(result.Path));
         }
         else
         {
-            task?.Complete(RunningTaskStatus.Cancelled);
+            SavedFileNotice.Show(Loc.T("录屏"), result.Path, failed: true, detail: result.Error);
+        }
+    }
+
+    /// <summary>关窗口前调用：把正在进行的录屏收尾，保证 mp4 可播放。不弹窗。</summary>
+    public async Task StopRecordingForExitAsync()
+    {
+        if (_recorder.State == ScreenRecorderState.Idle)
+        {
+            return;
         }
 
-        if (restartMirror && _preferMirrorRunning)
-        {
-            await StartMirrorCoreAsync(record: false);
-        }
+        var task = _recordTask;
+        _recordTask = null;
+        var result = await _recorder.StopAsync().ConfigureAwait(true);
+        IsRecording = false;
+        task?.Complete(result?.Saved == true ? RunningTaskStatus.Succeeded : RunningTaskStatus.Failed, null, result?.Saved == true ? result.Path : null);
     }
 
     [RelayCommand]
@@ -1101,7 +1215,7 @@ public sealed partial class MainViewModel : LocalizedObservableObject
             return;
         }
 
-        await StartMirrorCoreAsync(record: false);
+        await StartMirrorCoreAsync();
     }
 
     private async Task<double> QueryAspectRatioAsync(string serial)
