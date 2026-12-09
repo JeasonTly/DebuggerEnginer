@@ -22,8 +22,9 @@ class AgentRun(
     val deadlineElapsedMs: Long,
     val lang: String,
     val files: RunFiles,
+    sharedEvents: EventLog? = null,
 ) {
-    val events = EventLog(files)
+    val events = sharedEvents ?: EventLog(files)
 
     /** 按 lang 选择语言的 Context，只用来取界面文字。 */
     val localized: Context by lazy { L10n.wrap(context, lang) }
@@ -42,8 +43,16 @@ class AgentRun(
     @Volatile var phase: String? = null
     @Volatile var lastError: String? = null
 
-    /** 模块的工作线程（传感器回调、相机回调、计算都在这里）。 */
-    val workerThread = HandlerThread("agent-$moduleName").apply { start() }
+    /** 模块的工作线程（传感器回调、相机回调、计算都在这里）。未捕获异常只停这条线程，不结束整个进程。 */
+    val workerThread = HandlerThread("agent-$moduleName").apply {
+        uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, e ->
+            try {
+                error("thread", e)
+            } catch (_: Exception) {
+            }
+        }
+        start()
+    }
     val worker = Handler(workerThread.looper)
     val main = Handler(Looper.getMainLooper())
 

@@ -151,7 +151,7 @@ public sealed class DeviceTestStore : IDeviceTestStore
 
     public string? ReadText(string serial, string runId, string fileName)
     {
-        if (!Allowed.Contains(fileName))
+        if (!IsAllowed(fileName))
         {
             return null;
         }
@@ -162,7 +162,7 @@ public sealed class DeviceTestStore : IDeviceTestStore
 
     private string EnsureFile(string serial, string runId, string fileName)
     {
-        if (!Allowed.Contains(fileName))
+        if (!IsAllowed(fileName))
         {
             throw new ArgumentException(Loc.T("不允许写入这个文件。"), nameof(fileName));
         }
@@ -171,6 +171,9 @@ public sealed class DeviceTestStore : IDeviceTestStore
         Directory.CreateDirectory(dir);
         return Path.Combine(dir, fileName);
     }
+
+    private static bool IsAllowed(string fileName) =>
+        Allowed.Contains(fileName) || DeviceTestSync.IsAgentLoadFile(fileName);
 
     private static string? ReadRaw(string directory, string fileName)
     {

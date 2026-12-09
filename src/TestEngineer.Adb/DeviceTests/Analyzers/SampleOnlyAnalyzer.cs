@@ -99,7 +99,8 @@ public sealed class SampleOnlyAnalyzer : IDeviceTestAnalyzer
 
         AddSingle(charts, "battery", "电量", "%", "F0", 0, 100, samples, s => s.Snapshot.BatteryLevel);
         AddSingle(charts, "voltage", "电压", "mV", "F0", double.NaN, double.NaN, samples, s => s.Snapshot.VoltageMv);
-        AddSingle(charts, "current", "电流", "µA", "F0", double.NaN, double.NaN, samples, s => s.Snapshot.BatteryCurrentUa);
+        AddSingle(charts, "current", "电流", "mA", "F1", double.NaN, double.NaN, samples, s =>
+            s.Snapshot.BatteryCurrentUa is int ua ? ua / 1000.0 : null);
         return charts;
     }
 
@@ -154,6 +155,12 @@ public sealed class SampleOnlyAnalyzer : IDeviceTestAnalyzer
         if (levels.Count > 0)
         {
             metrics.Add(new("电量", levels[0].ToString(Inv) + "% → " + levels[^1].ToString(Inv) + "%"));
+        }
+
+        var current = samples.Select(s => s.Snapshot.BatteryCurrentUa).Where(v => v is not null).Select(v => v!.Value / 1000.0).ToList();
+        if (current.Count > 0)
+        {
+            metrics.Add(new("电流", current.Average().ToString("F0", Inv) + " mA"));
         }
 
         var thermal = samples.Select(s => s.Snapshot.ThermalStatus).Where(v => v is not null).Select(v => v!.Value).ToList();

@@ -56,7 +56,7 @@ class HomeActivity : Activity() {
         super.onResume()
         val r = AgentService.currentRun()
         status.text = if (r == null) getString(R.string.home_idle)
-        else getString(R.string.home_running, AgentService.moduleLabel(this, r.second), r.first)
+        else getString(R.string.home_running, AgentService.modulesLabel(this, r.second), r.first)
     }
 
     private fun uninstall() {

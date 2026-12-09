@@ -51,13 +51,38 @@ public static class DeviceTestScriptBuilder
         Number(sb, "TE_STRESS_CPU", plan.StressesCpu ? 1 : 0);
         Number(sb, "TE_STRESS_CPU_DUTY", plan.StressCpuDuty);
         Number(sb, "TE_STRESS_CPU_THREADS", 0);
-        var agent = plan.Agent is { } workload && AgentWorkload.IsKnown(workload.Module) ? workload : null;
-        String(sb, "TE_AGENT_MODULE", agent?.Module ?? string.Empty);
-        String(sb, "TE_AGENT_PLAN_B64", agent is null
+        var agents = plan.PhoneModules.Where(item => AgentWorkload.IsKnown(item.Module)).ToList();
+        String(sb, "TE_AGENT_MODULE", agents.Count == 0 ? string.Empty : string.Join(",", agents.Select(item => item.Module)));
+        String(sb, "TE_AGENT_PLAN_B64", agents.Count == 0
             ? string.Empty
-            : Convert.ToBase64String(Encoding.UTF8.GetBytes(agent.NormalizedJson)));
-        String(sb, "TE_AGENT_LANG", agent is null ? string.Empty : "zh");
+            : Convert.ToBase64String(Encoding.UTF8.GetBytes(agents[0].NormalizedJson)));
+        String(sb, "TE_AGENT_MODULES_B64", agents.Count == 0
+            ? string.Empty
+            : Convert.ToBase64String(Encoding.UTF8.GetBytes(BuildAgentBatch(agents))));
+        String(sb, "TE_AGENT_LANG", agents.Count == 0 ? string.Empty : "zh");
         return sb.ToString();
+    }
+
+    private static string BuildAgentBatch(IReadOnlyList<AgentWorkload> agents)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartArray();
+            foreach (var agent in agents)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("module", agent.Module);
+                writer.WritePropertyName("plan");
+                using var plan = JsonDocument.Parse(agent.NormalizedJson);
+                plan.RootElement.WriteTo(writer);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     public static string BuildPlanJson(DeviceTestPlan plan) =>
@@ -183,6 +208,8 @@ public sealed class DeviceTestPlanDocument
 
     public AgentDocument? Agent { get; set; }
 
+    public List<AgentDocument>? Agents { get; set; }
+
     public string? BootId { get; set; }
 
     public string? StartedLocal { get; set; }
@@ -249,13 +276,20 @@ public sealed class DeviceTestPlanDocument
                 Enabled = plan.StressesCpu,
                 DutyPercent = plan.StressCpuDuty,
             },
-            Agent = plan.Agent is null
+            Agent = plan.PhoneModules.Count == 0
                 ? null
                 : new AgentDocument
                 {
-                    Module = plan.Agent.Module,
-                    PlanJson = plan.Agent.NormalizedJson,
+                    Module = plan.PhoneModules[0].Module,
+                    PlanJson = plan.PhoneModules[0].NormalizedJson,
                 },
+            Agents = plan.PhoneModules.Count == 0
+                ? null
+                : plan.PhoneModules.Select(item => new AgentDocument
+                {
+                    Module = item.Module,
+                    PlanJson = item.NormalizedJson,
+                }).ToList(),
         };
     }
 
@@ -298,7 +332,29 @@ public sealed class DeviceTestPlanDocument
                 : new CpuStress(Cpu.Enabled, Cpu.DutyPercent),
             Agent is null || !AgentWorkload.IsKnown(Agent.Module)
                 ? null
-                : new AgentWorkload(Agent.Module, string.IsNullOrWhiteSpace(Agent.PlanJson) ? "{}" : Agent.PlanJson));
+                : new AgentWorkload(Agent.Module, string.IsNullOrWhiteSpace(Agent.PlanJson) ? "{}" : Agent.PlanJson),
+            ReadAgents(Agents, Agent));
+    }
+
+    private static List<AgentWorkload>? ReadAgents(List<AgentDocument>? agents, AgentDocument? single)
+    {
+        var list = new List<AgentWorkload>();
+        if (agents is { Count: > 0 })
+        {
+            foreach (var item in agents)
+            {
+                if (AgentWorkload.IsKnown(item.Module))
+                {
+                    list.Add(new AgentWorkload(item.Module, string.IsNullOrWhiteSpace(item.PlanJson) ? "{}" : item.PlanJson));
+                }
+            }
+        }
+        else if (single is not null && AgentWorkload.IsKnown(single.Module))
+        {
+            list.Add(new AgentWorkload(single.Module, string.IsNullOrWhiteSpace(single.PlanJson) ? "{}" : single.PlanJson));
+        }
+
+        return list.Count == 0 ? null : list;
     }
 }
 

@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# te-runner 5
+# te-runner 7
 # 整机测试运行器。setsid nohup 拉起，父进程应为 1。计时用 /proc/uptime。
 # 阶段 1 的类型是 sample（仅采样），没有加压进程。负载以后由 lib/<类型>.sh 的 te_tick_load 接入，
 # 启动时必须带上截止 uptime 和 stop 文件，避免运行器消失后一直烧机。
@@ -70,7 +70,6 @@ if [ "${TE_INTERVAL:-5}" -lt 1 ]; then
   TE_INTERVAL=1
 fi
 
-te_save_settings
 setsid nohup sh "$TE_ROOT/watchdog.sh" "$RUN_DIR" </dev/null >/dev/null 2>&1 &
 
 te_finish() {
@@ -95,6 +94,11 @@ te_finish() {
 
 trap te_finish EXIT INT TERM HUP
 TE_APPLIED=1
+# 先写成运行中，电脑端 3 秒自检才不会被后面的设置、加压和 am start 拖过时间。
+te_event start "runner"
+te_write_state running "" ""
+te_notify "$(te_type_label) · 已开始 · 共 $(te_hhmm "${TE_DURATION_MS:-0}")"
+te_save_settings
 te_apply_keepawake
 
 if [ ! -s "$RUN_DIR/samples.csv" ]; then
@@ -133,10 +137,6 @@ if [ -f "$TE_ROOT/lib/agent.sh" ]; then
 elif [ -n "${TE_AGENT_MODULE:-}" ]; then
   te_event agent "找不到手机端脚本"
 fi
-
-te_event start "runner"
-te_write_state running "" ""
-te_notify "$(te_type_label) · 已开始 · 共 $(te_hhmm "${TE_DURATION_MS:-0}")"
 
 while true; do
   now=$(te_uptime_ms)

@@ -10,14 +10,16 @@ import java.nio.charset.StandardCharsets
  * 一次测试的数据目录：原子覆盖写、只追加写、只保留最近 N 个大文件。
  * 所有文件都是 UTF-8、LF 换行，电脑端按偏移量增量拉取。
  */
-class RunFiles(val dir: File) {
+class RunFiles(val dir: File, private val loadName: String = Protocol.LOAD_FILE) {
     private val appenders = HashMap<String, Appender>()
+
+    private fun mapped(rel: String) = if (rel == Protocol.LOAD_FILE) loadName else rel
 
     init {
         dir.mkdirs()
     }
 
-    fun file(rel: String): File = File(dir, rel).also { it.parentFile?.mkdirs() }
+    fun file(rel: String): File = File(dir, mapped(rel)).also { it.parentFile?.mkdirs() }
 
     /** 先写 .tmp 再改名，电脑端任何时候读到的都是完整文件。 */
     fun atomicWrite(rel: String, text: String) {
@@ -35,7 +37,7 @@ class RunFiles(val dir: File) {
 
     /** 取得一个长期打开的追加写入器，调用方按需 flush。 */
     @Synchronized
-    fun appender(rel: String): Appender = appenders.getOrPut(rel) { Appender(file(rel)) }
+    fun appender(rel: String): Appender = appenders.getOrPut(mapped(rel)) { Appender(file(rel)) }
 
     @Synchronized
     fun flushAll() {
@@ -56,10 +58,10 @@ class RunFiles(val dir: File) {
         files.sortedBy { it.name }.take(files.size - keep).forEach { it.delete() }
     }
 
-    fun exists(rel: String): Boolean = File(dir, rel).exists()
+    fun exists(rel: String): Boolean = File(dir, mapped(rel)).exists()
 
     fun delete(rel: String) {
-        File(dir, rel).delete()
+        File(dir, mapped(rel)).delete()
     }
 
     class Appender(private val file: File) {

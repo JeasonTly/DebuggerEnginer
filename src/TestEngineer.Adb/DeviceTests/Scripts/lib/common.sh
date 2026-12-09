@@ -178,14 +178,17 @@ te_save_settings() {
   mode=$(settings get system screen_brightness_mode 2>/dev/null | tr -d '\r' || true)
   bright=$(settings get system screen_brightness 2>/dev/null | tr -d '\r' || true)
   stay=$(settings get global stay_on_while_plugged_in 2>/dev/null | tr -d '\r' || true)
-  vol=$(cmd media_session volume --stream 3 --get 2>/dev/null | awk '
-    {
-      for (i = 1; i <= NF; i++) {
-        if ($i ~ /^[0-9]+$/ && v == "") v = $i
+  vol=
+  if [ "${TE_TOUCH_VOLUME:-0}" = 1 ]; then
+    vol=$(cmd media_session volume --stream 3 --get 2>/dev/null | awk '
+      {
+        for (i = 1; i <= NF; i++) {
+          if ($i ~ /^[0-9]+$/ && v == "") v = $i
+        }
       }
-    }
-    END { print v }
-  ')
+      END { print v }
+    ')
+  fi
   {
     printf 'TE_ORIG_SCREEN_OFF_TIMEOUT=%s\n' "$(te_sq "$timeout")"
     printf 'TE_ORIG_BRIGHTNESS_MODE=%s\n' "$(te_sq "$mode")"

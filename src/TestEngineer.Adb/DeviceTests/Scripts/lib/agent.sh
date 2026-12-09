@@ -15,7 +15,11 @@ agent_start() {
     return 0
   fi
   am force-stop com.testengineer.agent >/dev/null 2>&1 || true
-  out=$(am start -n com.testengineer.agent/.LaunchActivity --es run_id "$TE_RUN_ID" --es module "$TE_AGENT_MODULE" --es plan_b64 "$TE_AGENT_PLAN_B64" --el deadline_elapsed_ms "$DEADLINE" --es lang "${TE_AGENT_LANG:-zh}" 2>&1 | tr '\n' ' ' | tr -d '"')
+  if [ -n "${TE_AGENT_MODULES_B64:-}" ]; then
+    out=$(am start -n com.testengineer.agent/.LaunchActivity --es run_id "$TE_RUN_ID" --es module "$TE_AGENT_MODULE" --es modules_b64 "$TE_AGENT_MODULES_B64" --es plan_b64 "$TE_AGENT_PLAN_B64" --el deadline_elapsed_ms "$DEADLINE" --es lang "${TE_AGENT_LANG:-zh}" 2>&1 | tr '\n' ' ' | tr -d '"')
+  else
+    out=$(am start -n com.testengineer.agent/.LaunchActivity --es run_id "$TE_RUN_ID" --es module "$TE_AGENT_MODULE" --es plan_b64 "$TE_AGENT_PLAN_B64" --el deadline_elapsed_ms "$DEADLINE" --es lang "${TE_AGENT_LANG:-zh}" 2>&1 | tr '\n' ' ' | tr -d '"')
+  fi
   AGENT_STARTED_UP=$(te_uptime_ms)
   te_event agent_start "${TE_AGENT_MODULE} ${out}"
 }
@@ -28,6 +32,11 @@ agent_mirror() {
   for name in agent-result.json agent-events.log agent-load.csv agent-state.json; do
     if [ -f "$src/$name" ]; then
       cp -f "$src/$name" "$RUN_DIR/$name" 2>/dev/null || true
+    fi
+  done
+  for srcfile in "$src"/agent-load-*.csv; do
+    if [ -f "$srcfile" ]; then
+      cp -f "$srcfile" "$RUN_DIR/$(basename "$srcfile")" 2>/dev/null || true
     fi
   done
 }
@@ -65,12 +74,15 @@ agent_tick() {
   fi
   if [ "$stale" = 1 ]; then
     if [ "${AGENT_RESTARTS:-0}" -ge 5 ]; then
-      te_event agent_restart_stop "restart-cap"
+      if [ "${AGENT_RESTART_STOPPED:-0}" != 1 ]; then
+        AGENT_RESTART_STOPPED=1
+        te_event agent_restart_stop "restart-cap"
+      fi
       agent_mirror
       return 0
     fi
     AGENT_RESTARTS=$((${AGENT_RESTARTS:-0} + 1))
-    reason=$(dumpsys activity exit-info com.testengineer.agent 2>/dev/null | head -n 4 | tr '\n' ' ' | tr -d '"')
+    reason=$(dumpsys activity exit-info com.testengineer.agent 2>/dev/null | head -n 2 | tr '\n' ' ' | tr -d '"' | head -c 160)
     te_event agent_restart "${AGENT_RESTARTS} ${reason}"
     agent_start
   fi

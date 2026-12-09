@@ -58,7 +58,7 @@ public static class DeviceTestInferenceEngine
                 Notify: false);
         }
 
-        if (IsInProgress(input.Status) && input.ProcessAlive == false && !input.HasResult)
+        if (IsInProgress(input.Status) && input.ProcessAlive == false && !input.HasResult && !HasFreshHeartbeat(input, interval))
         {
             return new DeviceTestInference(
                 DeviceTestInferenceKind.RunnerDead,
@@ -126,6 +126,17 @@ public static class DeviceTestInferenceEngine
             false,
             false,
             false);
+    }
+
+    /// <summary>
+    /// 心跳还在刷新时，进程检查偶发对不上也不能当成运行器已死。
+    /// 真退出后心跳会停，超过 3 个采样周期再收尾。
+    /// </summary>
+    private static bool HasFreshHeartbeat(DeviceTestInferenceInput input, int intervalSeconds)
+    {
+        var known = (input.DeviceConnected && input.DeviceUptimeMs is not null && input.HeartbeatUptimeMs is not null)
+            || (input.HeartbeatEpochSeconds is not null && input.NowEpochSeconds is not null);
+        return known && !IsStale(input, intervalSeconds);
     }
 
     public static bool IsStale(DeviceTestInferenceInput input, int intervalSeconds)

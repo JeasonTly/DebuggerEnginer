@@ -122,6 +122,8 @@ public sealed class DeviceTestCenter
     public async Task PullAsync(string serial, string runId, CancellationToken cancellationToken)
     {
         await PullRunAsync(serial, runId, drain: true, cancellationToken).ConfigureAwait(true);
+        var item = Upsert(serial, runId);
+        WriteReport(item);
         await RefreshSerialAsync(serial, cancellationToken).ConfigureAwait(true);
     }
 
@@ -200,9 +202,16 @@ public sealed class DeviceTestCenter
             var state = DeviceTestTextParsers.ParseState(remote.StateJson);
             var planNow = DeviceTestScriptBuilder.ParsePlan(_store.ReadText(serial, remote.RunId, "plan.json"));
             var status = DeviceTestKinds.ResolveStatus(state?.Status ?? DeviceTestStatus.Unknown, null);
-            if (status is DeviceTestStatus.Running or DeviceTestStatus.Starting or DeviceTestStatus.Finishing || remote.Alive)
+            var finished = remote.HasResult || DeviceTestKinds.IsTerminal(status);
+            if (finished || remote.Alive || status is DeviceTestStatus.Running or DeviceTestStatus.Starting or DeviceTestStatus.Finishing)
             {
-                await PullRunAsync(serial, remote.RunId, drain: false, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await PullRunAsync(serial, remote.RunId, drain: finished, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException or UnauthorizedAccessException)
+                {
+                }
             }
 
             var bootMatches = planNow?.BootId is null || snapshot.BootId is null
@@ -228,13 +237,49 @@ public sealed class DeviceTestCenter
         });
     }
 
+    /// <summary>
+    /// 本地文件长度和记录的偏移对不上时，说明上次写入后没有记下偏移，文件里是重复拼接。
+    /// 偏移归零，调用方用整文件覆盖。
+    /// </summary>
+    private HashSet<string> ResetMismatchedOffsets(string serial, string runId, DeviceTestSyncState state)
+    {
+        var replace = new HashSet<string>(StringComparer.Ordinal);
+        var dir = _store.RunDirectory(serial, runId);
+        foreach (var name in DeviceTestSync.IncrementalFiles)
+        {
+            var path = Path.Combine(dir, name);
+            var length = File.Exists(path) ? new FileInfo(path).Length : 0L;
+            if (length == state.Get(name))
+            {
+                continue;
+            }
+
+            state.Set(name, 0);
+            if (length > 0)
+            {
+                replace.Add(name);
+            }
+        }
+
+        return replace;
+    }
+
     private async Task PullRunAsync(string serial, string runId, bool drain, CancellationToken cancellationToken)
     {
         var state = _store.LoadSync(serial, runId);
+        var before = DeviceTestSync.IncrementalFiles.ToDictionary(name => name, state.Get, StringComparer.Ordinal);
+        var replace = ResetMismatchedOffsets(serial, runId, state);
         var batch = await _sync.PullFilesAsync(serial, runId, state, drain, cancellationToken).ConfigureAwait(false);
         foreach (var file in batch.Files)
         {
-            _store.SaveBytes(serial, runId, file.Name, file.Data, file.Replace);
+            try
+            {
+                _store.SaveBytes(serial, runId, file.Name, file.Data, file.Replace || replace.Contains(file.Name));
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                state.Set(file.Name, before.TryGetValue(file.Name, out var offset) ? offset : 0);
+            }
         }
 
         _store.SaveSync(serial, runId, state);
@@ -281,14 +326,29 @@ public sealed class DeviceTestCenter
             }
         }
 
-        if (!inference.PullAll)
+        if (inference.PullAll)
         {
-            return;
+            try
+            {
+                await PullRunAsync(item.Serial, item.RunId, drain: true, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException or UnauthorizedAccessException)
+            {
+            }
         }
 
-        await PullRunAsync(item.Serial, item.RunId, drain: true, cancellationToken).ConfigureAwait(false);
-        WriteReport(item);
-        if (inference.Notify && !string.Equals(meta.NotifiedKind, inference.Kind.ToString(), StringComparison.Ordinal))
+        var hasSamples = _store.ReadText(item.Serial, item.RunId, "samples.csv") is { Length: > 0 };
+        if (inference.PullAll || (hasSamples && string.IsNullOrWhiteSpace(item.ReportPath)))
+        {
+            try
+            {
+                WriteReport(item);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or JsonException)
+            {
+            }
+        }
+        if (inference.PullAll && inference.Notify && !string.Equals(meta.NotifiedKind, inference.Kind.ToString(), StringComparison.Ordinal))
         {
             meta = meta with { NotifiedKind = inference.Kind.ToString() };
             _store.SaveMeta(item.Serial, item.RunId, meta);

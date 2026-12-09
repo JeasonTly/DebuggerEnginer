@@ -16,6 +16,8 @@ import com.testengineer.agent.core.Clock
 import com.testengineer.agent.core.EndReason
 import com.testengineer.agent.core.Json
 import com.testengineer.agent.core.L10n
+import com.testengineer.agent.core.ModuleBatch
+import com.testengineer.agent.core.ModuleSpec
 import com.testengineer.agent.core.Plan
 import com.testengineer.agent.core.Protocol
 import com.testengineer.agent.core.RunFiles
@@ -26,11 +28,13 @@ import java.io.File
 
 /**
  * 前台服务：模块生命周期、截止时间、心跳、stop 文件、wake lock。
- * 同一时间只跑一个运行；新的启动请求会先结束旧的运行。
+ * 同一时间只跑一个运行，这一轮里的多个模块一起跑。新的运行会先结束旧的。
  */
 class AgentService : Service() {
+    private class Slot(val name: String, val run: AgentRun, val files: RunFiles, val module: AgentModule)
+
     private var run: AgentRun? = null
-    private var module: AgentModule? = null
+    private val slots = ArrayList<Slot>()
     private var wakeLock: PowerManager.WakeLock? = null
     @Volatile private var finishing = false
 
@@ -39,11 +43,15 @@ class AgentService : Service() {
             val r = run ?: return
             if (finishing) return
             val now = Clock.elapsed()
-            try {
-                module?.tick(now)
-            } catch (e: Exception) {
-                r.error("tick", e)
-                r.count("tick_errors")
+            for (slot in slots.toList()) {
+                slot.run.worker.post {
+                    try {
+                        slot.module.tick(now)
+                    } catch (e: Exception) {
+                        r.error("tick", e)
+                        r.count("tick_errors")
+                    }
+                }
             }
             try {
                 r.writeState()
@@ -72,13 +80,15 @@ class AgentService : Service() {
             return START_NOT_STICKY
         }
         val runId = Protocol.sanitizeRunId(intent.getStringExtra(Protocol.EXTRA_RUN_ID)) ?: "manual-" + System.currentTimeMillis()
-        val moduleName = intent.getStringExtra(Protocol.EXTRA_MODULE) ?: "idle"
-        val plan = Plan.parse(intent.getStringExtra(EXTRA_PLAN_JSON))
+        val specs = ModuleBatch.fromJson(intent.getStringExtra(EXTRA_MODULES_JSON)).ifEmpty {
+            listOf(ModuleSpec(intent.getStringExtra(Protocol.EXTRA_MODULE) ?: "idle", Plan.parse(intent.getStringExtra(EXTRA_PLAN_JSON))))
+        }
+        val moduleName = specs.joinToString(",") { it.name }
         val deadline = intent.getLongExtra(Protocol.EXTRA_DEADLINE, 0L)
         val lang = L10n.normalize(intent.getStringExtra(Protocol.EXTRA_LANG) ?: L10n.saved(this))
 
         // 先进前台，startForegroundService 之后 5 秒内必须调用。
-        val types = ModuleTypes.of(moduleName, plan)
+        val types = ModuleTypes.combine(specs)
         goForeground(moduleName, lang, types)
 
         val old = run
@@ -89,38 +99,59 @@ class AgentService : Service() {
             }
             finishNow(EndReason.SUPERSEDED)
         }
-        startRun(runId, moduleName, plan, deadline, lang)
+        startRun(runId, specs, deadline, lang)
         return START_NOT_STICKY
     }
 
-    private fun startRun(runId: String, moduleName: String, plan: Plan, deadline: Long, lang: String) {
+    private fun startRun(runId: String, specs: List<ModuleSpec>, deadline: Long, lang: String) {
         finishing = false
+        slots.clear()
+        val names = specs.joinToString(",") { it.name }
         val files = RunFiles(File(runsRoot(this), runId))
         files.delete(Protocol.STOP_FILE)
         files.delete(Protocol.RESULT_FILE)
-        val r = AgentRun(this, runId, moduleName, plan, deadline, lang, files)
+        val plan = specs.first().plan
+        val r = AgentRun(this, runId, names, plan, deadline, lang, files)
         run = r
         r.finishRequest = { reason -> finish(reason) }
-        r.events.log("agent_start", "module=$moduleName protocol=${Protocol.VERSION} version=${BuildConfigInfo.versionName(this)} sdk=${Build.VERSION.SDK_INT}")
+        r.events.log("agent_start", "module=$names protocol=${Protocol.VERSION} version=${BuildConfigInfo.versionName(this)} sdk=${Build.VERSION.SDK_INT}")
         r.events.log("clock", "elapsed=${Clock.elapsed()} uptime=${Clock.uptimeMs()}")
-        r.events.log("plan", plan.toString())
-        files.atomicWrite("plan.json", plan.json.toString(1))
+        r.events.log("plan", ModuleBatch.toJson(specs))
+        files.atomicWrite("plan.json", ModuleBatch.toJson(specs))
         acquireWakeLock(deadline)
         r.writeState()
 
         r.worker.post {
-            try {
-                val m = ModuleRegistry.create(moduleName, r)
-                module = m
-                m.start()
-                if (r.status == RunStatus.STARTING) r.status = RunStatus.RUNNING
-                r.writeState()
-                r.main.post { uiListener?.invoke(r.runId) }
-                r.worker.postDelayed(tickRunnable, TICK_MS)
-            } catch (e: Throwable) {
-                r.error("start", e)
-                finish(EndReason.ERROR)
+            for (spec in specs) {
+                try {
+                    val childFiles = RunFiles(files.dir, "agent-load-${spec.name}.csv")
+                    val child = AgentRun(this, runId, spec.name, spec.plan, deadline, lang, childFiles, r.events)
+                    child.finishRequest = { reason -> finish(reason) }
+                    val m = ModuleRegistry.create(spec.name, child)
+                    val started = java.util.concurrent.CountDownLatch(1)
+                    child.worker.post {
+                        try {
+                            m.start()
+                        } catch (e: Throwable) {
+                            r.error("start", e)
+                        } finally {
+                            started.countDown()
+                        }
+                    }
+                    started.await(20, java.util.concurrent.TimeUnit.SECONDS)
+                    slots.add(Slot(spec.name, child, childFiles, m))
+                } catch (e: Throwable) {
+                    r.error("start", e)
+                }
             }
+            if (slots.isEmpty()) {
+                finish(EndReason.ERROR)
+                return@post
+            }
+            if (r.status == RunStatus.STARTING) r.status = RunStatus.RUNNING
+            r.writeState()
+            r.main.post { uiListener?.invoke(r.runId) }
+            r.worker.postDelayed(tickRunnable, TICK_MS)
         }
     }
 
@@ -156,14 +187,37 @@ class AgentService : Service() {
             r.writeState()
         } catch (_: Exception) {
         }
-        val m = module
-        val summary = try {
-            m?.stop()
-            m?.result() ?: JSONObject()
-        } catch (e: Throwable) {
-            r.error("stop", e)
-            JSONObject()
+        val summaries = org.json.JSONArray()
+        val flat = JSONObject()
+        for (slot in slots.toList()) {
+            val done = java.util.concurrent.CountDownLatch(1)
+            var summary = JSONObject()
+            slot.run.worker.post {
+                summary = try {
+                    slot.module.stop()
+                    slot.module.result()
+                } catch (e: Throwable) {
+                    r.error("stop", e)
+                    JSONObject()
+                }
+                done.countDown()
+            }
+            done.await(15, java.util.concurrent.TimeUnit.SECONDS)
+            summaries.put(JSONObject().put("module", slot.name).put("summary", summary))
+            if (slots.size != 1) {
+                val keys = summary.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    flat.put(slot.name + "." + key, summary.get(key))
+                }
+            }
+            try {
+                slot.files.closeAll()
+            } catch (_: Exception) {
+            }
+            slot.run.workerThread.quitSafely()
         }
+        val summary = if (slots.size == 1) summaries.optJSONObject(0)?.optJSONObject("summary") ?: JSONObject() else flat
         r.status = when (reason) {
             EndReason.DEADLINE, EndReason.DONE -> RunStatus.COMPLETED
             EndReason.ERROR -> RunStatus.FAILED
@@ -182,6 +236,7 @@ class AgentService : Service() {
             .put("counters", Json.fromMap(r.counters))
             .put("lastError", r.lastError ?: JSONObject.NULL)
             .put("summary", summary)
+            .put("modules", summaries)
         try {
             r.files.atomicWrite(Protocol.RESULT_FILE, result.toString(1))
             r.writeState()
@@ -189,7 +244,7 @@ class AgentService : Service() {
         }
         r.events.log("agent_end", r.status.wire)
         r.files.closeAll()
-        module = null
+        slots.clear()
         run = null
         r.main.post {
             finishedListener?.invoke(r.runId)
@@ -219,11 +274,14 @@ class AgentService : Service() {
         when (cmd) {
             "stop" -> finish(EndReason.STOP_CMD)
             "abort" -> finish(EndReason.ABORT)
-            else -> r.worker.post {
-                try {
-                    module?.onCommand(cmd)
-                } catch (e: Exception) {
-                    r.error("command", e)
+            else -> {
+                val target = slots.firstOrNull { it.module.needsUi } ?: slots.firstOrNull()
+                target?.run?.worker?.post {
+                    try {
+                        target.module.onCommand(cmd)
+                    } catch (e: Exception) {
+                        r.error("command", e)
+                    }
                 }
             }
         }
@@ -231,7 +289,10 @@ class AgentService : Service() {
 
     fun currentRunId(): String? = run?.runId
 
-    fun currentModule(runId: String): AgentModule? = if (run?.runId == runId) module else null
+    fun currentModule(runId: String): AgentModule? {
+        if (run?.runId != runId) return null
+        return slots.firstOrNull { it.module.needsUi }?.module ?: slots.firstOrNull()?.module
+    }
 
     override fun onDestroy() {
         if (run != null && !finishing) finishNow(EndReason.ERROR)
@@ -245,7 +306,7 @@ class AgentService : Service() {
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_agent)
             .setContentTitle(ctx.getString(R.string.app_name))
-            .setContentText(ctx.getString(R.string.notif_running, moduleLabel(ctx, moduleName)))
+            .setContentText(ctx.getString(R.string.notif_running, modulesLabel(ctx, moduleName)))
             .setOngoing(true)
             .build()
         try {
@@ -290,6 +351,8 @@ class AgentService : Service() {
     companion object {
         const val ACTION_START = "com.testengineer.agent.START"
         const val EXTRA_PLAN_JSON = "plan_json"
+        const val EXTRA_MODULES_JSON = "modules_json"
+        const val EXTRA_MODULES_B64 = "modules_b64"
         private const val CHANNEL = "agent"
         private const val NOTIF_ID = 1
         private const val TICK_MS = 1000L
@@ -318,6 +381,9 @@ class AgentService : Service() {
             return File(media ?: ctx.getExternalFilesDir(null) ?: ctx.filesDir, "runs")
         }
 
+        fun modulesLabel(ctx: Context, names: String): String =
+            names.split(',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("、") { moduleLabel(ctx, it) }
+
         fun moduleLabel(ctx: Context, name: String): String {
             val id = when (name) {
                 "idle" -> R.string.module_idle
@@ -345,6 +411,13 @@ class AgentService : Service() {
  */
 @SuppressLint("InlinedApi")
 object ModuleTypes {
+    fun combine(specs: List<ModuleSpec>): Int {
+        if (specs.isEmpty()) return fallback()
+        var types = 0
+        for (spec in specs) types = types or of(spec.name, spec.plan)
+        return if (types == 0) fallback() else types
+    }
+
     fun of(name: String, plan: Plan): Int {
         val sdk = Build.VERSION.SDK_INT
         if (sdk < 29) return 0

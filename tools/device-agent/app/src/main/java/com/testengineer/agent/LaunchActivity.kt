@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.testengineer.agent.core.L10n
+import com.testengineer.agent.core.ModuleBatch
+import com.testengineer.agent.core.ModuleSpec
 import com.testengineer.agent.core.Plan
 import com.testengineer.agent.core.Protocol
 
@@ -24,6 +26,9 @@ class LaunchActivity : Activity() {
         val runId = Protocol.sanitizeRunId(src.getStringExtra(Protocol.EXTRA_RUN_ID)) ?: ("manual-" + System.currentTimeMillis())
         val module = src.getStringExtra(Protocol.EXTRA_MODULE)?.trim()?.lowercase() ?: "idle"
         val plan = Plan.fromBase64(src.getStringExtra(Protocol.EXTRA_PLAN_B64))
+        val specs = ModuleBatch.fromBase64(src.getStringExtra(AgentService.EXTRA_MODULES_B64)).ifEmpty {
+            listOf(ModuleSpec(module, plan))
+        }
         val lang = L10n.normalize(src.getStringExtra(Protocol.EXTRA_LANG) ?: L10n.saved(this))
         L10n.save(this, lang)
         val deadline = readDeadline(src)
@@ -31,13 +36,14 @@ class LaunchActivity : Activity() {
         val svc = Intent(this, AgentService::class.java)
             .setAction(AgentService.ACTION_START)
             .putExtra(Protocol.EXTRA_RUN_ID, runId)
-            .putExtra(Protocol.EXTRA_MODULE, module)
-            .putExtra(AgentService.EXTRA_PLAN_JSON, plan.toString())
+            .putExtra(Protocol.EXTRA_MODULE, specs.joinToString(",") { it.name })
+            .putExtra(AgentService.EXTRA_PLAN_JSON, specs.first().plan.toString())
+            .putExtra(AgentService.EXTRA_MODULES_JSON, ModuleBatch.toJson(specs))
             .putExtra(Protocol.EXTRA_DEADLINE, deadline)
             .putExtra(Protocol.EXTRA_LANG, lang)
         startForegroundService(svc)
 
-        if (ModuleRegistry.needsUi(module, plan)) {
+        if (specs.any { ModuleRegistry.needsUi(it.name, it.plan) }) {
             startActivity(Intent(this, GuideActivity::class.java).putExtra(Protocol.EXTRA_RUN_ID, runId).putExtra(Protocol.EXTRA_LANG, lang))
             finish()
             return

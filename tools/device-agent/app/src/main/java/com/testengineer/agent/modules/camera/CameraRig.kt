@@ -217,18 +217,22 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
             done(Shot(bytes, result, Clock.elapsed() - t0, err))
         }
         jr.setOnImageAvailableListener({ r ->
-            r.acquireNextImage()?.use { img ->
-                val buf = img.planes[0].buffer
-                bytes = ByteArray(buf.remaining()).also { buf.get(it) }
+            try {
+                r.acquireNextImage()?.use { img ->
+                    val buf = img.planes[0].buffer
+                    bytes = ByteArray(buf.remaining()).also { buf.get(it) }
+                }
+                finish(null)
+            } catch (e: Exception) {
+                finish("image_${e.javaClass.simpleName}")
             }
-            finish(null)
         }, run.worker)
-        val b = d.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
-        b.addTarget(jr.surface)
-        yuv?.surface?.let { b.addTarget(it) }
-        applyMode(b, locked)
-        b.set(CaptureRequest.JPEG_QUALITY, 95.toByte())
         try {
+            val b = d.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+            b.addTarget(jr.surface)
+            yuv?.surface?.let { b.addTarget(it) }
+            applyMode(b, locked)
+            b.set(CaptureRequest.JPEG_QUALITY, 95.toByte())
             s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
                 override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, r: TotalCaptureResult) {
                     result = r

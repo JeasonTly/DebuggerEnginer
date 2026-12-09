@@ -45,14 +45,19 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
             return Fail(Loc.T("这一版只能跑仅采样。"));
         }
 
-        if (plan.Agent is { } requested && !AgentWorkload.IsKnown(requested.Module))
+        if (plan.PhoneModules.Any(item => !AgentWorkload.IsKnown(item.Module)))
         {
             return Fail(Loc.T("未知的手机端模块。"));
         }
 
-        if (plan.Agent is { } payload && !payload.NormalizedJson.StartsWith('{'))
+        if (plan.PhoneModules.Any(item => !item.NormalizedJson.StartsWith('{')))
         {
             return Fail(Loc.T("手机端模块参数不是 JSON 对象。"));
+        }
+
+        if (plan.PhoneModules.Count(item => AgentWorkload.NeedsScreen(item.Module, item.NormalizedJson)) > 1)
+        {
+            return Fail(Loc.T("需要界面的手机端模块一次只能选一个。"));
         }
 
         if (plan.DurationMs < DeviceTestPlan.MinDurationMs || plan.DurationMs > DeviceTestPlan.MaxDurationMs)
@@ -102,7 +107,7 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
         }
 
         string? agentWarning = null;
-        if (plan.Agent is not null)
+        if (plan.PhoneModules.Count > 0)
         {
             Report(progress, 0.35, Loc.T("检查手机端组件"));
             var agent = await EnsureAgentAsync(serial, cancellationToken).ConfigureAwait(false);
@@ -267,19 +272,98 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
             warning = Loc.T("手机端组件版本比电脑预期的新，继续使用手机上的版本。");
         }
 
-        await ShellAsync(
-            serial,
-            """
-            # te-agent-grant
-            pm grant com.testengineer.agent android.permission.ACCESS_BACKGROUND_LOCATION
-            dumpsys deviceidle whitelist +com.testengineer.agent
-            cmd appops set com.testengineer.agent RUN_ANY_IN_BACKGROUND allow
-            cmd appops set com.testengineer.agent RUN_IN_BACKGROUND allow
-            """,
-            TimeSpan.FromSeconds(20),
-            cancellationToken).ConfigureAwait(false);
+        var grant = await ShellAsync(serial, GrantScript(), TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
+        var confirm = DescribePermissionConfirm(grant.StandardOutput);
+        if (confirm is not null)
+        {
+            warning = JoinWarning(warning, confirm);
+        }
+
         return (null, warning);
     }
+
+    private static string? DescribePermissionConfirm(string? output)
+    {
+        var line = (output ?? string.Empty)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault(item => item.StartsWith("confirm=", StringComparison.Ordinal));
+        if (line is null)
+        {
+            return null;
+        }
+
+        var names = line["confirm=".Length..].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(code => code switch
+            {
+                "overlay" => Loc.T("悬浮窗"),
+                "notification" => Loc.T("通知"),
+                "storage" => Loc.T("存储"),
+                _ => code,
+            })
+            .ToList();
+        return names.Count == 0
+            ? null
+            : Loc.F($"这些权限没法用命令授予，请在刚打开的系统页面里允许：{string.Join("、", names)}");
+    }
+
+    private static string GrantScript() => """
+        # te-agent-grant
+        pkg=com.testengineer.agent
+        sdk=$(getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')
+        grant() { pm grant "$pkg" "$1" >/dev/null 2>&1 || true; }
+        grant android.permission.POST_NOTIFICATIONS
+        grant android.permission.CAMERA
+        grant android.permission.RECORD_AUDIO
+        grant android.permission.ACCESS_FINE_LOCATION
+        grant android.permission.ACCESS_COARSE_LOCATION
+        grant android.permission.ACCESS_BACKGROUND_LOCATION
+        grant android.permission.BLUETOOTH_SCAN
+        grant android.permission.BLUETOOTH_CONNECT
+        grant android.permission.NEARBY_WIFI_DEVICES
+        grant android.permission.READ_MEDIA_VIDEO
+        grant android.permission.READ_MEDIA_AUDIO
+        grant android.permission.READ_MEDIA_IMAGES
+        grant android.permission.READ_EXTERNAL_STORAGE
+        grant android.permission.WRITE_EXTERNAL_STORAGE
+        op() {
+          cmd appops set "$pkg" "$1" allow >/dev/null 2>&1 || appops set "$pkg" "$1" allow >/dev/null 2>&1 || true
+        }
+        op SYSTEM_ALERT_WINDOW
+        op POST_NOTIFICATION
+        op READ_EXTERNAL_STORAGE
+        op WRITE_EXTERNAL_STORAGE
+        op MANAGE_EXTERNAL_STORAGE
+        op RUN_ANY_IN_BACKGROUND
+        op RUN_IN_BACKGROUND
+        dumpsys deviceidle whitelist +$pkg >/dev/null 2>&1 || true
+        need=
+        add() { if [ -z "$need" ]; then need=$1; else need=$need,$1; fi; }
+        ov=$(cmd appops get "$pkg" SYSTEM_ALERT_WINDOW 2>/dev/null | tr -d '\r')
+        case $ov in *allow*) ;; *) add overlay ;; esac
+        if [ -n "$sdk" ] && [ "$sdk" -ge 33 ]; then
+          nt=$(dumpsys package "$pkg" 2>/dev/null | tr -d '\r' | grep -F 'android.permission.POST_NOTIFICATIONS: granted=true' || true)
+          if [ -z "$nt" ]; then add notification; fi
+        fi
+        st=$(dumpsys package "$pkg" 2>/dev/null | tr -d '\r' | grep -E 'android.permission.(READ_MEDIA_VIDEO|READ_MEDIA_AUDIO|READ_MEDIA_IMAGES|READ_EXTERNAL_STORAGE): granted=true' || true)
+        if [ -z "$st" ]; then add storage; fi
+        if [ -n "$need" ]; then
+          echo confirm=$need
+          case $need in
+            overlay)
+              am start -a android.settings.action.MANAGE_OVERLAY_PERMISSION -d package:$pkg >/dev/null 2>&1 || true
+              ;;
+            notification)
+              am start -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE "$pkg" >/dev/null 2>&1 || true
+              ;;
+            storage)
+              am start -a android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION -d package:$pkg >/dev/null 2>&1 || am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$pkg >/dev/null 2>&1 || true
+              ;;
+            *)
+              am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$pkg >/dev/null 2>&1 || true
+              ;;
+          esac
+        fi
+        """;
 
     private static string? JoinWarning(string? first, string? second)
     {

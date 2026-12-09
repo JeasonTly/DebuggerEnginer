@@ -7,10 +7,48 @@ namespace TestEngineer.Adb.DeviceTests;
 
 public sealed class DeviceTestSync : IDeviceTestSync
 {
+    /// <summary>增量文件。电脑端按这个名单对齐本地长度和偏移。</summary>
+    public static IReadOnlyList<string> IncrementalFiles => AppendFiles;
+
+    /// <summary>
+    /// 分模块负载表：<c>agent-load-&lt;模块&gt;.csv</c>。模块名只允许小写字母、数字和连字符。
+    /// </summary>
+    public static bool IsAgentLoadFile(string name)
+    {
+        const string Prefix = "agent-load-";
+        const string Suffix = ".csv";
+        if (string.IsNullOrEmpty(name)
+            || name.Length <= Prefix.Length + Suffix.Length
+            || !name.StartsWith(Prefix, StringComparison.Ordinal)
+            || !name.EndsWith(Suffix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var module = name.AsSpan(Prefix.Length, name.Length - Prefix.Length - Suffix.Length);
+        if (module.Length is 0 or > 32)
+        {
+            return false;
+        }
+
+        foreach (var c in module)
+        {
+            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static readonly string[] AppendFiles =
     [
         "samples.csv", "events.log", "load.csv", "cpu-load.csv",
         "agent-result.json", "agent-events.log", "agent-load.csv",
+        "agent-load-idle.csv", "agent-load-gpu.csv", "agent-load-video.csv", "agent-load-audio.csv",
+        "agent-load-record.csv", "agent-load-camcorder.csv", "agent-load-memory.csv", "agent-load-sensor.csv",
+        "agent-load-gnss.csv", "agent-load-wifi.csv", "agent-load-bt.csv", "agent-load-camera.csv",
     ];
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private readonly IAdbProcessRunner _runner;

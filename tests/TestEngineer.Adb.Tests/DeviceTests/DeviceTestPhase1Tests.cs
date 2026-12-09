@@ -55,7 +55,7 @@ public sealed class DeviceTestScriptTests
             TE_TYPE='sample'
             TE_DURATION_MS=600000
             TE_INTERVAL=5
-            TE_RUNNER_VERSION='5'
+            TE_RUNNER_VERSION='7'
             TE_GUARD=1
             TE_GUARD_TEMP_DECI=500
             TE_GUARD_THERMAL=4
@@ -79,6 +79,7 @@ public sealed class DeviceTestScriptTests
             TE_STRESS_CPU_THREADS=0
             TE_AGENT_MODULE=''
             TE_AGENT_PLAN_B64=''
+            TE_AGENT_MODULES_B64=''
             TE_AGENT_LANG=''
 
             """;
@@ -328,6 +329,18 @@ public sealed class DeviceTestPullTests
         Assert.Equal(file.LongLength, again.NewOffset);
         Assert.Contains(adb.Calls, call => call.Args[1].Contains(" " + samples.NewOffset, StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("agent-load-gnss.csv", true)]
+    [InlineData("agent-load-camcorder.csv", true)]
+    [InlineData("agent-load.csv", false)]
+    [InlineData("agent-load-.csv", false)]
+    [InlineData("agent-load-Gnss.csv", false)]
+    [InlineData("../agent-load-gnss.csv", false)]
+    public void AgentLoadFile_AcceptsModuleTablesOnly(string name, bool expected)
+    {
+        Assert.Equal(expected, DeviceTestSync.IsAgentLoadFile(name));
+    }
 }
 
 public sealed class DeviceTestInferenceTests
@@ -340,7 +353,8 @@ public sealed class DeviceTestInferenceTests
         yield return Row("stuck", Input(running: true, connected: true, ageIntervals: 4, alive: true), DeviceTestInferenceKind.SuspectedStuck, false, false);
         yield return Row("watchdog-mismatch", Input(status: DeviceTestStatus.Failed, exit: "运行器异常退出，设置读回与原值不一致"), DeviceTestInferenceKind.WatchdogFailed, true, false);
         yield return Row("watchdog-match", Input(status: DeviceTestStatus.Failed, exit: "运行器异常退出，设置读回与原值一致"), DeviceTestInferenceKind.WatchdogFailed, true, false);
-        yield return Row("runner-dead", Input(running: true, connected: true, alive: false, hasResult: false), DeviceTestInferenceKind.RunnerDead, true, true);
+        yield return Row("runner-dead", Input(running: true, connected: true, ageIntervals: 4, alive: false, hasResult: false), DeviceTestInferenceKind.RunnerDead, true, true);
+        yield return Row("pid-miss-fresh-heartbeat", Input(running: true, connected: true, ageIntervals: 1, alive: false, hasResult: false), DeviceTestInferenceKind.RunningConnected, false, false);
         yield return Row("reboot", Input(running: true, connected: true, alive: false, bootMatches: false, elapsedMs: 180_000), DeviceTestInferenceKind.Rebooted, true, true);
         yield return Row("completed", Input(status: DeviceTestStatus.Completed), DeviceTestInferenceKind.Completed, true, false);
         yield return Row("stopped", Input(status: DeviceTestStatus.Stopped), DeviceTestInferenceKind.Stopped, true, false);

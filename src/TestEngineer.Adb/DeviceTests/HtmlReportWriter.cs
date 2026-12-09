@@ -145,6 +145,11 @@ public static class HtmlReportWriter
         {
             sb.Append("<section class=\"chart\"><h3>");
             sb.Append(H(Loc.T(chart.Title)));
+            if (!string.IsNullOrWhiteSpace(chart.Unit))
+            {
+                sb.Append(" (").Append(H(chart.Unit)).Append(')');
+            }
+
             sb.Append("</h3><div class=\"tip\"></div>");
             AppendSvg(sb, chart, xMax);
             sb.Append("</section>");

@@ -50,6 +50,7 @@ public sealed partial class AgentChoice : ObservableObject
         LabelSource = labelSource;
         Module = module;
         PlanJson = planJson;
+        NeedsScreen = module is not null && AgentWorkload.NeedsScreen(module, planJson);
     }
 
     public string LabelSource { get; }
@@ -58,7 +59,11 @@ public sealed partial class AgentChoice : ObservableObject
 
     public string PlanJson { get; }
 
+    public bool NeedsScreen { get; }
+
     public string Label => Loc.T(LabelSource);
+
+    [ObservableProperty] private bool _isChecked;
 
     public void RefreshLabel() => OnPropertyChanged(nameof(Label));
 }
@@ -91,7 +96,6 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         SelectedDuration = DurationChoices[0];
         AgentChoices =
         [
-            new("手机端 · 不跑", null, "{}"),
             new("手机端 · 空闲心跳", "idle", "{}"),
             new("手机端 · GPU 离屏", "gpu", """{"offscreen":true,"level":"high"}"""),
             new("手机端 · GPU 屏上", "gpu", """{"offscreen":false,"level":"medium"}"""),
@@ -105,7 +109,17 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             new("手机端 · 录像", "camcorder", """{"segment_s":60,"keep":2,"audio":true,"width":1280,"height":720,"fps":30}"""),
             new("手机端 · 相机连拍", "camera", """{"phases":["stress"],"stress_interval_s":15,"stress_switch":true,"stress_reopen":true}"""),
         ];
-        SelectedAgent = AgentChoices[0];
+        foreach (var choice in AgentChoices)
+        {
+            choice.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(AgentChoice.IsChecked))
+                {
+                    OnAgentChecked(choice);
+                }
+            };
+        }
+
         Runs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRuns));
     }
 
@@ -131,7 +145,6 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
     [ObservableProperty] private bool _sampleCpu = true;
     [ObservableProperty] private bool _sampleMemory = true;
     [ObservableProperty] private bool _sampleTemperature = true;
-    [ObservableProperty] private AgentChoice? _selectedAgent;
     [ObservableProperty] private string _formError = string.Empty;
     [ObservableProperty] private DeviceTestRunItem? _selectedRun;
 
@@ -139,7 +152,7 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
 
     public string CpuDutyLabel => Loc.T("CPU 负载比例（10 到 100）");
 
-    public string StressPercentLabel => Loc.T("占用当前可用内存的比例（10 到 80）");
+    public string StressPercentLabel => Loc.T("占用当前可用内存的比例（10 到 95）");
 
     public string SampleItemsLabel => Loc.T("测试项");
 
@@ -153,7 +166,7 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
 
     public string AgentLabel => Loc.T("手机端模块");
 
-    public string AgentHint => Loc.T("手机端模块和上面的勾选一起跑。需要界面的会打开手机页面。Wi-Fi 和蓝牙要先在手机上打开。摆位、拔线和声音回环还要人在旁边。");
+    public string AgentHint => Loc.T("手机端模块可以多选，和上面的勾选一起跑。需要界面的一次只能选一个。命令授不了的权限会打开系统页面，请在手机上点允许。Wi-Fi 和蓝牙要先在手机上打开。");
 
     protected override void OnLanguageChanged()
     {
@@ -396,8 +409,29 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
+    private bool _agentGuard;
+
+    private void OnAgentChecked(AgentChoice choice)
+    {
+        if (_agentGuard || !choice.IsChecked || string.IsNullOrEmpty(choice.Module))
+        {
+            return;
+        }
+
+        _agentGuard = true;
+        foreach (var other in AgentChoices)
+        {
+            if (!ReferenceEquals(other, choice) && other.IsChecked && other.Module == choice.Module)
+            {
+                other.IsChecked = false;
+            }
+        }
+
+        _agentGuard = false;
+    }
+
     private static bool NeedsConfirm(DeviceTestPlan plan) =>
-        plan.StressesCpu || plan.StressesMemory || (plan.Agent is { } agent && AgentWorkload.NeedsConfirm(agent.Module));
+        plan.StressesCpu || plan.StressesMemory || plan.PhoneModules.Any(agent => AgentWorkload.NeedsConfirm(agent.Module));
 
     private static string StressWarning(DeviceTestPlan plan)
     {
@@ -412,7 +446,7 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             parts.Add(Loc.T("内存压力会占用手机上的可用内存，系统可能关掉后台应用，未保存的内容会丢失。"));
         }
 
-        if (plan.Agent is { } agent && AgentWorkload.NeedsConfirm(agent.Module))
+        if (plan.PhoneModules.Any(agent => AgentWorkload.NeedsConfirm(agent.Module)))
         {
             parts.Add(Loc.T("手机端模块会使用相机、麦克风或继续占用内存，手机可能发热。"));
         }
@@ -505,9 +539,19 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         {
             if (!int.TryParse(StressPercent, out stressPercent) || stressPercent < MemoryStress.MinPercent || stressPercent > MemoryStress.MaxPercent)
             {
-                error = Loc.T("占用比例要在 10 到 80 之间。");
+                error = Loc.T("占用比例要在 10 到 95 之间。");
                 return false;
             }
+        }
+
+        var agents = AgentChoices
+            .Where(choice => choice.IsChecked && !string.IsNullOrEmpty(choice.Module))
+            .Select(choice => new AgentWorkload(choice.Module!, choice.PlanJson))
+            .ToList();
+        if (agents.Count(agent => AgentWorkload.NeedsScreen(agent.Module, agent.NormalizedJson)) > 1)
+        {
+            error = Loc.T("需要界面的手机端模块一次只能选一个。");
+            return false;
         }
 
         plan = DeviceTestPlan.SampleOnly(
@@ -520,9 +564,8 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             metrics: new SampleMetrics(SampleCpu, SampleMemory, SampleTemperature),
             stress: SampleMemory ? new MemoryStress(true, stressPercent) : null,
             cpu: SampleCpu ? new CpuStress(true, cpuDuty) : null,
-            agent: SelectedAgent is { Module: { Length: > 0 } module }
-                ? new AgentWorkload(module, SelectedAgent.PlanJson)
-                : null);
+            agent: agents.FirstOrDefault(),
+            agents: agents.Count == 0 ? null : agents);
         return true;
     }
 

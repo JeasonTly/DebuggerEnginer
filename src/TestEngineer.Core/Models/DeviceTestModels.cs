@@ -47,7 +47,7 @@ public sealed record MemoryStress(bool Enabled = false, int TargetPercent = 50)
     public const int FloorMb = 768;
     public const int OomScoreAdj = 850;
     public const int MinPercent = 10;
-    public const int MaxPercent = 80;
+    public const int MaxPercent = 95;
 }
 
 /// <summary>CPU 压力。线程数 0 表示按手机核数。负载比例是每 100 毫秒里运算所占的时间。</summary>
@@ -62,7 +62,7 @@ public sealed record AgentWorkload(string Module, string PlanJson)
 {
     public const int ProtocolVersion = 1;
 
-    public const int ExpectedVersionCode = 1;
+    public const int ExpectedVersionCode = 3;
 
     public static readonly string[] KnownModules =
     [
@@ -77,6 +77,23 @@ public sealed record AgentWorkload(string Module, string PlanJson)
     /// <summary>会占用相机、麦克风或大量内存的模块，开始前要确认。</summary>
     public static bool NeedsConfirm(string module) =>
         module is "gpu" or "record" or "camcorder" or "memory" or "camera";
+
+    /// <summary>会独占手机前台页面的模块。同一轮只能有一个。</summary>
+    public static bool NeedsScreen(string module, string? planJson)
+    {
+        var json = planJson ?? string.Empty;
+        return module switch
+        {
+            "video" => true,
+            "gpu" => !json.Contains("\"offscreen\":true", StringComparison.Ordinal),
+            "record" => json.Contains("loopback", StringComparison.Ordinal),
+            "sensor" => json.Contains("\"mode\":\"guided\"", StringComparison.Ordinal)
+                || !json.Contains("\"mode\"", StringComparison.Ordinal),
+            "gnss" => json.Contains("prepare", StringComparison.Ordinal),
+            "camera" => json.Contains("place", StringComparison.Ordinal),
+            _ => false,
+        };
+    }
 
     public string NormalizedJson => string.IsNullOrWhiteSpace(PlanJson) ? "{}" : PlanJson.Trim();
 }
@@ -123,8 +140,13 @@ public sealed record DeviceTestPlan(
     SampleMetrics? Metrics = null,
     MemoryStress? Stress = null,
     CpuStress? Cpu = null,
-    AgentWorkload? Agent = null)
+    AgentWorkload? Agent = null,
+    IReadOnlyList<AgentWorkload>? Agents = null)
 {
+    /// <summary>这一轮要同时跑的手机端模块。有列表时以列表为准。</summary>
+    public IReadOnlyList<AgentWorkload> PhoneModules =>
+        Agents is { Count: > 0 } list ? list : Agent is null ? [] : [Agent];
+
     public bool SamplesCpu => Metrics?.Cpu ?? true;
 
     public bool SamplesMemory => Metrics?.Memory ?? true;
@@ -154,7 +176,8 @@ public sealed record DeviceTestPlan(
         SampleMetrics? metrics = null,
         MemoryStress? stress = null,
         CpuStress? cpu = null,
-        AgentWorkload? agent = null) => new(
+        AgentWorkload? agent = null,
+        IReadOnlyList<AgentWorkload>? agents = null) => new(
         string.Empty,
         DeviceTestType.SampleOnly,
         durationMs,
@@ -169,9 +192,10 @@ public sealed record DeviceTestPlan(
         null,
         null,
         metrics,
-        stress,
-        cpu,
-        agent);
+            stress,
+            cpu,
+            agent,
+            agents);
 }
 
 /// <summary>手机 <c>state.json</c>。</summary>

@@ -27,8 +27,10 @@ public final class StressMem {
     private final int maxMb;
     private final File stopFile;
     private final File outFile;
+    private final File pidFile;
     private final long deadlineMs;
     private final List<Block> blocks = new ArrayList<Block>();
+    private boolean useDirect;
     private long allocatedBytes;
 
     private static final class Block {
@@ -59,6 +61,7 @@ public final class StressMem {
         int max = 0;
         String stop = null;
         String out = null;
+        String pid = null;
         long deadline = 0L;
         for (int i = 0; i < args.length; i++) {
             String key = args[i];
@@ -76,6 +79,8 @@ public final class StressMem {
                 stop = next(args, ++i);
             } else if ("--out".equals(key)) {
                 out = next(args, ++i);
+            } else if ("--pid".equals(key)) {
+                pid = next(args, ++i);
             } else if ("--deadline-ms".equals(key)) {
                 deadline = parseLong(next(args, ++i), deadline);
             }
@@ -83,8 +88,8 @@ public final class StressMem {
         if (percent < 10) {
             percent = 10;
         }
-        if (percent > 80) {
-            percent = 80;
+        if (percent > 95) {
+            percent = 95;
         }
         if (chunk < 1) {
             chunk = 64;
@@ -96,14 +101,15 @@ public final class StressMem {
         this.maxMb = max;
         this.stopFile = stop == null ? null : new File(stop);
         this.outFile = out == null ? null : new File(out);
+        this.pidFile = pid == null || pid.isEmpty() ? null : new File(pid);
         this.deadlineMs = deadline;
     }
 
     private void run() throws Exception {
+        writePid();
         if (!raiseOomAdj()) {
-            log("oom_adj_failed");
-            System.err.println("oom_score_adj 没有改成 " + oomAdj);
-            System.exit(2);
+            log("oom_adj_shell");
+            System.err.println("oom_score_adj 没有改成 " + oomAdj + "，改由 shell 尝试");
         }
         long availKb = memAvailableKb();
         long targetKb = targetBytes(availKb) / 1024L;
@@ -118,28 +124,16 @@ public final class StressMem {
                 break;
             }
             long before = memAvailableKb();
-            if (before >= 0 && before - (size / 1024L) < floorMb * 1024L) {
+            if (before >= 0 && before - (size / 1024L) < safetyLeaveKb()) {
                 log("floor");
                 break;
             }
-            SharedMemory memory = null;
-            try {
-                memory = SharedMemory.create("te" + blocks.size(), size);
-                ByteBuffer block = memory.mapReadWrite();
-                touch(block);
-                blocks.add(new Block(memory, block));
-                memory = null;
-            } catch (Throwable error) {
-                System.err.println("alloc " + error.getClass().getName() + ": " + error.getMessage());
-                log("alloc_failed");
-                if (memory != null) {
-                    memory.close();
-                }
+            if (!allocate(size)) {
                 break;
             }
             allocatedBytes += size;
             log("alloc");
-            if (memAvailableKb() >= 0 && memAvailableKb() < floorMb * 1024L) {
+            if (memAvailableKb() >= 0 && memAvailableKb() < safetyLeaveKb()) {
                 releaseOne();
                 log("floor");
                 break;
@@ -157,7 +151,7 @@ public final class StressMem {
                 log("touch");
             }
             long avail = memAvailableKb();
-            if (avail >= 0 && avail < floorMb * 1024L && !blocks.isEmpty()) {
+            if (avail >= 0 && avail < safetyLeaveKb() && !blocks.isEmpty()) {
                 releaseOne();
                 log("release");
             }
@@ -167,12 +161,89 @@ public final class StressMem {
         log("done");
     }
 
+    private long safetyLeaveKb() {
+        long tightKb = 128L * 1024L;
+        long floorKb = floorMb * 1024L;
+        return targetPercent >= 90 ? tightKb : floorKb;
+    }
+
+    private boolean allocate(int size) {
+        if (!useDirect) {
+            SharedMemory memory = null;
+            try {
+                memory = SharedMemory.create("te" + blocks.size(), size);
+                ByteBuffer block = memory.mapReadWrite();
+                touch(block);
+                blocks.add(new Block(memory, block));
+                memory = null;
+                return true;
+            } catch (Throwable error) {
+                System.err.println("ashmem " + error.getClass().getName() + ": " + error.getMessage());
+                log("ashmem_failed");
+                useDirect = true;
+                if (memory != null) {
+                    try {
+                        memory.close();
+                    } catch (Throwable ignored) {
+                        // 改走直接内存。
+                    }
+                }
+            }
+        }
+        int left = size;
+        try {
+            while (left >= PAGE) {
+                int piece = Math.min(left, 16 * 1024 * 1024);
+                piece = piece / PAGE * PAGE;
+                ByteBuffer block = ByteBuffer.allocateDirect(piece);
+                touch(block);
+                blocks.add(new Block(null, block));
+                left -= piece;
+            }
+            return true;
+        } catch (Throwable error) {
+            System.err.println("alloc " + error.getClass().getName() + ": " + error.getMessage());
+            log("alloc_failed");
+            return blocks.size() > 0 && left < size;
+        }
+    }
+
+    private void writePid() {
+        if (pidFile == null) {
+            return;
+        }
+        String stat = readText("/proc/self/stat");
+        int space = stat.indexOf(' ');
+        int paren = stat.lastIndexOf(')');
+        if (space <= 0 || paren < 0 || paren + 2 >= stat.length()) {
+            return;
+        }
+        String pid = stat.substring(0, space).trim();
+        String[] fields = stat.substring(paren + 2).trim().split("\\s+");
+        String start = fields.length >= 20 ? fields[19] : "0";
+        FileWriter writer = null;
+        try {
+            writer = new FileWriter(pidFile, false);
+            writer.write(pid + " " + start + " stress-mem\n");
+        } catch (IOException ignored) {
+            // 没有 pid 文件时，运行器会记加压没有留住。
+        } finally {
+            if (writer != null) {
+                try {
+                    writer.close();
+                } catch (IOException ignored) {
+                    // 关闭失败不影响占用。
+                }
+            }
+        }
+    }
+
     private long targetBytes(long availKb) {
         if (availKb < 0) {
             return 0L;
         }
         long leaveKb = availKb * (100 - targetPercent) / 100L;
-        long floorKb = floorMb * 1024L;
+        long floorKb = safetyLeaveKb();
         if (leaveKb < floorKb) {
             leaveKb = floorKb;
         }
@@ -223,15 +294,17 @@ public final class StressMem {
         if (allocatedBytes < 0) {
             allocatedBytes = 0L;
         }
-        try {
-            SharedMemory.unmap(block.buffer);
-        } catch (Throwable ignored) {
-            // 关闭区域时内核仍会收回。
-        }
-        try {
-            block.memory.close();
-        } catch (Throwable ignored) {
-            // 同上。
+        if (block.memory != null) {
+            try {
+                SharedMemory.unmap(block.buffer);
+            } catch (Throwable ignored) {
+                // 关闭区域时内核仍会收回。
+            }
+            try {
+                block.memory.close();
+            } catch (Throwable ignored) {
+                // 同上。
+            }
         }
     }
 

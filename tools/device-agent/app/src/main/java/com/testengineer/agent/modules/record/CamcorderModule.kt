@@ -83,7 +83,13 @@ class CamcorderModule(run: AgentRun) : AgentModule(run) {
                 override fun onOpened(d: CameraDevice) {
                     device = d
                     run.events.log("camera_opened", cameraId)
-                    startSegment()
+                    try {
+                        startSegment()
+                    } catch (e: Exception) {
+                        run.error("segment_start", e)
+                        abortSegment("start_failed")
+                        scheduleReopen()
+                    }
                 }
 
                 override fun onDisconnected(d: CameraDevice) = onCameraError("disconnected", d)
@@ -141,7 +147,8 @@ class CamcorderModule(run: AgentRun) : AgentModule(run) {
         segFrames = 0
         segDropped = 0
         lastTsNs = 0
-        CameraUtil.createSession(d, listOf(r.surface), run.worker, object : CameraCaptureSession.StateCallback() {
+        try {
+            CameraUtil.createSession(d, listOf(r.surface), run.worker, object : CameraCaptureSession.StateCallback() {
             override fun onConfigured(s: CameraCaptureSession) {
                 session = s
                 try {
@@ -169,6 +176,11 @@ class CamcorderModule(run: AgentRun) : AgentModule(run) {
                 scheduleReopen()
             }
         })
+        } catch (e: Exception) {
+            run.error("segment_start", e)
+            abortSegment("start_failed")
+            scheduleReopen()
+        }
     }
 
     private val frameCb = object : CameraCaptureSession.CaptureCallback() {

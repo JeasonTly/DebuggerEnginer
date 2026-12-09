@@ -1,7 +1,7 @@
 ﻿; TestEngineer Inno Setup — 由 scripts/publish.ps1 在发布目录就绪后调用
 #define MyAppName "TestEngineer"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.8.1"
+  #define MyAppVersion "0.8.3"
 #endif
 #define MyAppPublisher "TestEngineer"
 #ifndef MyAppSource

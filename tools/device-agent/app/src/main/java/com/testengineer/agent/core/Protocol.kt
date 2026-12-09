@@ -2,7 +2,7 @@ package com.testengineer.agent.core
 
 /** 和电脑端约定的协议常量。改动不兼容时把 VERSION 加一，电脑端据此提示更新 APK。 */
 object Protocol {
-    const val VERSION = 1
+    const val VERSION = 2
     const val ACTION_CMD = "com.testengineer.agent.CMD"
 
     const val EXTRA_RUN_ID = "run_id"

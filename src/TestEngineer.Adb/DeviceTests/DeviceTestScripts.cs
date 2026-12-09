@@ -5,7 +5,7 @@ namespace TestEngineer.Adb.DeviceTests;
 
 public static class DeviceTestScripts
 {
-    public const string Version = "5";
+    public const string Version = "7";
     public const string RunnerHeader = "# te-runner " + Version;
 
     public const string SampleHeader =
