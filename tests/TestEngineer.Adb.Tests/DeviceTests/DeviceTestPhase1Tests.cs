@@ -55,7 +55,7 @@ public sealed class DeviceTestScriptTests
             TE_TYPE='sample'
             TE_DURATION_MS=600000
             TE_INTERVAL=5
-            TE_RUNNER_VERSION='4'
+            TE_RUNNER_VERSION='5'
             TE_GUARD=1
             TE_GUARD_TEMP_DECI=500
             TE_GUARD_THERMAL=4
@@ -77,6 +77,9 @@ public sealed class DeviceTestScriptTests
             TE_STRESS_CPU=0
             TE_STRESS_CPU_DUTY=100
             TE_STRESS_CPU_THREADS=0
+            TE_AGENT_MODULE=''
+            TE_AGENT_PLAN_B64=''
+            TE_AGENT_LANG=''
 
             """;
         Assert.Equal(expected.Replace("\r\n", "\n", StringComparison.Ordinal), env);
@@ -97,6 +100,24 @@ public sealed class DeviceTestScriptTests
         Assert.Contains("--duty", DeviceTestScripts.Cpu(), StringComparison.Ordinal);
         Assert.Contains("app_process", DeviceTestScripts.Mem(), StringComparison.Ordinal);
         Assert.Contains("--oom-adj", DeviceTestScripts.Mem(), StringComparison.Ordinal);
+        var withAgent = DeviceTestScriptBuilder.BuildPlanEnv(DeviceTestPlan.SampleOnly(600_000, agent: new AgentWorkload("idle", "{}")));
+        Assert.Contains("TE_AGENT_MODULE='idle'\n", withAgent, StringComparison.Ordinal);
+        Assert.Contains("TE_AGENT_PLAN_B64='e30='\n", withAgent, StringComparison.Ordinal);
+        Assert.Contains("LaunchActivity", DeviceTestScripts.Agent(), StringComparison.Ordinal);
+        Assert.Contains("CommandReceiver", DeviceTestScripts.Agent(), StringComparison.Ordinal);
+        Assert.Contains("agent_tick", DeviceTestScripts.Agent(), StringComparison.Ordinal);
+        var launch = TestEngineer.Adb.DeviceTests.Agent.DeviceAgentClient.BuildLaunchShell("run-1", "idle", "{\"note\":\"a+b/c\"}", 42, "zh");
+        Assert.Contains("--es plan_b64 '", launch, StringComparison.Ordinal);
+        Assert.Contains("--el deadline_elapsed_ms 42", launch, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n", launch, StringComparison.Ordinal);
+        Assert.Contains("USB", TestEngineer.Adb.DeviceTests.Agent.DeviceAgentClient.ExplainInstall("Failure [INSTALL_FAILED_USER_RESTRICTED]"), StringComparison.Ordinal);
+        Assert.Null(TestEngineer.Adb.DeviceTests.Agent.DeviceAgentClient.ExplainInstall("Success\n"));
+        var metrics = TestEngineer.Adb.DeviceTests.Agent.DeviceAgentClient.ResultMetrics("""
+            {"module":"idle","status":"completed","reason":"deadline","lastError":null,"summary":{"ticks":8}}
+            """);
+        Assert.Contains(metrics, m => m.Value == "idle");
+        Assert.Contains(metrics, m => m.Value == "deadline");
+        Assert.Contains(metrics, m => m.Value == "8");
     }
 
     [Fact]
@@ -136,6 +157,7 @@ public sealed class DeviceTestScriptTests
             Check(bash, dir, "common.sh", DeviceTestScripts.Common());
             Check(bash, dir, "mem.sh", DeviceTestScripts.Mem());
             Check(bash, dir, "cpu.sh", DeviceTestScripts.Cpu());
+            Check(bash, dir, "agent.sh", DeviceTestScripts.Agent());
         }
         finally
         {
@@ -565,6 +587,41 @@ public sealed class DeviceTestFlowTests
         finally
         {
             File.Delete(jar);
+        }
+    }
+
+    [Fact]
+    public async Task Deploy_InstallsAgentWhenMissingAndSkipsWhenPresent()
+    {
+        var unknown = await new DeviceTestDeployer(new FakeAdbRunner(), new ManualTiming())
+            .DeployAsync("SER", DeviceTestPlan.SampleOnly(600_000, agent: new AgentWorkload("nope", "{}")));
+        Assert.False(unknown.Succeeded);
+        Assert.Contains("未知的手机端模块", unknown.Error, StringComparison.Ordinal);
+
+        var apk = Path.Combine(Path.GetTempPath(), "te-agent-" + Guid.NewGuid().ToString("N") + ".apk");
+        await File.WriteAllBytesAsync(apk, [1]);
+        try
+        {
+            var adb = new FakeAdbRunner();
+            adb.When(args => Contains(args, "# te-mkdir"), _ => Ok(""));
+            adb.When(args => Contains(args, "# te-probe"), _ => Ok(Probe(active: "FREE", runner: DeviceTestScripts.RunnerHeader)));
+            adb.When(args => Contains(args, "# te-agent-pkg"), _ => Ok("Unable to find package: com.testengineer.agent\n"));
+            adb.When(args => args.Count > 0 && args[0] == "install", _ => new AdbCommandResult(0, "Success\n", ""));
+            adb.When(args => Contains(args, "# te-agent-grant"), _ => Ok(""));
+            adb.When(args => args.Count > 0 && args[0] == "push", _ => Ok(""));
+            adb.When(args => Contains(args, "# te-start"), _ => Ok("STARTED\n"));
+            adb.When(args => Contains(args, "# te-state"), _ => Ok(RunningState()));
+            adb.When(args => Contains(args, "# te-timeout"), _ => Ok("2147483647\n"));
+            var result = await new DeviceTestDeployer(adb, new ManualTiming(), locateApk: () => apk)
+                .DeployAsync("SER", DeviceTestPlan.SampleOnly(600_000, agent: new AgentWorkload("idle", "{}")));
+            Assert.True(result.Succeeded, result.Error);
+            Assert.Contains(adb.Calls, c => c.Args.Count >= 4 && c.Args[0] == "install" && c.Args[3] == apk);
+            Assert.Contains("TE_AGENT_MODULE='idle'", result.PlanEnv, StringComparison.Ordinal);
+            Assert.Contains("TE_AGENT_PLAN_B64='e30='", result.PlanEnv, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(apk);
         }
     }
 

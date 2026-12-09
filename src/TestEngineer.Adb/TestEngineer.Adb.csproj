@@ -23,6 +23,7 @@
     <EmbeddedResource Include="DeviceTests\Scripts\lib\common.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.common.sh" />
     <EmbeddedResource Include="DeviceTests\Scripts\lib\mem.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.mem.sh" />
     <EmbeddedResource Include="DeviceTests\Scripts\lib\cpu.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.cpu.sh" />
+    <EmbeddedResource Include="DeviceTests\Scripts\lib\agent.sh" LogicalName="TestEngineer.Adb.DeviceTests.Scripts.lib.agent.sh" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,92 @@
+#!/system/bin/sh
+# Phone-side module. Sourced by the runner when TE_AGENT_MODULE is set.
+# No module name: the three functions return immediately.
+
+agent_dir() {
+  printf '/sdcard/Android/media/com.testengineer.agent/runs/%s' "$TE_RUN_ID"
+}
+
+agent_start() {
+  if [ -z "${TE_AGENT_MODULE:-}" ]; then
+    return 0
+  fi
+  if [ -z "${DEADLINE:-}" ]; then
+    te_event agent "no-deadline"
+    return 0
+  fi
+  am force-stop com.testengineer.agent >/dev/null 2>&1 || true
+  out=$(am start -n com.testengineer.agent/.LaunchActivity --es run_id "$TE_RUN_ID" --es module "$TE_AGENT_MODULE" --es plan_b64 "$TE_AGENT_PLAN_B64" --el deadline_elapsed_ms "$DEADLINE" --es lang "${TE_AGENT_LANG:-zh}" 2>&1 | tr '\n' ' ' | tr -d '"')
+  AGENT_STARTED_UP=$(te_uptime_ms)
+  te_event agent_start "${TE_AGENT_MODULE} ${out}"
+}
+
+agent_mirror() {
+  src=$(agent_dir)
+  if [ ! -d "$src" ] || [ -z "${RUN_DIR:-}" ]; then
+    return 0
+  fi
+  for name in agent-result.json agent-events.log agent-load.csv agent-state.json; do
+    if [ -f "$src/$name" ]; then
+      cp -f "$src/$name" "$RUN_DIR/$name" 2>/dev/null || true
+    fi
+  done
+}
+
+agent_tick() {
+  if [ -z "${TE_AGENT_MODULE:-}" ]; then
+    return 0
+  fi
+  src=$(agent_dir)
+  if [ -f "$src/agent-result.json" ]; then
+    agent_mirror
+    return 0
+  fi
+  now=$(te_uptime_ms)
+  limit=$((${TE_INTERVAL:-5} * 3000))
+  if [ "$limit" -lt 15000 ]; then
+    limit=15000
+  fi
+  if [ -n "${AGENT_STARTED_UP:-}" ]; then
+    age=$((now - AGENT_STARTED_UP))
+    if [ "$age" -lt "$limit" ]; then
+      agent_mirror
+      return 0
+    fi
+  fi
+  hb=$(te_json_get heartbeatElapsedMs "$src/agent-state.json")
+  stale=0
+  if [ -z "$hb" ]; then
+    stale=1
+  else
+    gap=$((now - hb))
+    if [ "$gap" -gt "$limit" ]; then
+      stale=1
+    fi
+  fi
+  if [ "$stale" = 1 ]; then
+    if [ "${AGENT_RESTARTS:-0}" -ge 5 ]; then
+      te_event agent_restart_stop "restart-cap"
+      agent_mirror
+      return 0
+    fi
+    AGENT_RESTARTS=$((${AGENT_RESTARTS:-0} + 1))
+    reason=$(dumpsys activity exit-info com.testengineer.agent 2>/dev/null | head -n 4 | tr '\n' ' ' | tr -d '"')
+    te_event agent_restart "${AGENT_RESTARTS} ${reason}"
+    agent_start
+  fi
+  agent_mirror
+}
+
+agent_stop() {
+  if [ -z "${TE_AGENT_MODULE:-}" ]; then
+    return 0
+  fi
+  am broadcast -n com.testengineer.agent/.CommandReceiver -a com.testengineer.agent.CMD --es run_id "$TE_RUN_ID" --es cmd stop >/dev/null 2>&1 || true
+  src=$(agent_dir)
+  if [ -d "$src" ]; then
+    printf '1\n' > "$src/stop"
+  fi
+  sleep 2
+  agent_mirror
+  am force-stop com.testengineer.agent >/dev/null 2>&1 || true
+}

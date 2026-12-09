@@ -243,6 +243,8 @@ public sealed class DeviceTestCenter
             await SaveRemoteTextAsync(serial, runId, "result.json", cancellationToken).ConfigureAwait(false);
             await SaveRemoteTextAsync(serial, runId, "dropbox.txt", cancellationToken).ConfigureAwait(false);
             await SaveRemoteTextAsync(serial, runId, "state.json", cancellationToken).ConfigureAwait(false);
+            await SaveRemoteTextAsync(serial, runId, "agent-state.json", cancellationToken).ConfigureAwait(false);
+            await SaveRemoteTextAsync(serial, runId, "agent-result.json", cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -320,6 +322,13 @@ public sealed class DeviceTestCenter
         var events = DeviceTestTextParsers.ParseEvents(_store.ReadText(item.Serial, item.RunId, "events.log"));
         var meta = _store.LoadMeta(item.Serial, item.RunId);
         var report = analyzer.Analyze(new DeviceTestAnalysisInput(item.Serial, plan, state, result, samples, events, meta.BootReason, meta.ScreenTimeoutApplied));
+        var agentMetrics = TestEngineer.Adb.DeviceTests.Agent.DeviceAgentClient.ResultMetrics(
+            _store.ReadText(item.Serial, item.RunId, "agent-result.json"));
+        if (agentMetrics.Count > 0)
+        {
+            report = report with { Metrics = report.Metrics.Concat(agentMetrics).ToList() };
+        }
+
         var html = HtmlReportWriter.Write(report);
         _store.SaveText(item.Serial, item.RunId, "report.html", html);
         var path = Path.Combine(_store.RunDirectory(item.Serial, item.RunId), "report.html");

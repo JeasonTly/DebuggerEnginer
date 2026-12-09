@@ -5,7 +5,7 @@ namespace TestEngineer.Adb.DeviceTests;
 
 public static class DeviceTestScripts
 {
-    public const string Version = "4";
+    public const string Version = "5";
     public const string RunnerHeader = "# te-runner " + Version;
 
     public const string SampleHeader =
@@ -23,6 +23,8 @@ public static class DeviceTestScripts
 
     public static string Cpu() => Read("lib.cpu.sh");
 
+    public static string Agent() => Read("lib.agent.sh");
+
     public static byte[] RawBytes(string resourceName)
     {
         using var stream = Open(resourceName);
@@ -38,6 +40,7 @@ public static class DeviceTestScripts
         Prefix + "lib.common.sh",
         Prefix + "lib.mem.sh",
         Prefix + "lib.cpu.sh",
+        Prefix + "lib.agent.sh",
     ];
 
     private static string Read(string fileName)

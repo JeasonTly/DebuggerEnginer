@@ -51,6 +51,12 @@ public static class DeviceTestScriptBuilder
         Number(sb, "TE_STRESS_CPU", plan.StressesCpu ? 1 : 0);
         Number(sb, "TE_STRESS_CPU_DUTY", plan.StressCpuDuty);
         Number(sb, "TE_STRESS_CPU_THREADS", 0);
+        var agent = plan.Agent is { } workload && AgentWorkload.IsKnown(workload.Module) ? workload : null;
+        String(sb, "TE_AGENT_MODULE", agent?.Module ?? string.Empty);
+        String(sb, "TE_AGENT_PLAN_B64", agent is null
+            ? string.Empty
+            : Convert.ToBase64String(Encoding.UTF8.GetBytes(agent.NormalizedJson)));
+        String(sb, "TE_AGENT_LANG", agent is null ? string.Empty : "zh");
         return sb.ToString();
     }
 
@@ -175,6 +181,8 @@ public sealed class DeviceTestPlanDocument
 
     public CpuStressDocument? Cpu { get; set; }
 
+    public AgentDocument? Agent { get; set; }
+
     public string? BootId { get; set; }
 
     public string? StartedLocal { get; set; }
@@ -241,6 +249,13 @@ public sealed class DeviceTestPlanDocument
                 Enabled = plan.StressesCpu,
                 DutyPercent = plan.StressCpuDuty,
             },
+            Agent = plan.Agent is null
+                ? null
+                : new AgentDocument
+                {
+                    Module = plan.Agent.Module,
+                    PlanJson = plan.Agent.NormalizedJson,
+                },
         };
     }
 
@@ -280,7 +295,10 @@ public sealed class DeviceTestPlanDocument
                 : new MemoryStress(Stress.Enabled, Stress.TargetPercent),
             Cpu is null
                 ? null
-                : new CpuStress(Cpu.Enabled, Cpu.DutyPercent));
+                : new CpuStress(Cpu.Enabled, Cpu.DutyPercent),
+            Agent is null || !AgentWorkload.IsKnown(Agent.Module)
+                ? null
+                : new AgentWorkload(Agent.Module, string.IsNullOrWhiteSpace(Agent.PlanJson) ? "{}" : Agent.PlanJson));
     }
 }
 
@@ -305,6 +323,13 @@ public sealed class CpuStressDocument
     public bool Enabled { get; set; }
 
     public int DutyPercent { get; set; } = 100;
+}
+
+public sealed class AgentDocument
+{
+    public string Module { get; set; } = string.Empty;
+
+    public string PlanJson { get; set; } = "{}";
 }
 
 public sealed class GuardDocument

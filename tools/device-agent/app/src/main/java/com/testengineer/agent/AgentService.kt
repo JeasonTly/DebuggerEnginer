@@ -300,6 +300,9 @@ class AgentService : Service() {
         @Volatile var instance: AgentService? = null
             private set
 
+        /** 当前运行的 (runId, 模块名)，没有运行时为空；给桌面入口显示状态用。 */
+        fun currentRun(): Pair<String, String>? = instance?.run?.let { it.runId to it.moduleName }
+
         @Volatile var foregroundRunning = false
         @Volatile var lastForegroundError: String? = null
 

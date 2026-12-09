@@ -1,6 +1,6 @@
 # 「整机测试」模块 — 开发计划
 
-- **文档状态**：2026-12-09 定稿。第 0 阶段真机验证已完成，记录在 `docs/device-test-validation.md`。shell 改不了系统设置。阶段 1 的代码和单元测试已经落地，还没有在真机上验收。插着 USB 的 30 分钟心跳已跑完：进程 23011 父进程一直是 1，900 行间隔最大 2.2 秒，boot_id 未变，adb 连接未断。这次没有拔线。临时目录已删除。
+- **文档状态**：2026-12-09 定稿。第 0 阶段真机验证已完成，记录在 `docs/device-test-validation.md`。shell 改不了系统设置。阶段 1 的代码和单元测试已经落地。vivo 上插着 USB 的 30 分钟心跳已跑完：进程 23011 父进程一直是 1，900 行间隔最大 2.2 秒，boot_id 未变，adb 连接未断。2026-12-09 在 V3（`KKSTBF016882`，Android 13）上补了手机端各模块和 shell 的 CPU、内存短时证明，并在同一台机器上用运行器跑完一轮 5 分钟 CPU 加压，见验证记录里的「V3」一节。物理拔线仍然没测。
 - **关联文档**：`PRODUCT.md`、`DESIGN.md`、`docs/development-plan.md`、`docs/localization.md`、`docs/packaging.md`
 - **后续计划**：手机端测试 APK（GPU、APK 版音视频播放、录音、录像、传感器、GNSS、Wi-Fi、蓝牙、相机拍照比对）单独写在 `docs/device-agent-apk-plan.md`，在本计划第 1 阶段完成后开始。本计划在 APK 落地前保持不变
 - **参考实现**：调试指令页的「Monkey + 性能监控」（`MonkeyPerfMonitor`、`MonkeyPerfAnalyzer`、`MonkeyMetricsParsers`、`TrendChart`）

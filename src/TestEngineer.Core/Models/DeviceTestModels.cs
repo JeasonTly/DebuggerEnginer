@@ -57,6 +57,30 @@ public sealed record CpuStress(bool Enabled = false, int DutyPercent = 100)
     public const int MaxDuty = 100;
 }
 
+/// <summary>整机测试附带的手机端模块。PlanJson 是该模块自己的参数。</summary>
+public sealed record AgentWorkload(string Module, string PlanJson)
+{
+    public const int ProtocolVersion = 1;
+
+    public const int ExpectedVersionCode = 1;
+
+    public static readonly string[] KnownModules =
+    [
+        "idle", "gpu", "video", "audio", "record", "camcorder",
+        "memory", "sensor", "gnss", "wifi", "bt", "camera",
+    ];
+
+    public static bool IsKnown(string? module) =>
+        !string.IsNullOrWhiteSpace(module)
+        && KnownModules.Contains(module, StringComparer.Ordinal);
+
+    /// <summary>会占用相机、麦克风或大量内存的模块，开始前要确认。</summary>
+    public static bool NeedsConfirm(string module) =>
+        module is "gpu" or "record" or "camcorder" or "memory" or "camera";
+
+    public string NormalizedJson => string.IsNullOrWhiteSpace(PlanJson) ? "{}" : PlanJson.Trim();
+}
+
 /// <summary>安全保护。温度和电量在运行器里检查；存储下限只留给存储类测试。</summary>
 public sealed record GuardOptions(
     bool Enabled = true,
@@ -98,7 +122,8 @@ public sealed record DeviceTestPlan(
     DeviceTestRestoreSettings? Restore,
     SampleMetrics? Metrics = null,
     MemoryStress? Stress = null,
-    CpuStress? Cpu = null)
+    CpuStress? Cpu = null,
+    AgentWorkload? Agent = null)
 {
     public bool SamplesCpu => Metrics?.Cpu ?? true;
 
@@ -128,7 +153,8 @@ public sealed record DeviceTestPlan(
         string? mediaPath = null,
         SampleMetrics? metrics = null,
         MemoryStress? stress = null,
-        CpuStress? cpu = null) => new(
+        CpuStress? cpu = null,
+        AgentWorkload? agent = null) => new(
         string.Empty,
         DeviceTestType.SampleOnly,
         durationMs,
@@ -144,7 +170,8 @@ public sealed record DeviceTestPlan(
         null,
         metrics,
         stress,
-        cpu);
+        cpu,
+        agent);
 }
 
 /// <summary>手机 <c>state.json</c>。</summary>

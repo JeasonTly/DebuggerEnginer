@@ -95,4 +95,9 @@
     <string name="camera_moving">在晃动</string>
     <string name="camera_dont_touch">正在拍照，请不要碰手机。</string>
     <string name="camera_burst_status">摄像头 %1$s：已拍 %2$d 张</string>
+    <string name="home_version">版本 %1$s</string>
+    <string name="home_desc">这是 TestEngineer 的手机端测试工具。测试由电脑端启动和停止，这里不需要操作。测试结束后可以卸载。</string>
+    <string name="home_idle">当前没有测试在运行</string>
+    <string name="home_running">正在运行：%1$s（%2$s），现在卸载会中断测试。</string>
+    <string name="home_uninstall">卸载</string>
 </resources>

@@ -7,7 +7,11 @@ namespace TestEngineer.Adb.DeviceTests;
 
 public sealed class DeviceTestSync : IDeviceTestSync
 {
-    private static readonly string[] AppendFiles = ["samples.csv", "events.log", "load.csv", "cpu-load.csv"];
+    private static readonly string[] AppendFiles =
+    [
+        "samples.csv", "events.log", "load.csv", "cpu-load.csv",
+        "agent-result.json", "agent-events.log", "agent-load.csv",
+    ];
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private readonly IAdbProcessRunner _runner;
 

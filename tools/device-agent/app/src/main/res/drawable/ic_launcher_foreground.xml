@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标前景：白色手机 + 屏幕里的测量波形，全部在 66dp 安全区（21–87）内。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 机身 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,26h22a6,6 0,0 1,6 6v44a6,6 0,0 1,-6 6h-22a6,6 0,0 1,-6 -6v-44a6,6 0,0 1,6 -6z" />
+    <!-- 屏幕 -->
+    <path
+        android:fillColor="#FF14306E"
+        android:pathData="M42.5,33h23a1.5,1.5 0,0 1,1.5 1.5v38a1.5,1.5 0,0 1,-1.5 1.5h-23a1.5,1.5 0,0 1,-1.5 -1.5v-38a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <!-- 听筒 -->
+    <path
+        android:fillColor="#FF14306E"
+        android:pathData="M51,28.8h6a0.9,0.9 0,0 1,0 1.8h-6a0.9,0.9 0,0 1,0 -1.8z" />
+    <!-- 测量波形 -->
+    <path
+        android:strokeColor="#FF4CC38A"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43.5,55h4.5l2.6,-8 4.4,15 3.4,-10.5 1.8,3.5h5.3" />
+    <!-- 屏幕底部的刻度，暗示读数 -->
+    <path
+        android:fillColor="#664F9DFF"
+        android:pathData="M44,67h20v1.4h-20z" />
+</vector>

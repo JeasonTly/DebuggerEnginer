@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using TestEngineer.Adb.DeviceTests.Agent;
+using TestEngineer.Adb.Parsing;
 using TestEngineer.Core.Abstractions;
 using TestEngineer.Core.DeviceTests;
 using TestEngineer.Core.Models;
@@ -16,12 +18,18 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
     private readonly IAdbProcessRunner _runner;
     private readonly DeviceTestTiming _timing;
     private readonly Func<string?> _locateJar;
+    private readonly Func<string?> _locateApk;
 
-    public DeviceTestDeployer(IAdbProcessRunner runner, DeviceTestTiming? timing = null, Func<string?>? locateJar = null)
+    public DeviceTestDeployer(
+        IAdbProcessRunner runner,
+        DeviceTestTiming? timing = null,
+        Func<string?>? locateJar = null,
+        Func<string?>? locateApk = null)
     {
         _runner = runner;
         _timing = timing ?? DeviceTestTiming.System;
         _locateJar = locateJar ?? (() => DeviceHelperLocator.FindJar());
+        _locateApk = locateApk ?? (() => DeviceAgentClient.FindApk());
     }
 
     public async Task<DeviceTestDeployResult> DeployAsync(
@@ -35,6 +43,16 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
         if (plan.Type != DeviceTestType.SampleOnly)
         {
             return Fail(Loc.T("这一版只能跑仅采样。"));
+        }
+
+        if (plan.Agent is { } requested && !AgentWorkload.IsKnown(requested.Module))
+        {
+            return Fail(Loc.T("未知的手机端模块。"));
+        }
+
+        if (plan.Agent is { } payload && !payload.NormalizedJson.StartsWith('{'))
+        {
+            return Fail(Loc.T("手机端模块参数不是 JSON 对象。"));
         }
 
         if (plan.DurationMs < DeviceTestPlan.MinDurationMs || plan.DurationMs > DeviceTestPlan.MaxDurationMs)
@@ -81,6 +99,19 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
         if (!System.Text.RegularExpressions.Regex.IsMatch(stamp, @"^\d{8}-\d{6}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {
             return Fail(Loc.T("读不到手机本地时间，没有启动测试。"));
+        }
+
+        string? agentWarning = null;
+        if (plan.Agent is not null)
+        {
+            Report(progress, 0.35, Loc.T("检查手机端组件"));
+            var agent = await EnsureAgentAsync(serial, cancellationToken).ConfigureAwait(false);
+            if (agent.Error is not null)
+            {
+                return Fail(agent.Error);
+            }
+
+            agentWarning = agent.Warning;
         }
 
         Report(progress, 0.4, Loc.T("推送运行器"));
@@ -185,9 +216,79 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
             TimeSpan.FromSeconds(15),
             cancellationToken).ConfigureAwait(false);
         var applied = string.Equals(timeout.StandardOutput.Trim(), ScreenTimeoutTarget, StringComparison.Ordinal);
-        var warning = applied ? null : Loc.T("屏幕超时没有改掉，拔线后可能按原来的超时灭屏。");
+        var warning = JoinWarning(applied ? null : Loc.T("屏幕超时没有改掉，拔线后可能按原来的超时灭屏。"), agentWarning);
         Report(progress, 1, applied ? Loc.T("已在手机上独立运行") : Loc.T("已启动，屏幕超时未改掉"));
         return new DeviceTestDeployResult(true, null, ready, planJson, planEnv, state, warning, applied);
+    }
+
+    private async Task<(string? Error, string? Warning)> EnsureAgentAsync(string serial, CancellationToken cancellationToken)
+    {
+        var dump = await ShellAsync(
+            serial,
+            "# te-agent-pkg\ndumpsys package " + DeviceTestPaths.AgentPackage + "\n",
+            TimeSpan.FromSeconds(30),
+            cancellationToken).ConfigureAwait(false);
+        if (!dump.Succeeded)
+        {
+            return (string.IsNullOrWhiteSpace(dump.FailureMessage) ? Loc.T("读不到手机端组件版本。") : dump.FailureMessage, null);
+        }
+
+        var detail = PackageDumpParser.Parse(DeviceTestPaths.AgentPackage, dump.StandardOutput);
+        string? warning = null;
+        if (detail.VersionCode is null || detail.VersionCode < AgentWorkload.ExpectedVersionCode)
+        {
+            var apk = _locateApk();
+            if (string.IsNullOrWhiteSpace(apk) || !File.Exists(apk))
+            {
+                return (Loc.T("找不到手机端安装包。"), null);
+            }
+
+            var installed = await _runner.RunAsync(
+                ["install", "-r", "-g", apk],
+                serial,
+                TimeSpan.FromMinutes(3),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+            var combined = installed.StandardOutput + "\n" + installed.StandardError;
+            if (combined.Contains("INSTALL_FAILED_VERSION_DOWNGRADE", StringComparison.Ordinal))
+            {
+                warning = Loc.T("手机上的测试组件比安装包新，没有覆盖。");
+            }
+            else
+            {
+                var explain = DeviceAgentClient.ExplainInstall(combined);
+                if (!installed.Succeeded || explain is not null)
+                {
+                    return (explain ?? installed.FailureMessage, null);
+                }
+            }
+        }
+        else if (detail.VersionCode > AgentWorkload.ExpectedVersionCode)
+        {
+            warning = Loc.T("手机端组件版本比电脑预期的新，继续使用手机上的版本。");
+        }
+
+        await ShellAsync(
+            serial,
+            """
+            # te-agent-grant
+            pm grant com.testengineer.agent android.permission.ACCESS_BACKGROUND_LOCATION
+            dumpsys deviceidle whitelist +com.testengineer.agent
+            cmd appops set com.testengineer.agent RUN_ANY_IN_BACKGROUND allow
+            cmd appops set com.testengineer.agent RUN_IN_BACKGROUND allow
+            """,
+            TimeSpan.FromSeconds(20),
+            cancellationToken).ConfigureAwait(false);
+        return (null, warning);
+    }
+
+    private static string? JoinWarning(string? first, string? second)
+    {
+        if (string.IsNullOrWhiteSpace(first))
+        {
+            return string.IsNullOrWhiteSpace(second) ? null : second;
+        }
+
+        return string.IsNullOrWhiteSpace(second) ? first : first + " " + second;
     }
 
     public async Task<DeviceTestStopResult> StopAsync(
@@ -376,6 +477,12 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
             return memError;
         }
 
-        return await DeviceTestTransfer.PushTextAsync(_runner, serial, DeviceTestPaths.Cpu, DeviceTestScripts.Cpu(), cancellationToken).ConfigureAwait(false);
+        var cpuError = await DeviceTestTransfer.PushTextAsync(_runner, serial, DeviceTestPaths.Cpu, DeviceTestScripts.Cpu(), cancellationToken).ConfigureAwait(false);
+        if (cpuError is not null)
+        {
+            return cpuError;
+        }
+
+        return await DeviceTestTransfer.PushTextAsync(_runner, serial, DeviceTestPaths.Agent, DeviceTestScripts.Agent(), cancellationToken).ConfigureAwait(false);
     }
 }

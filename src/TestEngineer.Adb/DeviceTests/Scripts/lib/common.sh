@@ -59,6 +59,9 @@ te_stop_load() {
   if [ -f "$RUN_DIR/cpu.pid" ]; then
     te_kill_pidfile "$RUN_DIR/cpu.pid"
   fi
+  if command -v agent_stop >/dev/null 2>&1; then
+    agent_stop || true
+  fi
 }
 
 te_clear_lock() {
@@ -103,22 +106,24 @@ te_hhmm() {
 }
 
 te_type_label() {
+  local label
   if [ "${TE_STRESS_CPU:-0}" = 1 ] && [ "${TE_STRESS_MEM:-0}" = 1 ]; then
-    printf 'CPU 和内存压力'
-    return
+    label='CPU 和内存压力'
+  elif [ "${TE_STRESS_CPU:-0}" = 1 ]; then
+    label='CPU 压力'
+  elif [ "${TE_STRESS_MEM:-0}" = 1 ]; then
+    label='内存压力'
+  else
+    case "${TE_TYPE:-}" in
+      sample) label='仅采样' ;;
+      *) label=${TE_TYPE:-test} ;;
+    esac
   fi
-  if [ "${TE_STRESS_CPU:-0}" = 1 ]; then
-    printf 'CPU 压力'
-    return
+  if [ -n "${TE_AGENT_MODULE:-}" ]; then
+    printf '%s · %s' "$label" "$TE_AGENT_MODULE"
+  else
+    printf '%s' "$label"
   fi
-  if [ "${TE_STRESS_MEM:-0}" = 1 ]; then
-    printf '内存压力'
-    return
-  fi
-  case "${TE_TYPE:-}" in
-    sample) printf '仅采样' ;;
-    *) printf '%s' "${TE_TYPE:-test}" ;;
-  esac
 }
 
 # 正文在位置参数里。bigtext 在这台 vivo 上是空的。通道会出声，只在开始和结束各发一次。

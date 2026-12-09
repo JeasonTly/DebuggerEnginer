@@ -96,4 +96,9 @@
     <string name="camera_moving">moving</string>
     <string name="camera_dont_touch">Taking photos. Don\'t touch the phone.</string>
     <string name="camera_burst_status">Camera %1$s · photos taken: %2$d</string>
+    <string name="home_version">Version %1$s</string>
+    <string name="home_desc">Phone-side test tool for TestEngineer. Tests are started and stopped from the PC; nothing needs to be done here. You can uninstall it when testing is finished.</string>
+    <string name="home_idle">No test is running</string>
+    <string name="home_running">Running: %1$s (%2$s). Uninstalling now stops it.</string>
+    <string name="home_uninstall">Uninstall</string>
 </resources>

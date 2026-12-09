@@ -98,7 +98,7 @@ TestEngineer 的 `ThroughputServer` 实现服务端（默认端口 52100）：
 
 ```text
 app/src/main/java/com/testengineer/agent/
-  LaunchActivity / AgentService / CommandReceiver / GuideActivity / ModuleRegistry
+  LaunchActivity / AgentService / CommandReceiver / GuideActivity / HomeActivity（桌面入口：版本、状态、卸载按钮） / ModuleRegistry
   core/     RunFiles（原子写、追加写）、AgentRun、Plan、Protocol、Clock、EventLog、Stats、Dsp、L10n
   guide/    StepMachine（纯逻辑）、GuideDriver、Detectors（朝向、静止、旋转积分、遮挡计数、方向覆盖、六面法、振动）、GuidePanel、IllustrationView
   modules/  gpu media record memory sensor gnss wifi bt camera

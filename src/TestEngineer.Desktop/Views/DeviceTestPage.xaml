@@ -51,6 +51,10 @@
               <TextBox Margin="8,4,0,0" Text="{Binding StressPercent, UpdateSourceTrigger=PropertyChanged}"
                        Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
               <CheckBox Content="{Binding SampleTemperatureText}" IsChecked="{Binding SampleTemperature}" Margin="0,2,0,0" />
+              <TextBlock Text="{Binding AgentLabel}" Margin="0,12,0,4" />
+              <TextBlock Text="{Binding AgentHint}" Margin="0,0,0,4" FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Brush.TextSecondary}" />
+              <ComboBox ItemsSource="{Binding AgentChoices}" SelectedItem="{Binding SelectedAgent}" DisplayMemberPath="Label" />
               <Expander Header="{DynamicResource Loc.01ede2d48d5bb751}" Margin="0,12,0,0" IsExpanded="False">
                 <StackPanel Margin="0,8,0,0">
                   <TextBlock Text="{DynamicResource Loc.8e55ec7b7e2fce71}" />

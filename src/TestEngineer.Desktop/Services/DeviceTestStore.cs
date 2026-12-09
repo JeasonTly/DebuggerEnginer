@@ -13,7 +13,8 @@ public sealed class DeviceTestStore : IDeviceTestStore
 {
     private static readonly HashSet<string> Allowed = new(StringComparer.Ordinal)
     {
-        "plan.json", "plan.env", "state.json", "samples.csv", "events.log", "load.csv",
+        "plan.json", "plan.env", "state.json", "samples.csv", "events.log", "load.csv", "cpu-load.csv",
+        "agent-result.json", "agent-events.log", "agent-load.csv", "agent-state.json",
         "result.json", "dropbox.txt", "report.html", "sync.json", "meta.json", "restore.env",
     };
 

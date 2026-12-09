@@ -29,7 +29,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
-          "TestEngineer.Core": "[0.8.0, )"
+          "TestEngineer.Core": "[0.8.1, )"
         }
       }
     },

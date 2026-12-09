@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# te-runner 4
+# te-runner 5
 # 整机测试运行器。setsid nohup 拉起，父进程应为 1。计时用 /proc/uptime。
 # 阶段 1 的类型是 sample（仅采样），没有加压进程。负载以后由 lib/<类型>.sh 的 te_tick_load 接入，
 # 启动时必须带上截止 uptime 和 stop 文件，避免运行器消失后一直烧机。
@@ -126,6 +126,14 @@ if [ "${TE_STRESS_CPU:-0}" = 1 ]; then
   fi
 fi
 
+if [ -f "$TE_ROOT/lib/agent.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$TE_ROOT/lib/agent.sh"
+  agent_start || true
+elif [ -n "${TE_AGENT_MODULE:-}" ]; then
+  te_event agent "找不到手机端脚本"
+fi
+
 te_event start "runner"
 te_write_state running "" ""
 te_notify "$(te_type_label) · 已开始 · 共 $(te_hhmm "${TE_DURATION_MS:-0}")"
@@ -163,6 +171,9 @@ while true; do
   fi
   if command -v te_tick_cpu >/dev/null 2>&1; then
     te_tick_cpu || true
+  fi
+  if command -v agent_tick >/dev/null 2>&1; then
+    agent_tick || true
   fi
 
   te_write_state running "" ""

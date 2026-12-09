@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# te-watchdog 1
+# te-watchdog 2
 # 运行器每分钟被核对一次。运行器消失且没有 result.json 时，结束残留负载、按 restore.env 恢复设置，
 # 把 state.json 写成 failed，exitReason 为「运行器异常退出」。
 
@@ -15,6 +15,10 @@ TE_COMMON_SOURCED=1
 . /data/local/tmp/te/lib/common.sh
 # shellcheck disable=SC1090
 . "$RUN_DIR/plan.env"
+if [ -f /data/local/tmp/te/lib/agent.sh ]; then
+  # shellcheck disable=SC1091
+  . /data/local/tmp/te/lib/agent.sh
+fi
 
 te_write_pid "$RUN_DIR/watchdog.pid" "$$"
 

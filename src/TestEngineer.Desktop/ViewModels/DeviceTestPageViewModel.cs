@@ -43,6 +43,26 @@ public sealed partial class DeviceTestChartRow : ObservableObject
 
 public sealed record DurationChoice(string Label, int? Minutes);
 
+public sealed partial class AgentChoice : ObservableObject
+{
+    public AgentChoice(string labelSource, string? module, string planJson)
+    {
+        LabelSource = labelSource;
+        Module = module;
+        PlanJson = planJson;
+    }
+
+    public string LabelSource { get; }
+
+    public string? Module { get; }
+
+    public string PlanJson { get; }
+
+    public string Label => Loc.T(LabelSource);
+
+    public void RefreshLabel() => OnPropertyChanged(nameof(Label));
+}
+
 public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
 {
     private readonly IDeviceContext _devices;
@@ -69,6 +89,23 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             new(Loc.T("自定义"), null),
         ];
         SelectedDuration = DurationChoices[0];
+        AgentChoices =
+        [
+            new("手机端 · 不跑", null, "{}"),
+            new("手机端 · 空闲心跳", "idle", "{}"),
+            new("手机端 · GPU 离屏", "gpu", """{"offscreen":true,"level":"high"}"""),
+            new("手机端 · GPU 屏上", "gpu", """{"offscreen":false,"level":"medium"}"""),
+            new("手机端 · 播放提示音", "audio", "{}"),
+            new("手机端 · 录音", "record", """{"mode":"long","save":false}"""),
+            new("手机端 · 传感器采样", "sensor", """{"mode":"long","rate":"game","save_raw":false}"""),
+            new("手机端 · 内存占用", "memory", """{"mode":"app","target_mb":256,"step_mb":32,"step_interval_ms":500}"""),
+            new("手机端 · 定位", "gnss", """{"phases":["static"]}"""),
+            new("手机端 · Wi-Fi", "wifi", """{"scan":true,"scan_interval_s":30,"latency":true,"latency_interval_s":15,"latency_targets":["1.1.1.1:443"],"throughput":"none"}"""),
+            new("手机端 · 蓝牙扫描", "bt", """{"mode":"scan","scan_s":8,"scan_interval_s":20}"""),
+            new("手机端 · 录像", "camcorder", """{"segment_s":60,"keep":2,"audio":true,"width":1280,"height":720,"fps":30}"""),
+            new("手机端 · 相机连拍", "camera", """{"phases":["stress"],"stress_interval_s":15,"stress_switch":true,"stress_reopen":true}"""),
+        ];
+        SelectedAgent = AgentChoices[0];
         Runs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasRuns));
     }
 
@@ -77,6 +114,8 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
     public ObservableCollection<DeviceTestRunItem> Runs => _center.Runs;
     public ObservableCollection<DeviceTestChartRow> Charts { get; } = [];
     public IReadOnlyList<DurationChoice> DurationChoices { get; }
+
+    public IReadOnlyList<AgentChoice> AgentChoices { get; }
 
     [ObservableProperty] private DurationChoice? _selectedDuration;
     [ObservableProperty] private string _customMinutes = "10";
@@ -92,6 +131,7 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
     [ObservableProperty] private bool _sampleCpu = true;
     [ObservableProperty] private bool _sampleMemory = true;
     [ObservableProperty] private bool _sampleTemperature = true;
+    [ObservableProperty] private AgentChoice? _selectedAgent;
     [ObservableProperty] private string _formError = string.Empty;
     [ObservableProperty] private DeviceTestRunItem? _selectedRun;
 
@@ -110,6 +150,20 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
     public string SampleMemoryText => Loc.T("内存");
 
     public string SampleTemperatureText => Loc.T("温度");
+
+    public string AgentLabel => Loc.T("手机端模块");
+
+    public string AgentHint => Loc.T("手机端模块和上面的勾选一起跑。需要界面的会打开手机页面。Wi-Fi 和蓝牙要先在手机上打开。摆位、拔线和声音回环还要人在旁边。");
+
+    protected override void OnLanguageChanged()
+    {
+        foreach (var choice in AgentChoices)
+        {
+            choice.RefreshLabel();
+        }
+
+        base.OnLanguageChanged();
+    }
 
     partial void OnSelectedDurationChanged(DurationChoice? value) => OnPropertyChanged(nameof(IsCustomDuration));
 
@@ -156,9 +210,9 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             return;
         }
 
-        if ((plan!.StressesCpu || plan.StressesMemory) && !DangerConfirm.Ask(new DangerRequest(
+        if (NeedsConfirm(plan!) && !DangerConfirm.Ask(new DangerRequest(
                 Loc.T("开始加压"),
-                StressWarning(plan),
+                StressWarning(plan!),
                 Serial: device.Serial)))
         {
             return;
@@ -342,19 +396,28 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
+    private static bool NeedsConfirm(DeviceTestPlan plan) =>
+        plan.StressesCpu || plan.StressesMemory || (plan.Agent is { } agent && AgentWorkload.NeedsConfirm(agent.Module));
+
     private static string StressWarning(DeviceTestPlan plan)
     {
-        if (plan.StressesCpu && plan.StressesMemory)
-        {
-            return Loc.T("CPU 压力会让手机持续运算并发热。内存压力会占用可用内存，系统可能关掉后台应用，未保存的内容会丢失。");
-        }
-
+        var parts = new List<string>();
         if (plan.StressesCpu)
         {
-            return Loc.T("CPU 压力会让手机持续运算并发热。");
+            parts.Add(Loc.T("CPU 压力会让手机持续运算并发热。"));
         }
 
-        return Loc.T("内存压力会占用手机上的可用内存，系统可能关掉后台应用，未保存的内容会丢失。");
+        if (plan.StressesMemory)
+        {
+            parts.Add(Loc.T("内存压力会占用手机上的可用内存，系统可能关掉后台应用，未保存的内容会丢失。"));
+        }
+
+        if (plan.Agent is { } agent && AgentWorkload.NeedsConfirm(agent.Module))
+        {
+            parts.Add(Loc.T("手机端模块会使用相机、麦克风或继续占用内存，手机可能发热。"));
+        }
+
+        return string.Join(" ", parts);
     }
 
     private bool TryBuildPlan(out DeviceTestPlan? plan, out string? error)
@@ -456,7 +519,10 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             endBattery,
             metrics: new SampleMetrics(SampleCpu, SampleMemory, SampleTemperature),
             stress: SampleMemory ? new MemoryStress(true, stressPercent) : null,
-            cpu: SampleCpu ? new CpuStress(true, cpuDuty) : null);
+            cpu: SampleCpu ? new CpuStress(true, cpuDuty) : null,
+            agent: SelectedAgent is { Module: { Length: > 0 } module }
+                ? new AgentWorkload(module, SelectedAgent.PlanJson)
+                : null);
         return true;
     }
 

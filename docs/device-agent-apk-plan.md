@@ -2,7 +2,8 @@
 
 - **文档状态**：2026-12-09 初稿，供实现方 agent 按阶段落地。
   - 2026-12-09 进展：手机端 APK（`tools/device-agent`）A0–A8 各模块已实现，单元测试通过，lint 和构建 0 警告，已在 V2531A 上逐个模块真机验证，结论见 `docs/device-test-validation.md` 的「APK」一节。`te-agent.apk` 已加进 Desktop 工程的随包内容和 `scripts/publish.ps1` 的必需文件列表。
-  - 还没做：电脑端部分（`DeviceAgentClient`、运行器 `agent.sh`、各分析器和报告、主计划第 11 节的改动），拔线 30 分钟存活和「后台高耗电」开关的验证，蓝牙连接稳定性的真机验证。
+  - 2026-12-09：电脑端已经能带上手机端模块。`DeviceAgentClient` 负责安装、版本检查和启停参数；运行器 `agent.sh`（runner 5）负责启动、心跳看护和停止；整机测试页可以选择一个不需要人摆位的模块，和 CPU、内存、温度一起跑；报告会附上 `agent-result.json` 的摘要。V3 真机结果见 `docs/device-test-validation.md`。
+  - 还没做：引导面板、图像分析和缩略图、吞吐量服务端、各模块专用分析器、拔线 30 分钟存活和「后台高耗电」开关的验证，蓝牙连接稳定性的真机验证。
   - 第 12 节：用户已决定签名文件和密码都放进仓库 `tools/device-agent/signing/`（密码写在 `signing/keystore.properties`，不写进 build.ps1）。签名文件 `terminalv3.jks` 已放入，`build.ps1` 已构建出正式签名的 `te-agent.apk` 并在 V2531A 上安装验证。其余三项按建议执行。
 - **关联文档**：`docs/device-test-plan.md`（整机测试主计划，下文简称「主计划」）、`PRODUCT.md`、`DESIGN.md`、`docs/localization.md`、`docs/packaging.md`
 - **和主计划的关系**：

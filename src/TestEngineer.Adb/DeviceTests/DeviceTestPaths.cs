@@ -12,6 +12,12 @@ public static class DeviceTestPaths
 
     public const string Cpu = RemoteRoot + "/lib/cpu.sh";
 
+    public const string Agent = RemoteRoot + "/lib/agent.sh";
+
+    public const string AgentPackage = "com.testengineer.agent";
+
+    public const string AgentRunsRoot = "/sdcard/Android/media/com.testengineer.agent/runs";
+
     public const string Runner = RemoteRoot + "/runner.sh";
     public const string Watchdog = RemoteRoot + "/watchdog.sh";
     public const string Common = RemoteRoot + "/lib/common.sh";

@@ -343,8 +343,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
-          "TestEngineer.Core": "[0.7.6, )",
-          "TestEngineer.Infrastructure": "[0.7.6, )"
+          "TestEngineer.Core": "[0.8.1, )",
+          "TestEngineer.Infrastructure": "[0.8.1, )"
         }
       },
       "testengineer.core": {
@@ -354,21 +354,21 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
-          "TestEngineer.Core": "[0.7.6, )"
+          "TestEngineer.Core": "[0.8.1, )"
         }
       },
       "testengineer.mirror": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
-          "TestEngineer.Core": "[0.7.6, )",
-          "TestEngineer.Infrastructure": "[0.7.6, )"
+          "TestEngineer.Core": "[0.8.1, )",
+          "TestEngineer.Infrastructure": "[0.8.1, )"
         }
       },
       "testengineer.ui": {
         "type": "Project",
         "dependencies": {
-          "TestEngineer.Core": "[0.7.6, )"
+          "TestEngineer.Core": "[0.8.1, )"
         }
       }
     },
