@@ -15,6 +15,9 @@ public sealed class DeviceTestStore : IDeviceTestStore
     {
         "plan.json", "plan.env", "state.json", "samples.csv", "events.log", "load.csv", "cpu-load.csv",
         "agent-result.json", "agent-events.log", "agent-load.csv", "agent-state.json",
+        "wifi-scan.csv", "wifi-aps.csv", "wifi-latency.csv", "wifi-throughput.csv",
+        "gnss-status.csv", "gnss-ttff.csv", "bt-scan.csv", "bt-devices.csv",
+        "camera-stress.csv", "camcorder-segments.csv",
         "result.json", "dropbox.txt", "report.html", "sync.json", "meta.json", "restore.env",
     };
 
@@ -158,6 +161,22 @@ public sealed class DeviceTestStore : IDeviceTestStore
 
         var path = Path.Combine(RunDirectory(serial, runId), fileName);
         return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
+    public void DeleteRun(string serial, string runId)
+    {
+        var dir = Path.GetFullPath(RunDirectory(serial, runId));
+        var root = Path.GetFullPath(Root);
+        var prefix = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!dir.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(Loc.T("不允许删除这个目录。"));
+        }
+
+        if (Directory.Exists(dir))
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     private string EnsureFile(string serial, string runId, string fileName)

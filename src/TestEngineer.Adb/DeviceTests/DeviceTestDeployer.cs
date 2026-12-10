@@ -139,7 +139,9 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
             Clean(probe.GetValueOrDefault("bright")),
             Clean(probe.GetValueOrDefault("stay")),
             Clean(probe.GetValueOrDefault("vol")),
-            TouchVolume: false);
+            TouchVolume: false,
+            WifiOn: plan.PhoneModules.Any(m => m.Module == "wifi") ? Clean(probe.GetValueOrDefault("wifi")) : null,
+            BluetoothOn: plan.PhoneModules.Any(m => m.Module == "bt") ? Clean(probe.GetValueOrDefault("bt")) : null);
         var ready = plan with
         {
             RunId = runId,
@@ -471,6 +473,8 @@ public sealed class DeviceTestDeployer : IDeviceTestDeployer
         echo stay=$(settings get global stay_on_while_plugged_in 2>/dev/null | tr -d '\r')
         vol=$(cmd media_session volume --stream 3 --get 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+$/ && v == "") v = $i } END { print v }')
         echo vol=$vol
+        echo wifi=$(settings get global wifi_on 2>/dev/null | tr -d '\r')
+        echo bt=$(settings get global bluetooth_on 2>/dev/null | tr -d '\r')
         echo boot=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r')
         echo stamp=$(date '+%Y%m%d-%H%M%S')
         echo local=$(date '+%Y-%m-%d %H:%M:%S')

@@ -43,6 +43,8 @@ public static class HtmlReportWriter
               --danger: #C23B4A;
             }
             body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+            .wide { overflow-x: auto; }
+            .wide td, .wide th { white-space: nowrap; }
             main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
             h1 { font-size: 22px; margin: 0 0 8px; }
             h2 { font-size: 16px; margin: 28px 0 8px; }
@@ -53,6 +55,9 @@ public static class HtmlReportWriter
             th, td { border-bottom: 1px solid var(--border); text-align: left; padding: 6px 8px; vertical-align: top; }
             th { color: var(--muted); font-weight: 600; }
             .chart { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 8px 4px; margin: 0 0 12px; }
+            details { margin: 16px 0 0; }
+            details > summary { cursor: pointer; font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+            details details > summary { font-size: 15px; }
             .tip { min-height: 1.2em; color: var(--muted); font-size: 12px; }
             svg { width: 100%; height: 180px; display: block; }
             </style>
@@ -90,17 +95,11 @@ public static class HtmlReportWriter
         Row(sb, "插电", report.PowerNote);
         Row(sb, "结束原因", report.ExitReason);
         Row(sb, "保护原因", report.GuardReason);
-        sb.Append("</table><h2>");
-        sb.Append(H(Loc.T("通用采样")));
-        sb.Append("</h2><table>");
-        foreach (var metric in report.Metrics)
-        {
-            Row(sb, Loc.T(metric.Label), metric.Value);
-        }
-
-        sb.Append("</table><h2>");
+        sb.Append("</table>");
+        // 事件放在最前面并默认展开；其余各节可以折叠。
+        sb.Append("<details open><summary>");
         sb.Append(H(Loc.T("事件时间线")));
-        sb.Append("</h2>");
+        sb.Append("</summary>");
         if (report.Events.Count == 0)
         {
             sb.Append("<p class=\"note\">");
@@ -109,8 +108,9 @@ public static class HtmlReportWriter
         }
         else
         {
-            sb.Append("<table><tr><th>");
-            sb.Append(H(Loc.T("开机毫秒")));
+            var hasClock = report.ClockOriginLocal is not null;
+            sb.Append("<div class=\"wide\"><table><tr><th>");
+            sb.Append(H(Loc.T(hasClock ? "时间" : "开机毫秒")));
             sb.Append("</th><th>");
             sb.Append(H(Loc.T("类型")));
             sb.Append("</th><th>");
@@ -118,13 +118,24 @@ public static class HtmlReportWriter
             sb.Append("</th></tr>");
             foreach (var ev in report.Events)
             {
-                sb.Append("<tr><td>").Append(ev.UptimeMs.ToString(Inv)).Append("</td><td>")
+                sb.Append("<tr><td>").Append(H(report.LocalTime(ev.UptimeMs) ?? ev.UptimeMs.ToString(Inv))).Append("</td><td>")
                     .Append(H(ev.Type)).Append("</td><td>").Append(H(ev.Detail)).Append("</td></tr>");
             }
 
-            sb.Append("</table>");
+            sb.Append("</table></div>");
         }
 
+        sb.Append("</details>");
+        sb.Append("<details><summary>");
+        sb.Append(H(Loc.T("通用采样")));
+        sb.Append("</summary><table>");
+        foreach (var metric in report.Metrics)
+        {
+            Row(sb, Loc.T(metric.Label), metric.Value);
+        }
+
+        sb.Append("</table></details>");
+        AppendPhone(sb, report);
         sb.Append("<h2>");
         sb.Append(H(Loc.T("趋势")));
         sb.Append("</h2>");
@@ -163,6 +174,70 @@ public static class HtmlReportWriter
         sb.Append(HoverScript);
         sb.Append("</script></body></html>");
         return sb.ToString();
+    }
+
+    private static void AppendPhone(StringBuilder sb, DeviceTestReport report)
+    {
+        if (report.PhoneSections is not { Count: > 0 })
+        {
+            return;
+        }
+
+        sb.Append("<!-- te-report-phone -->");
+        sb.Append("<h2>");
+        sb.Append(H(Loc.T("手机端结果")));
+        sb.Append("</h2>");
+        foreach (var section in report.PhoneSections)
+        {
+            sb.Append("<details><summary>");
+            sb.Append(H(Loc.T(section.Title)));
+            sb.Append("</summary>");
+            if (section.Metrics.Count > 0)
+            {
+                sb.Append("<table>");
+                foreach (var metric in section.Metrics)
+                {
+                    Row(sb, metric.Label, metric.Value);
+                }
+
+                sb.Append("</table>");
+            }
+
+            foreach (var table in section.Tables)
+            {
+                sb.Append("<h3>");
+                sb.Append(H(Loc.T(table.Title)));
+                sb.Append("</h3>");
+                if (!string.IsNullOrWhiteSpace(table.Note))
+                {
+                    sb.Append("<p class=\"note\">");
+                    sb.Append(H(table.Note));
+                    sb.Append("</p>");
+                }
+
+                sb.Append("<div class=\"wide\"><table><tr>");
+                foreach (var column in table.Columns)
+                {
+                    sb.Append("<th>").Append(H(Loc.T(column))).Append("</th>");
+                }
+
+                sb.Append("</tr>");
+                foreach (var row in table.Rows)
+                {
+                    sb.Append("<tr>");
+                    foreach (var cell in row)
+                    {
+                        sb.Append("<td>").Append(H(cell)).Append("</td>");
+                    }
+
+                    sb.Append("</tr>");
+                }
+
+                sb.Append("</table></div>");
+            }
+
+            sb.Append("</details>");
+        }
     }
 
     private static void AppendSvg(StringBuilder sb, DeviceTestChart chart, double xMax)

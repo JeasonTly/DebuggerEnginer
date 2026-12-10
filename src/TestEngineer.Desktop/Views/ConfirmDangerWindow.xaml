@@ -42,6 +42,7 @@
       <TextBlock x:Name="HeadingText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock x:Name="BodyText" Margin="0,8,0,0" TextWrapping="Wrap"
                  Foreground="{DynamicResource Brush.TextSecondary}" />
+      <CheckBox x:Name="OptionCheck" Margin="0,12,0,0" Visibility="Collapsed" />
       <ItemsControl x:Name="ItemsList" Margin="0,8,0,0" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate>

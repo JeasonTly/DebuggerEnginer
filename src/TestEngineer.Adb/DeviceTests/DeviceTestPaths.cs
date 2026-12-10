@@ -26,6 +26,8 @@ public static class DeviceTestPaths
     public static string Run(string runId) => RemoteRoot + "/runs/" + runId;
 
     public static string File(string runId, string name) => Run(runId) + "/" + name;
+
+    public static string AgentFile(string runId, string name) => AgentRunsRoot + "/" + runId + "/" + name;
 }
 
 public static class DeviceTestLayout

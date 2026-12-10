@@ -195,7 +195,102 @@ te_save_settings() {
     printf 'TE_ORIG_BRIGHTNESS=%s\n' "$(te_sq "$bright")"
     printf 'TE_ORIG_STAY_ON=%s\n' "$(te_sq "$stay")"
     printf 'TE_ORIG_VOLUME=%s\n' "$(te_sq "$vol")"
+    printf 'TE_ORIG_WIFI=%s\n' "$(te_sq "$(te_read_setting global wifi_on)")"
+    printf 'TE_ORIG_BT=%s\n' "$(te_sq "$(te_read_setting global bluetooth_on)")"
   } > "$RUN_DIR/restore.env"
+}
+
+# 手机端模块列表（逗号分隔）里有没有这一项。
+te_agent_has() {
+  case ",${TE_AGENT_MODULE:-}," in
+    *",$1,"*) return 0 ;;
+  esac
+  return 1
+}
+
+# wifi_on / bluetooth_on：1 开，2 飞行模式下仍开；其余按关处理。
+te_radio_is_on() {
+  case $(te_read_setting global "$1") in
+    1|2) return 0 ;;
+  esac
+  return 1
+}
+
+# 最多等 $3 秒，直到开关状态符合 $2（on/off）。
+te_wait_radio() {
+  local key=$1
+  local want=$2
+  local left=$3
+  while [ "$left" -gt 0 ]; do
+    if [ "$want" = on ] && te_radio_is_on "$key"; then
+      return 0
+    fi
+    if [ "$want" = off ] && ! te_radio_is_on "$key"; then
+      return 0
+    fi
+    sleep 1
+    left=$((left - 1))
+  done
+  if [ "$want" = on ]; then
+    te_radio_is_on "$key"
+  else
+    ! te_radio_is_on "$key"
+  fi
+}
+
+# 选了 Wi-Fi / 蓝牙模块而开关是关的：测试前打开，并在 restore.env 记下，结束时只关掉自己打开的。
+te_apply_radios() {
+  [ -n "${RUN_DIR:-}" ] && [ -f "$RUN_DIR/restore.env" ] || return 0
+  if te_agent_has wifi && ! te_radio_is_on wifi_on; then
+    svc wifi enable >/dev/null 2>&1 || true
+    printf 'TE_RADIO_WIFI=1\n' >> "$RUN_DIR/restore.env"
+    if te_wait_radio wifi_on on 10; then
+      te_event radio_on "Wi-Fi 原为关闭，已打开，结束后关闭"
+    else
+      te_event radio_rejected "Wi-Fi 打开失败，读回 $(te_read_setting global wifi_on)"
+    fi
+  fi
+  if te_agent_has bt && ! te_radio_is_on bluetooth_on; then
+    svc bluetooth enable >/dev/null 2>&1 || true
+    printf 'TE_RADIO_BT=1\n' >> "$RUN_DIR/restore.env"
+    if te_wait_radio bluetooth_on on 10; then
+      te_event radio_on "蓝牙原为关闭，已打开，结束后关闭"
+    else
+      te_event radio_rejected "蓝牙打开失败，读回 $(te_read_setting global bluetooth_on)"
+    fi
+  fi
+}
+
+# 开测 20 秒后看一次 Wi-Fi 有没有连上网络。没连上时延迟和吞吐都测不了，记一条事件说明原因。
+te_check_wifi_link() {
+  [ "${TE_WIFI_LINK_CHECKED:-0}" = 1 ] && return 0
+  te_agent_has wifi || return 0
+  [ $(( $(te_uptime_ms) - ${START_UPTIME:-0} )) -ge 20000 ] || return 0
+  TE_WIFI_LINK_CHECKED=1
+  local st
+  st=$(cmd wifi status 2>/dev/null | head -n 8 | tr '\n' ' ')
+  case $st in
+    *"is disabled"*) te_event wifi_link "Wi-Fi 是关闭的，延迟和吞吐测不了" ;;
+    *"not connected"*) te_event wifi_link "Wi-Fi 已打开但没有连上网络，延迟和吞吐测不了（手机里没有可自动连接的已保存网络）" ;;
+    *"connected to"*) te_event wifi_link "$(printf '%s' "$st" | sed -n 's/.*\(connected to [^ ]*\).*/\1/p')" ;;
+  esac
+}
+
+te_restore_radios() {
+  if [ "${TE_RADIO_WIFI:-0}" = 1 ]; then
+    svc wifi disable >/dev/null 2>&1 || true
+    if ! te_wait_radio wifi_on off 10; then
+      TE_RESTORE_OK=0
+      te_event radio_restore "Wi-Fi 关闭失败，读回 $(te_read_setting global wifi_on)"
+    fi
+  fi
+  if [ "${TE_RADIO_BT:-0}" = 1 ]; then
+    svc bluetooth disable >/dev/null 2>&1 || true
+    if ! te_wait_radio bluetooth_on off 10; then
+      TE_RESTORE_OK=0
+      te_event radio_restore "蓝牙关闭失败，读回 $(te_read_setting global bluetooth_on)"
+    fi
+  fi
 }
 
 te_read_setting() {
@@ -284,6 +379,7 @@ te_restore_settings() {
   if [ "${TE_TOUCH_VOLUME:-0}" = 1 ] && [ -n "${TE_ORIG_VOLUME:-}" ] && [ "${TE_ORIG_VOLUME:-}" != "null" ]; then
     cmd media_session volume --stream 3 --set "$TE_ORIG_VOLUME" >/dev/null 2>&1 || true
   fi
+  te_restore_radios
   if [ "$TE_RESTORE_OK" = 1 ]; then
     te_event settings_restore "读回与原值一致"
   else

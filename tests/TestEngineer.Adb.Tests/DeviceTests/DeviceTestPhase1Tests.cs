@@ -55,7 +55,7 @@ public sealed class DeviceTestScriptTests
             TE_TYPE='sample'
             TE_DURATION_MS=600000
             TE_INTERVAL=5
-            TE_RUNNER_VERSION='7'
+            TE_RUNNER_VERSION='9'
             TE_GUARD=1
             TE_GUARD_TEMP_DECI=500
             TE_GUARD_THERMAL=4
@@ -138,6 +138,28 @@ public sealed class DeviceTestScriptTests
             new DeviceTestRestoreSettings("300000", "1", "74", "15", null, false),
             false,
             "timeout=2147483647\n"));
+    }
+
+    [Fact]
+    public void RestoreShell_TurnsOffOnlyRadiosThatWereOff()
+    {
+        var off = new DeviceTestRestoreSettings("300000", "1", "74", "15", null, false, WifiOn: "0", BluetoothOn: "0");
+        var shell = DeviceTestScriptBuilder.BuildRestoreShell(off, restoreBrightness: false);
+        Assert.Contains("svc wifi disable", shell, StringComparison.Ordinal);
+        Assert.Contains("svc bluetooth disable", shell, StringComparison.Ordinal);
+        Assert.DoesNotContain("enable", shell.Replace("disable", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Null(DeviceTestScriptBuilder.DescribeRestoreMismatch(off, false, "timeout=300000\nwifi=0\nbt=0\n"));
+        Assert.NotNull(DeviceTestScriptBuilder.DescribeRestoreMismatch(off, false, "timeout=300000\nwifi=1\nbt=0\n"));
+
+        var untouched = new DeviceTestRestoreSettings("300000", "1", "74", "15", null, false, WifiOn: "1", BluetoothOn: null);
+        var shell2 = DeviceTestScriptBuilder.BuildRestoreShell(untouched, restoreBrightness: false);
+        Assert.DoesNotContain("svc ", shell2, StringComparison.Ordinal);
+        Assert.Null(DeviceTestScriptBuilder.DescribeRestoreMismatch(untouched, false, "timeout=300000\n"));
+
+        var plan = DeviceTestScriptBuilder.ParsePlan(DeviceTestScriptBuilder.BuildPlanJson(
+            new DeviceTestPlan("20261209-160000-ab12", DeviceTestType.SampleOnly, 60_000, 5, new GuardOptions(), false, null, null, null, null, null, null, off)));
+        Assert.Equal("0", plan?.Restore?.WifiOn);
+        Assert.Equal("0", plan?.Restore?.BluetoothOn);
     }
 
     [Fact]

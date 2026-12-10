@@ -55,9 +55,20 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
         yuvSize = yuvs.filter { it.width <= 800 && it.height <= 600 }.maxByOrNull { it.width * it.height } ?: yuvs.minByOrNull { it.width * it.height }!!
     }
 
-    /** 打开摄像头并开始预览；done(打开耗时毫秒) 或 done(-1) 表示失败。 */
+    /**
+     * 打开摄像头并开始预览；done(打开耗时毫秒) 或 done(-1) 表示失败。done 只会调用一次：
+     * 打开过程中被别的客户端抢走（onDisconnected / onError）也会回调 -1，不会让调用方一直等。
+     */
     fun open(previewSurface: Surface?, done: (Long) -> Unit) {
         val t0 = Clock.elapsed()
+        var answered = false
+        val once: (Long) -> Unit = { ms ->
+            // 已经被 close() 换掉的旧实例不再回调，避免调用方的循环被重复触发。
+            if (!answered && !closed) {
+                answered = true
+                done(ms)
+            }
+        }
         preview = previewSurface
         yuv = ImageReader.newInstance(yuvSize.width, yuvSize.height, ImageFormat.YUV_420_888, 3).apply {
             setOnImageAvailableListener({ r -> analyze(r) }, run.worker)
@@ -67,25 +78,41 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
             cm.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(d: CameraDevice) {
                     device = d
-                    configure { ok -> done(if (ok) Clock.elapsed() - t0 else -1) }
+                    configure { ok -> once(if (ok) Clock.elapsed() - t0 else -1) }
                 }
 
                 override fun onDisconnected(d: CameraDevice) {
-                    isOpen = false
-                    d.close()
-                    onError?.invoke("disconnected")
+                    lost(d, "disconnected")
+                    once(-1)
                 }
 
                 override fun onError(d: CameraDevice, error: Int) {
-                    isOpen = false
-                    d.close()
-                    onError?.invoke("error_$error")
+                    lost(d, "error_$error")
+                    once(-1)
                 }
             }, run.worker)
         } catch (e: Exception) {
             run.error("camera_open", e)
-            done(-1)
+            lastOpenError = "open_${e.javaClass.simpleName}"
+            once(-1)
         }
+        // 有的系统在相机被占用时既不回调成功也不回调失败。
+        run.worker.postDelayed({ if (!answered) { lastOpenError = "open_timeout"; once(-1) } }, OPEN_TIMEOUT_MS)
+    }
+
+    /** 最近一次打开失败的原因，写进记录表的错误列。 */
+    @Volatile var lastOpenError: String? = null
+        private set
+
+    private fun lost(d: CameraDevice, what: String) {
+        isOpen = false
+        lastOpenError = what
+        if (device === d) {
+            device = null
+            session = null
+        }
+        try { d.close() } catch (_: Exception) {}
+        onError?.invoke(what)
     }
 
     private fun configure(done: (Boolean) -> Unit) {
@@ -102,11 +129,13 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
 
                 override fun onConfigureFailed(s: CameraCaptureSession) {
                     run.events.log("camera_configure_failed", id)
+                    lastOpenError = "configure_failed"
                     done(false)
                 }
             })
         } catch (e: Exception) {
             run.error("camera_configure", e)
+            lastOpenError = "configure_${e.javaClass.simpleName}"
             done(false)
         }
     }
@@ -204,7 +233,7 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
         val d = device
         val s = session
         val jr = jpeg
-        if (d == null || s == null || jr == null) return done(Shot(null, null, 0, "not_open"))
+        if (d == null || s == null || jr == null || !isOpen) return done(Shot(null, null, 0, lastOpenError ?: "not_open"))
         val t0 = Clock.elapsed()
         var result: TotalCaptureResult? = null
         var bytes: ByteArray? = null
@@ -244,9 +273,14 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
                 }
             }, run.worker)
         } catch (e: Exception) {
-            finish("capture_exception_${e.javaClass.simpleName}")
+            // 会话已经被关闭（通常是相机被别的客户端抢走）时 capture 抛 IllegalStateException。
+            finish(if (!isOpen && lastOpenError != null) lastOpenError else "capture_exception_${e.javaClass.simpleName}")
         }
         run.worker.postDelayed({ finish("timeout") }, 10_000)
+    }
+
+    companion object {
+        private const val OPEN_TIMEOUT_MS = 10_000L
     }
 
     private fun analyze(r: ImageReader) {
@@ -262,7 +296,10 @@ class CameraRig(private val run: AgentRun, private val cm: CameraManager, val id
         }
     }
 
+    @Volatile private var closed = false
+
     fun close() {
+        closed = true
         isOpen = false
         try { session?.close() } catch (_: Exception) {}
         session = null

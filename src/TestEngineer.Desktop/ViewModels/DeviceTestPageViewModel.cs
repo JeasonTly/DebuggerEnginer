@@ -43,13 +43,22 @@ public sealed partial class DeviceTestChartRow : ObservableObject
 
 public sealed record DurationChoice(string Label, int? Minutes);
 
+public enum DeviceTestGroup
+{
+    Stress,
+    Camera,
+    Audio,
+    Sense,
+}
+
 public sealed partial class AgentChoice : ObservableObject
 {
-    public AgentChoice(string labelSource, string? module, string planJson)
+    public AgentChoice(string labelSource, string? module, string planJson, DeviceTestGroup group)
     {
         LabelSource = labelSource;
         Module = module;
         PlanJson = planJson;
+        Group = group;
         NeedsScreen = module is not null && AgentWorkload.NeedsScreen(module, planJson);
     }
 
@@ -58,6 +67,8 @@ public sealed partial class AgentChoice : ObservableObject
     public string? Module { get; }
 
     public string PlanJson { get; }
+
+    public DeviceTestGroup Group { get; }
 
     public bool NeedsScreen { get; }
 
@@ -96,18 +107,18 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         SelectedDuration = DurationChoices[0];
         AgentChoices =
         [
-            new("手机端 · 空闲心跳", "idle", "{}"),
-            new("手机端 · GPU 离屏", "gpu", """{"offscreen":true,"level":"high"}"""),
-            new("手机端 · GPU 屏上", "gpu", """{"offscreen":false,"level":"medium"}"""),
-            new("手机端 · 播放提示音", "audio", "{}"),
-            new("手机端 · 录音", "record", """{"mode":"long","save":false}"""),
-            new("手机端 · 传感器采样", "sensor", """{"mode":"long","rate":"game","save_raw":false}"""),
-            new("手机端 · 内存占用", "memory", """{"mode":"app","target_mb":256,"step_mb":32,"step_interval_ms":500}"""),
-            new("手机端 · 定位", "gnss", """{"phases":["static"]}"""),
-            new("手机端 · Wi-Fi", "wifi", """{"scan":true,"scan_interval_s":30,"latency":true,"latency_interval_s":15,"latency_targets":["1.1.1.1:443"],"throughput":"none"}"""),
-            new("手机端 · 蓝牙扫描", "bt", """{"mode":"scan","scan_s":8,"scan_interval_s":20}"""),
-            new("手机端 · 录像", "camcorder", """{"segment_s":60,"keep":2,"audio":true,"width":1280,"height":720,"fps":30}"""),
-            new("手机端 · 相机连拍", "camera", """{"phases":["stress"],"stress_interval_s":15,"stress_switch":true,"stress_reopen":true}"""),
+            new("手机端 · GPU 离屏", "gpu", """{"offscreen":true,"level":"high"}""", DeviceTestGroup.Stress),
+            new("手机端 · GPU 屏上", "gpu", """{"offscreen":false,"level":"medium"}""", DeviceTestGroup.Stress),
+            new("手机端 · 内存占用", "memory", """{"mode":"app","target_mb":256,"step_mb":32,"step_interval_ms":500}""", DeviceTestGroup.Stress),
+            new("手机端 · 录像", "camcorder", """{"segment_s":60,"keep":0,"snapshot_keep_all":true,"audio":true,"width":1280,"height":720,"fps":30}""", DeviceTestGroup.Camera),
+            new("手机端 · 拍照", "camera", """{"phases":["stress"],"stress_interval_s":15,"stress_switch":true,"stress_reopen":true,"stress_keep_all":true}""", DeviceTestGroup.Camera),
+            new("手机端 · 播放提示音", "audio", "{}", DeviceTestGroup.Audio),
+            new("手机端 · 录音", "record", """{"mode":"long","save":false}""", DeviceTestGroup.Audio),
+            new("手机端 · 空闲心跳", "idle", "{}", DeviceTestGroup.Sense),
+            new("手机端 · 传感器采样", "sensor", """{"mode":"long","rate":"game","save_raw":false}""", DeviceTestGroup.Sense),
+            new("手机端 · 定位", "gnss", """{"phases":["static"]}""", DeviceTestGroup.Sense),
+            new("手机端 · Wi-Fi", "wifi", """{"scan":true,"scan_interval_s":30,"latency":true,"latency_interval_s":15,"latency_targets":["1.1.1.1:443"],"throughput":"none"}""", DeviceTestGroup.Sense),
+            new("手机端 · 蓝牙扫描", "bt", """{"mode":"scan","scan_s":8,"scan_interval_s":20}""", DeviceTestGroup.Sense),
         ];
         foreach (var choice in AgentChoices)
         {
@@ -130,6 +141,14 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
     public IReadOnlyList<DurationChoice> DurationChoices { get; }
 
     public IReadOnlyList<AgentChoice> AgentChoices { get; }
+
+    public IReadOnlyList<AgentChoice> StressAgents => AgentChoices.Where(choice => choice.Group == DeviceTestGroup.Stress).ToList();
+
+    public IReadOnlyList<AgentChoice> CameraAgents => AgentChoices.Where(choice => choice.Group == DeviceTestGroup.Camera).ToList();
+
+    public IReadOnlyList<AgentChoice> AudioAgents => AgentChoices.Where(choice => choice.Group == DeviceTestGroup.Audio).ToList();
+
+    public IReadOnlyList<AgentChoice> SenseAgents => AgentChoices.Where(choice => choice.Group == DeviceTestGroup.Sense).ToList();
 
     [ObservableProperty] private DurationChoice? _selectedDuration;
     [ObservableProperty] private string _customMinutes = "10";
@@ -154,19 +173,29 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
 
     public string StressPercentLabel => Loc.T("占用当前可用内存的比例（10 到 95）");
 
-    public string SampleItemsLabel => Loc.T("测试项");
+    public string StressTitle => Loc.T("系统压力");
 
-    public string SampleItemsHint => Loc.T("勾选 CPU 会按核数起线程做运算，负载 100 表示一直算。勾选内存会占用可用内存，至少留出 768 MB。温度只记录。温度没勾选时，温度保护不生效。");
+    public string StressHint => Loc.T("勾选后会让手机持续运算、占内存或画 GPU。频繁亮灭屏还没有接上。");
+
+    public string CameraTitle => Loc.T("相机");
+
+    public string CameraHint => Loc.T("录像按段保存，拍照按间隔拍摄。报告里写每次的开始时间。");
+
+    public string AudioTitle => Loc.T("音频");
+
+    public string AudioHint => Loc.T("提示音持续播放。录音记下电平和间隙，不保存整段音频。");
+
+    public string SenseTitle => Loc.T("连接与传感");
+
+    public string SenseHint => Loc.T("Wi-Fi、蓝牙和定位会把每次扫描、延迟和定位写进报告。温度只记录。Wi-Fi 和蓝牙要先在手机上打开。");
+
+    public string PhoneHeading => Loc.T("手机端结果");
 
     public string SampleCpuText => Loc.T("CPU");
 
     public string SampleMemoryText => Loc.T("内存");
 
     public string SampleTemperatureText => Loc.T("温度");
-
-    public string AgentLabel => Loc.T("手机端模块");
-
-    public string AgentHint => Loc.T("手机端模块可以多选，和上面的勾选一起跑。需要界面的一次只能选一个。命令授不了的权限会打开系统页面，请在手机上点允许。Wi-Fi 和蓝牙要先在手机上打开。");
 
     protected override void OnLanguageChanged()
     {
@@ -335,11 +364,13 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             return;
         }
 
+        var option = new DangerOption(Loc.T("同时删除电脑上的报告"));
         if (!DangerConfirm.Ask(new DangerRequest(
                 Loc.T("删除"),
-                Loc.T("删除手机上的这个测试目录。电脑上已经拉回的报告会保留。"),
+                Loc.T("删除手机上的这个测试目录。勾选下面一项时，电脑上已经保存的报告也会删掉。"),
                 "rm -rf " + item.RunId,
-                Serial: item.Serial)))
+                Serial: item.Serial,
+                Option: option)))
         {
             return;
         }
@@ -349,19 +380,45 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             await _center.StopAsync(item.Serial, item.RunId, CancellationToken.None).ConfigureAwait(true);
         }
 
-        var error = await _center.DeleteRemoteAsync(item.Serial, item.RunId, CancellationToken.None).ConfigureAwait(true);
-        if (error is null)
+        var remoteError = await _center.DeleteRemoteAsync(item.Serial, item.RunId, CancellationToken.None).ConfigureAwait(true);
+        string? localError = null;
+        if (option.IsChecked)
+        {
+            localError = _center.DeleteLocal(item.Serial, item.RunId);
+            if (localError is null && ReferenceEquals(SelectedRun, item))
+            {
+                SelectedRun = null;
+            }
+        }
+
+        if (remoteError is null && !option.IsChecked)
         {
             _notifier.Success(Loc.T("已删除手机上的测试目录。本地报告还在。"));
         }
+        else if (remoteError is null && localError is null)
+        {
+            _notifier.Success(Loc.T("已删除手机上的测试目录和电脑上的报告。"));
+        }
+        else if (remoteError is null)
+        {
+            _notifier.Warn(Loc.T("手机上的目录已删除。电脑上的报告没有删掉。") + " " + localError);
+        }
+        else if (option.IsChecked && localError is null)
+        {
+            _notifier.Warn(Loc.T("电脑上的报告已删除。手机上的目录没有删掉。") + " " + remoteError);
+        }
+        else if (option.IsChecked)
+        {
+            _notifier.Warn(remoteError + " " + localError);
+        }
         else
         {
-            _notifier.Warn(error);
+            _notifier.Warn(remoteError);
         }
     }
 
     [RelayCommand]
-    private void ExportHtml()
+    private async Task ExportHtmlAsync()
     {
         if (SelectedRun?.ReportPath is not { } path || !File.Exists(path))
         {
@@ -380,8 +437,43 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             return;
         }
 
+        var run = SelectedRun;
         File.Copy(path, dialog.FileName, overwrite: true);
-        _notifier.Success(Loc.T("报告已导出。"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(dialog.FileName));
+        if (!_center.HasMedia(run.Serial, run.RunId))
+        {
+            _notifier.Success(Loc.T("报告已导出。"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(dialog.FileName));
+            return;
+        }
+
+        if (!_center.IsOnline(run.Serial))
+        {
+            _notifier.Warn(Loc.T("报告已导出。设备未连接，照片和录像没有导出，连上后再导出一次。"));
+            return;
+        }
+
+        // 照片和录像放在报告旁边的同名文件夹里：photos/、rec/。
+        var folder = Path.Combine(
+            Path.GetDirectoryName(dialog.FileName) ?? string.Empty,
+            Path.GetFileNameWithoutExtension(dialog.FileName) + "-media");
+        _notifier.Info(Loc.T("报告已导出，正在从手机拉取照片和录像…"));
+        var media = await _center.PullMediaAsync(run.Serial, run.RunId, folder, CancellationToken.None).ConfigureAwait(true);
+        var size = (media.Bytes / 1024d / 1024d).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        if (media.Error is not null)
+        {
+            _notifier.Warn(Loc.F($"照片和录像没有全部导出：{media.Error}"));
+            return;
+        }
+
+        if (media.Photos == 0 && media.Videos == 0)
+        {
+            _notifier.Success(Loc.T("报告已导出。手机上没有找到照片和录像，可能已被删除。"), Loc.T("打开所在位置"), () => ShellReveal.Reveal(dialog.FileName));
+            return;
+        }
+
+        _notifier.Success(
+            Loc.F($"报告已导出，另有照片 {media.Photos} 张、录像 {media.Videos} 段（{size} MB）。"),
+            Loc.T("打开所在位置"),
+            () => ShellReveal.Reveal(folder));
     }
 
     [RelayCommand]
@@ -518,9 +610,10 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
             endBattery = end;
         }
 
-        if (!SampleCpu && !SampleMemory && !SampleTemperature)
+        var anyAgent = AgentChoices.Any(choice => choice.IsChecked && !string.IsNullOrEmpty(choice.Module));
+        if (!SampleCpu && !SampleMemory && !SampleTemperature && !anyAgent)
         {
-            error = Loc.T("至少勾选 CPU、内存、温度中的一项。");
+            error = Loc.T("至少选一项测试。");
             return false;
         }
 
@@ -552,6 +645,19 @@ public sealed partial class DeviceTestPageViewModel : LocalizedObservableObject
         {
             error = Loc.T("需要界面的手机端模块一次只能选一个。");
             return false;
+        }
+
+        var resolved = AgentWorkload.ResolveConflicts(agents, out var conflict, out var adjustments);
+        if (resolved is null)
+        {
+            error = Loc.T(conflict ?? string.Empty);
+            return false;
+        }
+
+        agents = resolved.ToList();
+        foreach (var note in adjustments)
+        {
+            _notifier.Info(Loc.T(note));
         }
 
         plan = DeviceTestPlan.SampleOnly(

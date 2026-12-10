@@ -22,6 +22,14 @@ public partial class ConfirmDangerWindow : Window
         DeviceBadge.Identity = device;
         BodyText.Text = request.Body ?? string.Empty;
         BodyText.Visibility = string.IsNullOrWhiteSpace(request.Body) ? Visibility.Collapsed : Visibility.Visible;
+        if (request.Option is { } option)
+        {
+            OptionCheck.Content = option.Label;
+            OptionCheck.IsChecked = option.IsChecked;
+            OptionCheck.Visibility = Visibility.Visible;
+            OptionCheck.Checked += (_, _) => option.IsChecked = true;
+            OptionCheck.Unchecked += (_, _) => option.IsChecked = false;
+        }
 
         var items = request.Items ?? [];
         ItemsList.ItemsSource = items.Take(MaxListedItems).ToList();

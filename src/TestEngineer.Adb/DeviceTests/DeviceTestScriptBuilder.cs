@@ -124,7 +124,32 @@ public static class DeviceTestScriptBuilder
                 .Append('\n');
         }
 
+        // 运行器只会把关着的 Wi-Fi / 蓝牙打开，所以这里只负责关回去，从不替用户打开。
+        if (RadioWasOff(settings.WifiOn))
+        {
+            sb.AppendLine("svc wifi disable");
+        }
+
+        if (RadioWasOff(settings.BluetoothOn))
+        {
+            sb.AppendLine("svc bluetooth disable");
+        }
+
+        if (RadioWasOff(settings.WifiOn) || RadioWasOff(settings.BluetoothOn))
+        {
+            sb.AppendLine("sleep 3");
+        }
+
         sb.AppendLine("echo timeout=$(settings get system screen_off_timeout | tr -d '\\r')");
+        if (RadioWasOff(settings.WifiOn))
+        {
+            sb.AppendLine("echo wifi=$(settings get global wifi_on | tr -d '\\r')");
+        }
+
+        if (RadioWasOff(settings.BluetoothOn))
+        {
+            sb.AppendLine("echo bt=$(settings get global bluetooth_on | tr -d '\\r')");
+        }
         if (restoreBrightness)
         {
             sb.AppendLine("echo mode=$(settings get system screen_brightness_mode | tr -d '\\r')");
@@ -146,10 +171,24 @@ public static class DeviceTestScriptBuilder
             Compare(mismatches, "亮度", settings.Brightness, probe.GetValueOrDefault("bright"));
         }
 
+        if (RadioWasOff(settings.WifiOn) && !RadioWasOff(probe.GetValueOrDefault("wifi") ?? "0"))
+        {
+            mismatches.Add(Loc.F($"Wi-Fi 原为关闭，读回 {probe.GetValueOrDefault("wifi")}"));
+        }
+
+        if (RadioWasOff(settings.BluetoothOn) && !RadioWasOff(probe.GetValueOrDefault("bt") ?? "0"))
+        {
+            mismatches.Add(Loc.F($"蓝牙原为关闭，读回 {probe.GetValueOrDefault("bt")}"));
+        }
+
         return mismatches.Count == 0
             ? null
             : Loc.F($"设置读回与原值不一致：{string.Join("，", mismatches)}");
     }
+
+    /// <summary>wifi_on / bluetooth_on 为 1 或 2 时是开；null 表示没记录，不处理。</summary>
+    private static bool RadioWasOff(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Trim() is not ("1" or "2" or "null");
 
     private static void Compare(List<string> mismatches, string label, string? expected, string? actual)
     {
@@ -259,6 +298,8 @@ public sealed class DeviceTestPlanDocument
                     StayOnWhilePluggedIn = plan.Restore.StayOnWhilePluggedIn,
                     MediaVolume = plan.Restore.MediaVolume,
                     TouchVolume = plan.Restore.TouchVolume,
+                    WifiOn = plan.Restore.WifiOn,
+                    BluetoothOn = plan.Restore.BluetoothOn,
                 },
             Metrics = new SampleMetricsDocument
             {
@@ -320,7 +361,9 @@ public sealed class DeviceTestPlanDocument
                     Restore.Brightness,
                     Restore.StayOnWhilePluggedIn,
                     Restore.MediaVolume,
-                    Restore.TouchVolume),
+                    Restore.TouchVolume,
+                    Restore.WifiOn,
+                    Restore.BluetoothOn),
             Metrics is null
                 ? null
                 : new SampleMetrics(Metrics.Cpu, Metrics.Memory, Metrics.Temperature),
@@ -423,4 +466,10 @@ public sealed class RestoreDocument
     public string? MediaVolume { get; set; }
 
     public bool TouchVolume { get; set; }
+
+    /// <summary>测试前的 wifi_on。只在选了 Wi-Fi 模块时记录；为 null 表示不管 Wi-Fi。</summary>
+    public string? WifiOn { get; set; }
+
+    /// <summary>测试前的 bluetooth_on。只在选了蓝牙模块时记录。</summary>
+    public string? BluetoothOn { get; set; }
 }

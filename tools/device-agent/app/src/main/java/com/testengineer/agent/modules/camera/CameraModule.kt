@@ -41,7 +41,7 @@ import kotlin.math.sqrt
  *  - MEASURE：自动连拍。每种模式（auto / locked）拍 shots 张，间隔 interval_ms；拍摄时有晃动则标记并补拍。
  * 之后可选相机压力（phases 含 stress）：按间隔拍照、切换摄像头、反复打开关闭，直到截止时间。
  * plan：cameras（id 列表，默认第一个后置），modes，shots（5），interval_ms（2000），max_mp（13），
- * phases（place,burst[,stress]），stress_interval_s（60），stress_switch，stress_reopen，place_note。
+ * phases（place,burst[,stress]），stress_interval_s（60），stress_switch，stress_reopen，stress_keep_all，place_note。
  */
 class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
     private val cm = run.context.getSystemService(CameraManager::class.java)
@@ -84,10 +84,12 @@ class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
     private var stressFails = 0
     private var stressErrors = 0
     private var lastKeptHour = -1L
+    /** stress_keep_all=true 时压力拍照每张原图都保留，否则每小时只留第一张成功的。 */
+    private val stressKeepAll = run.plan.bool("stress_keep_all", false)
 
     override fun start() {
         load = CsvLog(run.files, Protocol.LOAD_FILE, listOf("elapsed_ms", "phase", "camera", "lux", "center_sharpness", "center_mean", "still", "shots"))
-        stressCsv = CsvLog(run.files, "camera-stress.csv", listOf("elapsed_ms", "camera", "open_ms", "latency_ms", "ok", "error", "kept"))
+        stressCsv = CsvLog(run.files, "camera-stress.csv", listOf("elapsed_ms", "camera", "open_ms", "latency_ms", "ok", "error", "kept", "file"))
         run.files.atomicWrite("cameras.json", CameraUtil.inventory(cm).toString(1))
         sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME, run.worker) }
         sm.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL, run.worker) }
@@ -306,7 +308,7 @@ class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
         run.status = RunStatus.RUNNING
         run.phase = "stress"
         stressActive = true
-        run.worker.post(stressStep)
+        scheduleStress(0)
     }
 
     private val stressStep = object : Runnable {
@@ -327,14 +329,19 @@ class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
                 }
                 rig = r
                 r.open(null) { ms ->
+                    if (!stressActive || rig !== r) return@open
                     if (ms < 0) {
                         stressFails++
-                        stressCsv.row(listOf(Clock.elapsed(), id, null, null, false, "open_failed", false))
+                        val why = r.lastOpenError ?: "unknown"
+                        stressCsv.row(listOf(Clock.elapsed(), id, null, null, false, "open_failed_$why", false, ""))
                         stressCsv.flush()
-                        rig?.close(); rig = null
-                        run.worker.postDelayed(this, interval)
+                        run.events.log("camera_open_failed", "$id $why")
+                        r.close(); rig = null
+                        scheduleStress(interval)
                     } else {
                         stressOpenMs += ms.toDouble()
+                        // 下一步由 stressShot 调度；这里先取消可能残留的旧调度。
+                        run.worker.removeCallbacks(this)
                         run.worker.postDelayed({ stressShot(id, ms, interval) }, 1000)
                     }
                 }
@@ -344,26 +351,34 @@ class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
         }
     }
 
+    /** 压力循环只保留一个待执行的下一步，任何路径重复调度都会先取消旧的。 */
+    private fun scheduleStress(delay: Long) {
+        run.worker.removeCallbacks(stressStep)
+        if (stressActive) run.worker.postDelayed(stressStep, delay)
+    }
+
     private fun stressShot(id: String, openMs: Long?, interval: Long) {
-        val r = rig ?: return
+        val r = rig ?: return scheduleStress(interval)
         r.capture { shot ->
             val ok = shot.jpeg != null
             if (ok) stressLatency += shot.latencyMs.toDouble() else stressFails++
-            // 只保留每小时第一张和失败前后的图，其他的只保留指标。
+            // 默认只保留每小时第一张成功的原图，其他的只保留指标；stress_keep_all 时全部保留。
             val hour = (Clock.elapsed() - run.startedElapsedMs) / 3_600_000
             var kept = false
+            var file = ""
             seq++
-            if (ok && hour != lastKeptHour) {
+            if (ok && (stressKeepAll || hour != lastKeptHour)) {
                 lastKeptHour = hour
                 kept = true
-                run.files.file("photos/stress-%05d.jpg".format(seq)).writeBytes(shot.jpeg!!)
+                file = "photos/stress-%05d.jpg".format(seq)
+                run.files.file(file).writeBytes(shot.jpeg!!)
             }
-            stressCsv.row(listOf(Clock.elapsed(), id, openMs, shot.latencyMs, ok, shot.error ?: "", kept))
+            stressCsv.row(listOf(Clock.elapsed(), id, openMs, shot.latencyMs, ok, shot.error ?: "", kept, file))
             stressCsv.flush()
             run.setCounter("stress_shots", stressLatency.size)
             run.setCounter("stress_fails", stressFails)
             if (run.plan.bool("stress_reopen", true)) { rig?.close(); rig = null }
-            if (stressActive) run.worker.postDelayed(stressStep, interval)
+            scheduleStress(interval)
         }
     }
 
@@ -456,9 +471,11 @@ class CameraModule(run: AgentRun) : AgentModule(run), SensorEventListener {
         .put("failures", failures)
         .put("lightChanges", lightChanges)
         .put("bursts", JSONArray(burstSummaries))
+        .put("photoDir", run.files.file("photos").absolutePath)
         .put("stress", JSONObject()
             .put("shots", stressLatency.size)
             .put("fails", stressFails)
+            .put("keepAll", stressKeepAll)
             .put("errors", stressErrors)
             .put("openMedianMs", Stats.median(stressOpenMs).let { if (it.isNaN()) JSONObject.NULL else it })
             .put("latencyMedianMs", Stats.median(stressLatency).let { if (it.isNaN()) JSONObject.NULL else it })

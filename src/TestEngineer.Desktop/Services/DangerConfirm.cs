@@ -7,13 +7,23 @@ namespace TestEngineer.Desktop.Services;
 /// 一次危险操作确认。<paramref name="Action"/> 是动作动词（如「卸载」），同时作为主按钮文字；
 /// <paramref name="Serial"/> 为空时取当前设备。
 /// </summary>
+public sealed class DangerOption
+{
+    public DangerOption(string label) => Label = label;
+
+    public string Label { get; }
+
+    public bool IsChecked { get; set; }
+}
+
 public sealed record DangerRequest(
     string Action,
     string? Body = null,
     string? Command = null,
     IReadOnlyList<string>? Items = null,
     string? Serial = null,
-    string? ConfirmLabel = null);
+    string? ConfirmLabel = null,
+    DangerOption? Option = null);
 
 /// <summary>危险操作（卸载、删除、重启、刷写、写寄存器…）的统一确认入口。</summary>
 internal static class DangerConfirm

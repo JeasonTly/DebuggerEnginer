@@ -74,9 +74,17 @@ APK 自己也会在截止时间到达时收尾，不依赖运行器。
 | `memory` | 否 | `mode`=app/gl，`target_mb`，`step_mb`，`step_interval_ms`，`java_ratio` | — |
 | `sensor` | guided 时是 | `mode`=guided/long，`long_after`，`types`[]，`rate`=normal/game/ui/fastest/微秒，`save_raw`，`raw_keep`，`tts` | `sensors/inventory.json`，`sensors/guided.csv`，`sensors/<key>.csv`，`sensors/raw/*` |
 | `gnss` | prepare 时是 | `phases`=[prepare,ttff,static]，`prepare_timeout_s`，`continue_on_timeout`，`cold`/`warm`/`hot`（轮数），`round_timeout_s`，`location_note` | `gnss.nmea`，`gnss-status.csv`，`gnss-ttff.csv` |
-| `wifi` | 否 | `scan`，`scan_interval_s`，`latency`，`latency_interval_s`，`latency_targets`[host:port]，`throughput`=none/pc/url，`pc_host`，`pc_port`，`url`，`tp_interval_s`，`tp_duration_s` | `wifi-scan.csv`，`wifi-latency.csv`，`wifi-throughput.csv` |
-| `bt` | 否 | `mode`=scan/connect/both，`target`（MAC），`scan_s`，`scan_interval_s`，`play_audio`，`volume` | `bt-scan.csv` |
+| `wifi` | 否 | `scan`，`scan_interval_s`，`latency`，`latency_interval_s`，`latency_targets`[host:port]，`throughput`=none/pc/url，`pc_host`，`pc_port`，`url`，`tp_interval_s`，`tp_duration_s` | `wifi-scan.csv`，`wifi-aps.csv`（每次扫描每个热点一行：SSID、BSSID、信号、频率、信道、加密），`wifi-latency.csv`，`wifi-throughput.csv` |
+| `bt` | 否 | `mode`=scan/connect/both，`target`（MAC），`scan_s`，`scan_interval_s`，`play_audio`，`volume` | `bt-scan.csv`，`bt-devices.csv`（每轮扫描每个设备一行：MAC、名称、最强信号、配对、可连接） |
 | `camera` | place 时是 | `cameras`[]，`modes`=[auto,locked]，`shots`，`interval_ms`，`max_mp`，`phases`=[place,burst,stress]，`stress_interval_s`，`stress_switch`，`stress_reopen`，`place_note`，`shake_rad_s`，`light_change_ratio` | `photos/*.jpg` + `.json`，`camera-stress.csv`，`cameras.json` |
+
+### 同一轮共用相机和麦克风
+
+- 拍照（压力抓拍）+ 录像：两个模块各开一次相机会互相挤掉，所以电脑端把拍照并进录像模块：录像会话里多挂一个 JPEG Surface（尺寸不超过录像分辨率，LIMITED 级别保证支持），按 `snapshot_interval_s` 用 `TEMPLATE_VIDEO_SNAPSHOT` 抓拍，请求同时送到录像 Surface，录像不断帧。结果写 `camera-stress.csv`，照片 `photos/snap-*.jpg`。机器不支持这个组合时记 `snapshot_unsupported`，只录像。带摆位/连拍的拍照不能和录像同一轮。
+- 录音 + 带声音的录像：只开一个 AudioRecord（`AudioHub`），每块 PCM 拷给录音分析和录像音轨。录像这时用 MediaCodec（输入 Surface）+ AAC + MediaMuxer 自己封装（MediaRecorder 不能接外部 PCM），采样率、声道和录音一致（`record.shared`、`camcorder.audio_shared/audio_rate/audio_channels`）。音视频按相机时间戳来源选开机或单调时间轴对齐。
+- 手机端兜底：旧版电脑端没合并时，拍照和录像同时下发会跳过后启动的那个并记 `module_conflict`。
+
+`agent-events.log` 的 `clock` 事件带 `epoch_ms`（手机墙钟），电脑端据此把开机毫秒换成本地时间。
 
 ### 录音回环的测量字段
 

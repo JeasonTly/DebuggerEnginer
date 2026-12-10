@@ -46,6 +46,7 @@ class WifiModule(run: AgentRun) : AgentModule(run) {
     private lateinit var scanCsv: CsvLog
     private lateinit var latencyCsv: CsvLog
     private lateinit var tpCsv: CsvLog
+    private lateinit var apCsv: CsvLog
 
     @Volatile private var network: Network? = null
     @Volatile private var caps: NetworkCapabilities? = null
@@ -121,6 +122,16 @@ class WifiModule(run: AgentRun) : AgentModule(run) {
             scanCsv.row(listOf(Clock.elapsed(), ok, results.size, results.count { it.frequency in 2400..2500 }, results.count { it.frequency in 4900..5900 }, results.count { it.frequency > 5925 }, target?.level))
             scanCsv.flush()
             if (!ok) scanFails++
+            // 每个热点一行：SSID、BSSID（MAC）、信号、频率、信道、加密方式。电脑端按 BSSID 汇总。
+            if (ok) {
+                val now = Clock.elapsed()
+                for (ap in results) {
+                    @Suppress("DEPRECATION")
+                    val ssid = ap.SSID ?: ""
+                    apCsv.row(listOf(now, ssid, ap.BSSID ?: "", ap.level, ap.frequency, channelOf(ap.frequency), security(ap.capabilities ?: ""), ap.BSSID == bssid))
+                }
+                apCsv.flush()
+            }
         }
     }
 
@@ -128,6 +139,7 @@ class WifiModule(run: AgentRun) : AgentModule(run) {
         load = CsvLog(run.files, Protocol.LOAD_FILE, listOf("elapsed_ms", "connected", "rssi_dbm", "tx_mbps", "rx_mbps", "link_mbps", "freq_mhz", "channel", "standard", "ssid", "bssid", "validated"))
         scanCsv = CsvLog(run.files, "wifi-scan.csv", listOf("elapsed_ms", "updated", "aps", "aps_24g", "aps_5g", "aps_6g", "target_rssi_dbm"))
         latencyCsv = CsvLog(run.files, "wifi-latency.csv", listOf("elapsed_ms", "target", "ok", "ms", "error"))
+        apCsv = CsvLog(run.files, "wifi-aps.csv", listOf("elapsed_ms", "ssid", "bssid", "rssi_dbm", "freq_mhz", "channel", "security", "connected"))
         tpCsv = CsvLog(run.files, "wifi-throughput.csv", listOf("elapsed_ms", "mode", "direction", "ok", "mbps", "bytes", "duration_ms", "error"))
         val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
         cm.registerNetworkCallback(req, callback, run.worker)
@@ -345,6 +357,18 @@ class WifiModule(run: AgentRun) : AgentModule(run) {
             freq in 5000..5895 -> (freq - 5000) / 5
             freq in 5955..7115 -> (freq - 5950) / 5
             else -> null
+        }
+
+        /** 从 capabilities（如 "[WPA2-PSK-CCMP][ESS]"）提取加密方式。 */
+        fun security(caps: String): String {
+            val parts = ArrayList<String>()
+            if (caps.contains("WPA3") || caps.contains("SAE")) parts += "WPA3"
+            if (caps.contains("WPA2") || caps.contains("RSN")) parts += "WPA2"
+            if (caps.contains("WPA-")) parts += "WPA"
+            if (caps.contains("WEP")) parts += "WEP"
+            if (caps.contains("EAP")) parts += "EAP"
+            if (caps.contains("OWE")) parts += "OWE"
+            return if (parts.isEmpty()) "open" else parts.distinct().joinToString("/")
         }
 
         fun standardName(s: Int): String = when (s) {

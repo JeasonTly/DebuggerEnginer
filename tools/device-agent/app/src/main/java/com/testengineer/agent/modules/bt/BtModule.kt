@@ -41,6 +41,11 @@ class BtModule(run: AgentRun) : AgentModule(run) {
     private val adapter: BluetoothAdapter? = run.context.getSystemService(BluetoothManager::class.java)?.adapter
     private lateinit var load: CsvLog
     private lateinit var scanCsv: CsvLog
+    private lateinit var devCsv: CsvLog
+    /** 这一轮扫描里每个设备的最新信息：地址 -> (名称, 最强信号, 是否已配对, 可连接)。 */
+    private val found = HashMap<String, Found>()
+
+    private class Found(var name: String, var rssi: Int, val bonded: Boolean, var connectable: Boolean?, var hits: Int)
     private var tone: ToneTrack? = null
 
     private var scanning = false
@@ -65,6 +70,22 @@ class BtModule(run: AgentRun) : AgentModule(run) {
     private val scanCb = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             seen += result.device.address
+            val addr = result.device.address
+            val name = runCatching { result.device.name }.getOrNull() ?: result.scanRecord?.deviceName ?: ""
+            val connectable = if (Build.VERSION.SDK_INT >= 26) result.isConnectable else null
+            // 扫描回调在主线程，汇总在工作线程，需要加锁。
+            synchronized(found) {
+                val f = found[addr]
+                if (f == null) {
+                    val bonded = runCatching { result.device.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
+                    found[addr] = Found(name, result.rssi, bonded, connectable, 1)
+                } else {
+                    if (f.name.isEmpty() && name.isNotEmpty()) f.name = name
+                    if (result.rssi > f.rssi) f.rssi = result.rssi
+                    if (connectable != null) f.connectable = connectable
+                    f.hits++
+                }
+            }
             if (target.isNotEmpty() && result.device.address.equals(target, true)) targetRssi = result.rssi
         }
 
@@ -127,6 +148,7 @@ class BtModule(run: AgentRun) : AgentModule(run) {
     override fun start() {
         load = CsvLog(run.files, Protocol.LOAD_FILE, listOf("elapsed_ms", "adapter_on", "scanning", "target_online", "acl", "a2dp", "headset", "scan_devices", "target_rssi_dbm", "underruns"))
         scanCsv = CsvLog(run.files, "bt-scan.csv", listOf("elapsed_ms", "duration_ms", "devices", "target_rssi_dbm"))
+        devCsv = CsvLog(run.files, "bt-devices.csv", listOf("elapsed_ms", "address", "name", "rssi_dbm", "bonded", "connectable", "hits"))
         if (adapter == null) {
             run.lastError = "no bluetooth adapter"
             run.events.log("bt_no_adapter", "")
@@ -178,6 +200,7 @@ class BtModule(run: AgentRun) : AgentModule(run) {
             val scanner = a.bluetoothLeScanner
             if (!scanning && nowElapsed - lastScanAt >= scanInterval && scanner != null) {
                 seen.clear()
+                synchronized(found) { found.clear() }
                 targetRssi = null
                 scanStart = nowElapsed
                 lastScanAt = nowElapsed
@@ -197,6 +220,10 @@ class BtModule(run: AgentRun) : AgentModule(run) {
                 deviceCounts += seen.size.toDouble()
                 scanCsv.row(listOf(nowElapsed, nowElapsed - scanStart, seen.size, targetRssi))
                 scanCsv.flush()
+                // 每个设备一行（本轮最强信号），电脑端按地址汇总。
+                val snapshot = synchronized(found) { found.toList() }
+                for ((addr, f) in snapshot) devCsv.row(listOf(nowElapsed, addr, f.name, f.rssi, f.bonded, f.connectable, f.hits))
+                devCsv.flush()
             }
         }
         val underruns = (tone?.underruns ?: 0) - underrunBase

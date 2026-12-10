@@ -175,3 +175,42 @@ public sealed class BytesToGiBConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;
 }
+
+/// <summary>
+/// 把整机测试的明细表转成 DataGrid 能直接显示的 DataView。列名用 c0、c1…（原列名里有点号等字符，不能当绑定路径），
+/// 显示用的列标题放在 Caption，由页面在自动生成列时取用。
+/// </summary>
+public sealed class DeviceTestTableViewConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not TestEngineer.Core.Models.DeviceTestTable table)
+        {
+            return null;
+        }
+
+        var data = new System.Data.DataTable();
+        var count = Math.Max(table.Columns.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Count));
+        for (var i = 0; i < count; i++)
+        {
+            var caption = i < table.Columns.Count ? TestEngineer.Core.Localization.Loc.T(table.Columns[i]) : string.Empty;
+            data.Columns.Add(new System.Data.DataColumn("c" + i.ToString(CultureInfo.InvariantCulture), typeof(string)) { Caption = caption });
+        }
+
+        foreach (var row in table.Rows)
+        {
+            var values = new object[count];
+            for (var i = 0; i < count; i++)
+            {
+                values[i] = i < row.Count ? row[i] : string.Empty;
+            }
+
+            data.Rows.Add(values);
+        }
+
+        return data.DefaultView;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

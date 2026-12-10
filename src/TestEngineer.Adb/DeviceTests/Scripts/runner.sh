@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# te-runner 7
+# te-runner 9
 # 整机测试运行器。setsid nohup 拉起，父进程应为 1。计时用 /proc/uptime。
 # 阶段 1 的类型是 sample（仅采样），没有加压进程。负载以后由 lib/<类型>.sh 的 te_tick_load 接入，
 # 启动时必须带上截止 uptime 和 stop 文件，避免运行器消失后一直烧机。
@@ -100,6 +100,7 @@ te_write_state running "" ""
 te_notify "$(te_type_label) · 已开始 · 共 $(te_hhmm "${TE_DURATION_MS:-0}")"
 te_save_settings
 te_apply_keepawake
+te_apply_radios
 
 if [ ! -s "$RUN_DIR/samples.csv" ]; then
   printf '%s\n' "$TE_SAMPLE_HEADER" > "$RUN_DIR/samples.csv"
@@ -166,6 +167,7 @@ while true; do
   esac
 
   te_check_keepawake
+  te_check_wifi_link
   if command -v te_tick_mem >/dev/null 2>&1; then
     te_tick_mem || true
   fi

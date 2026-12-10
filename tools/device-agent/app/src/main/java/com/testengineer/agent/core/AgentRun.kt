@@ -97,6 +97,7 @@ class AgentRun(
         o.put("deadlineElapsedMs", deadlineElapsedMs)
         o.put("heartbeatElapsedMs", Clock.elapsed())
         o.put("heartbeatUptimeMs", Clock.uptimeMs())
+        o.put("heartbeatEpochMs", System.currentTimeMillis())
         o.put("counters", Json.fromMap(counters))
         o.put("lastError", lastError ?: JSONObject.NULL)
         return o

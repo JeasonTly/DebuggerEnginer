@@ -39,6 +39,14 @@ agent_mirror() {
       cp -f "$srcfile" "$RUN_DIR/$(basename "$srcfile")" 2>/dev/null || true
     fi
   done
+  for name in wifi-scan.csv wifi-aps.csv wifi-latency.csv wifi-throughput.csv gnss-status.csv gnss-ttff.csv bt-scan.csv bt-devices.csv camera-stress.csv; do
+    if [ -f "$src/$name" ]; then
+      cp -f "$src/$name" "$RUN_DIR/$name" 2>/dev/null || true
+    fi
+  done
+  if [ -f "$src/rec/segments.csv" ]; then
+    cp -f "$src/rec/segments.csv" "$RUN_DIR/camcorder-segments.csv" 2>/dev/null || true
+  fi
 }
 
 agent_tick() {

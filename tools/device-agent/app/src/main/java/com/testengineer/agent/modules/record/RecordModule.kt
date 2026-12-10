@@ -58,6 +58,10 @@ class RecordModule(run: AgentRun) : AgentModule(run) {
     private val am = run.context.getSystemService(AudioManager::class.java)
 
     private var record: AudioRecord? = null
+    /** shared=true 时（同一轮还有带声音的录像）不自己开 AudioRecord，而是订阅共享采集。 */
+    private val shared = mode == "long" && run.plan.bool("shared", false)
+    private var hub: com.testengineer.agent.core.AudioHub? = null
+    private val hubListener = com.testengineer.agent.core.AudioHub.Listener { buf, n, _, _ -> process(buf, n) }
     private var reader: Thread? = null
     @Volatile private var reading = false
     private lateinit var load: CsvLog
@@ -167,6 +171,14 @@ class RecordModule(run: AgentRun) : AgentModule(run) {
     }
 
     private fun openRecord() {
+        if (shared) {
+            val h = com.testengineer.agent.core.AudioHub.acquire(run.runId, audioSource(), rate, channels, run.events)
+            hub = h
+            record = h.record
+            h.add(hubListener)
+            run.events.log("record_start", "source=$sourceName rate=${h.rate} ch=${h.channels} shared=true session=${h.record.audioSessionId}")
+            return
+        }
         val chMask = if (channels == 2) AudioFormat.CHANNEL_IN_STEREO else AudioFormat.CHANNEL_IN_MONO
         val minBuf = AudioRecord.getMinBufferSize(rate, chMask, AudioFormat.ENCODING_PCM_16BIT)
         val r = AudioRecord.Builder()
@@ -194,6 +206,13 @@ class RecordModule(run: AgentRun) : AgentModule(run) {
                 continue
             }
             if (n == 0) continue
+            process(buf, n)
+        }
+    }
+
+    /** 处理读到的一块（自己读取或共享采集分发，都在读取线程上）。 */
+    private fun process(buf: ShortArray, n: Int) {
+        kotlin.run {
             var sumSq = 0.0
             var peak = 0
             var clipped = 0L
@@ -538,6 +557,13 @@ class RecordModule(run: AgentRun) : AgentModule(run) {
         am.unregisterAudioRecordingCallback(recCallback)
         reading = false
         reader?.join(1500)
+        val h = hub
+        if (h != null) {
+            h.remove(hubListener)
+            com.testengineer.agent.core.AudioHub.release(h)
+            hub = null
+            record = null
+        }
         record?.let {
             try { it.stop() } catch (_: IllegalStateException) {}
             it.release()
@@ -548,7 +574,7 @@ class RecordModule(run: AgentRun) : AgentModule(run) {
     }
 
     override fun result(): JSONObject {
-        val o = JSONObject().put("mode", mode).put("source", sourceName).put("rate", rate).put("channels", channels)
+        val o = JSONObject().put("mode", mode).put("source", sourceName).put("rate", rate).put("channels", channels).put("sharedCapture", shared)
         o.put("frames", totalFrames).put("gaps", gapCount).put("clipped", clippedTotal).put("readErrors", readErrors)
         o.put("silences", silenceCount).put("silenceTotalMs", silenceTotalMs).put("interruptions", interruptions)
         o.put("baselineDbfs", if (baseline.isNaN()) JSONObject.NULL else baseline)

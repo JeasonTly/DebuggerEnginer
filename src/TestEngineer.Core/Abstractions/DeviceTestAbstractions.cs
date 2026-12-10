@@ -64,6 +64,8 @@ public interface IDeviceTestStore
     void SaveMeta(string serial, string runId, StoredDeviceTestMeta meta);
 
     string? ReadText(string serial, string runId, string fileName);
+
+    void DeleteRun(string serial, string runId);
 }
 
 /// <summary>每种测试一个分析器。阶段 1 只有仅采样。</summary>

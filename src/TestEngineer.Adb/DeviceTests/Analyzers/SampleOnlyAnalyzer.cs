@@ -121,6 +121,23 @@ public sealed class SampleOnlyAnalyzer : IDeviceTestAnalyzer
             sb.AppendLine(Loc.T(metric.Label) + " " + metric.Value);
         }
 
+        if (report.PhoneSections is { Count: > 0 })
+        {
+            foreach (var section in report.PhoneSections)
+            {
+                sb.AppendLine(Loc.T(section.Title));
+                foreach (var metric in section.Metrics)
+                {
+                    sb.AppendLine(Loc.T(metric.Label) + " " + metric.Value);
+                }
+
+                foreach (var table in section.Tables)
+                {
+                    sb.AppendLine(Loc.T(table.Title) + " " + table.Rows.Count.ToString(Inv));
+                }
+            }
+        }
+
         sb.AppendLine(report.Note);
         sb.Append(Loc.T("结束后请在手机上划掉通知，系统没有取消命令。"));
         return sb.ToString();

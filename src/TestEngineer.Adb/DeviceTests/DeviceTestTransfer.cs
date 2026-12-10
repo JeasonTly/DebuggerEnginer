@@ -37,7 +37,7 @@ internal static class DeviceTestTransfer
         }
     }
 
-    private static string CreateStage()
+    internal static string CreateStage()
     {
         var dir = Path.Combine(AsciiStageRoot(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -74,7 +74,7 @@ internal static class DeviceTestTransfer
         return false;
     }
 
-    private static void TryDelete(string directory)
+    internal static void TryDelete(string directory)
     {
         try
         {

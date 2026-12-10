@@ -62,7 +62,7 @@ public sealed record AgentWorkload(string Module, string PlanJson)
 {
     public const int ProtocolVersion = 1;
 
-    public const int ExpectedVersionCode = 3;
+    public const int ExpectedVersionCode = 6;
 
     public static readonly string[] KnownModules =
     [
@@ -96,6 +96,112 @@ public sealed record AgentWorkload(string Module, string PlanJson)
     }
 
     public string NormalizedJson => string.IsNullOrWhiteSpace(PlanJson) ? "{}" : PlanJson.Trim();
+
+    /// <summary>
+    /// 同一轮里一起跑时怎么共用相机和麦克风：
+    /// <list type="bullet">
+    /// <item>拍照（压力抓拍）+ 录像：不再各开一次相机，拍照并进录像的同一个相机会话，按拍照间隔抓拍（多挂一个 JPEG Surface）。
+    /// 带摆位或连拍阶段的拍照要独占预览界面，不能和录像同一轮。</item>
+    /// <item>录音 + 带声音的录像：只开一个共享采集，PCM 拷给录音分析和录像音轨，两边采样率、声道统一成录音的设置。</item>
+    /// </list>
+    /// 返回调整后的列表；不能一起跑时返回 null，并给出原因。<paramref name="notes"/> 是做过的调整，给界面提示。
+    /// </summary>
+    public static IReadOnlyList<AgentWorkload>? ResolveConflicts(IReadOnlyList<AgentWorkload> agents, out string? error, out IReadOnlyList<string> notes)
+    {
+        error = null;
+        var changed = new List<string>();
+        notes = changed;
+        var list = agents.ToList();
+        var camera = list.FirstOrDefault(agent => agent.Module == "camera");
+        var camcorderIndex = list.FindIndex(agent => agent.Module == "camcorder");
+        if (camera is not null && camcorderIndex >= 0)
+        {
+            var cam = Parse(camera.NormalizedJson);
+            var phases = cam["phases"] as System.Text.Json.Nodes.JsonArray;
+            var guided = phases is null || phases.Any(p => p?.GetValue<string>() is "place" or "burst");
+            if (guided)
+            {
+                error = "带摆位或连拍的拍照要独占相机预览，不能和录像放在同一轮。";
+                return null;
+            }
+
+            var interval = Number(cam, "stress_interval_s") ?? 60;
+            var video = Parse(list[camcorderIndex].NormalizedJson);
+            video["snapshot_interval_s"] = Math.Max(3, interval);
+            // 拍照模块要求保留全部原图时，并进录像后的抓拍也全部保留。
+            if (cam["stress_keep_all"]?.GetValue<bool>() == true)
+            {
+                video["snapshot_keep_all"] = true;
+            }
+            list[camcorderIndex] = list[camcorderIndex] with { PlanJson = video.ToJsonString() };
+            list.Remove(camera);
+            camcorderIndex = list.FindIndex(agent => agent.Module == "camcorder");
+            changed.Add("拍照和录像共用一个相机会话：录像时按拍照间隔抓拍，不切换、不重开摄像头。");
+        }
+
+        var recordIndex = list.FindIndex(agent => agent.Module == "record");
+        if (recordIndex >= 0 && camcorderIndex >= 0 && RecordsAudio(list[camcorderIndex].NormalizedJson))
+        {
+            var rec = Parse(list[recordIndex].NormalizedJson);
+            if (rec["mode"]?.GetValue<string>() is "loopback")
+            {
+                error = "录音回环要独占扬声器和麦克风，不能和带声音的录像放在同一轮。";
+                return null;
+            }
+
+            var rate = Number(rec, "rate") ?? 48000;
+            var channels = Number(rec, "channels") ?? 1;
+            rec["shared"] = true;
+            rec["rate"] = rate;
+            rec["channels"] = channels;
+            var video = Parse(list[camcorderIndex].NormalizedJson);
+            video["audio_shared"] = true;
+            video["audio_rate"] = rate;
+            video["audio_channels"] = channels;
+            list[recordIndex] = list[recordIndex] with { PlanJson = rec.ToJsonString() };
+            list[camcorderIndex] = list[camcorderIndex] with { PlanJson = video.ToJsonString() };
+            changed.Add("录音和录像共用一个麦克风采集，录像音轨的采样率和录音一致。");
+        }
+
+        return list;
+    }
+
+    private static System.Text.Json.Nodes.JsonObject Parse(string json)
+    {
+        try
+        {
+            return System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static int? Number(System.Text.Json.Nodes.JsonObject node, string key)
+    {
+        try
+        {
+            return node[key]?.GetValue<int>();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static bool RecordsAudio(string json)
+    {
+        try
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject;
+            return node?["audio"]?.GetValue<bool>() == true;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return false;
+        }
+    }
 }
 
 /// <summary>安全保护。温度和电量在运行器里检查；存储下限只留给存储类测试。</summary>
@@ -112,7 +218,9 @@ public sealed record DeviceTestRestoreSettings(
     string? Brightness,
     string? StayOnWhilePluggedIn,
     string? MediaVolume,
-    bool TouchVolume);
+    bool TouchVolume,
+    string? WifiOn = null,
+    string? BluetoothOn = null);
 
 public sealed record DeviceTestDeviceInfo(
     string Serial,
@@ -233,6 +341,26 @@ public sealed record DeviceTestEvent(long UptimeMs, string Type, string Detail);
 
 public sealed record DeviceTestMetric(string Label, string Value);
 
+/// <summary>报告里的一张明细表。列名用界面原文，导出时再翻译。</summary>
+public sealed record DeviceTestTable(
+    string Title,
+    IReadOnlyList<string> Columns,
+    IReadOnlyList<IReadOnlyList<string>> Rows,
+    string? Note)
+{
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+
+    public string HeaderText => string.Join("    ", Columns);
+
+    public IReadOnlyList<string> Lines => Rows.Select(row => string.Join("  ·  ", row)).ToArray();
+}
+
+/// <summary>手机端一个模块的结果。指标给页面和摘要，表给导出的报告。</summary>
+public sealed record DeviceTestReportSection(
+    string Title,
+    IReadOnlyList<DeviceTestMetric> Metrics,
+    IReadOnlyList<DeviceTestTable> Tables);
+
 public sealed record DeviceTestPoint(double XSeconds, double Y);
 
 public sealed record DeviceTestChartSeries(int Series, string Label, IReadOnlyList<DeviceTestPoint> Points);
@@ -266,7 +394,17 @@ public sealed record DeviceTestReport(
     string? GuardReason,
     string? ExitReason,
     string Note,
-    string? KeepAwakeNote = null);
+    string? KeepAwakeNote = null,
+    IReadOnlyList<DeviceTestReportSection>? PhoneSections = null,
+    DateTime? ClockOriginLocal = null,
+    long ClockOriginUptimeMs = 0)
+{
+    /// <summary>开机毫秒换成本地时间；没有时间基准时返回 null。</summary>
+    public string? LocalTime(long uptimeMs) =>
+        ClockOriginLocal is { } origin
+            ? origin.AddMilliseconds(uptimeMs - ClockOriginUptimeMs).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+}
 
 public sealed record DeviceTestDeployResult(
     bool Succeeded,

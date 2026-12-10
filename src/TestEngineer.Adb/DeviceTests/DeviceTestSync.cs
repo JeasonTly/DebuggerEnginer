@@ -1,4 +1,5 @@
 using System.Globalization;
+using TestEngineer.Adb.DeviceTests.Agent;
 using TestEngineer.Core.Abstractions;
 using TestEngineer.Core.DeviceTests;
 using TestEngineer.Core.Models;
@@ -49,6 +50,9 @@ public sealed class DeviceTestSync : IDeviceTestSync
         "agent-load-idle.csv", "agent-load-gpu.csv", "agent-load-video.csv", "agent-load-audio.csv",
         "agent-load-record.csv", "agent-load-camcorder.csv", "agent-load-memory.csv", "agent-load-sensor.csv",
         "agent-load-gnss.csv", "agent-load-wifi.csv", "agent-load-bt.csv", "agent-load-camera.csv",
+        "wifi-scan.csv", "wifi-aps.csv", "wifi-latency.csv", "wifi-throughput.csv",
+        "gnss-status.csv", "gnss-ttff.csv", "bt-scan.csv", "bt-devices.csv",
+        "camera-stress.csv", "camcorder-segments.csv",
     ];
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private readonly IAdbProcessRunner _runner;
@@ -125,7 +129,9 @@ public sealed class DeviceTestSync : IDeviceTestSync
         bool drain,
         CancellationToken cancellationToken)
     {
-        var remote = DeviceTestPaths.File(runId, name);
+        var remote = AgentSignalReport.IsAgentDataFile(name)
+            ? DeviceTestPaths.AgentFile(runId, AgentSignalReport.RemoteDataPath(name))
+            : DeviceTestPaths.File(runId, name);
         var offset = state.Get(name);
         var buffer = new MemoryStream();
         var replace = false;

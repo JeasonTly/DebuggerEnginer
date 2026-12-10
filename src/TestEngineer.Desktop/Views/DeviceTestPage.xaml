@@ -7,6 +7,74 @@
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <conv:InverseBoolToVisibilityConverter x:Key="InvBool" />
+    <conv:DeviceTestTableViewConverter x:Key="TableView" />
+    <!-- 明细表：按内容定宽并靠左，滚动条贴着表格本身，而不是拉到整页最右边。 -->
+    <Style x:Key="Detail.DataGrid" TargetType="DataGrid">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="MaxHeight" Value="260" />
+      <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="RowBackground" Value="{DynamicResource Brush.Surface}" />
+      <Setter Property="AlternatingRowBackground" Value="{DynamicResource Brush.Raised}" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush.Border}" />
+      <Setter Property="HeadersVisibility" Value="Column" />
+      <Setter Property="AutoGenerateColumns" Value="True" />
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="CanUserAddRows" Value="False" />
+      <Setter Property="CanUserDeleteRows" Value="False" />
+      <Setter Property="CanUserReorderColumns" Value="False" />
+      <Setter Property="CanUserSortColumns" Value="True" />
+      <Setter Property="SelectionUnit" Value="CellOrRowHeader" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="ColumnWidth" Value="SizeToCells" />
+      <Setter Property="MinColumnWidth" Value="40" />
+      <Setter Property="EnableRowVirtualization" Value="True" />
+      <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+      <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+      <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="ColumnHeaderStyle">
+        <Setter.Value>
+          <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+          </Style>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="CellStyle">
+        <Setter.Value>
+          <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                  <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter VerticalAlignment="Center" />
+                  </Border>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Detail.Section" TargetType="Expander">
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="Padding" Value="4,4,0,0" />
+    </Style>
+    <DataTemplate x:Key="AgentCheck" DataType="{x:Type vm:AgentChoice}">
+      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,2,0,0" />
+    </DataTemplate>
   </UserControl.Resources>
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="16,12,16,10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
@@ -16,14 +84,14 @@
                    Foreground="{DynamicResource Brush.TextSecondary}" />
       </StackPanel>
     </Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <Grid Margin="16">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="320" />
-          <ColumnDefinition Width="16" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="0">
+    <Grid Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="640" MinWidth="360" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="*" MinWidth="280" />
+      </Grid.ColumnDefinitions>
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
           <Border Padding="12" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8">
             <StackPanel>
               <TextBlock Text="{DynamicResource Loc.69e548fb24a6bd05}" FontWeight="SemiBold" />
@@ -37,30 +105,53 @@
               <TextBox Margin="0,8,0,0" Text="{Binding CustomMinutes, UpdateSourceTrigger=PropertyChanged}"
                        Visibility="{Binding IsCustomDuration, Converter={StaticResource BoolToVis}}"
                        ToolTip="{DynamicResource Loc.dead84a7393ead0d}" />
-              <TextBlock Text="{Binding SampleItemsLabel}" Margin="0,12,0,4" />
-              <TextBlock Text="{Binding SampleItemsHint}" Margin="0,0,0,4" FontSize="12" TextWrapping="Wrap"
-                         Foreground="{DynamicResource Brush.TextSecondary}" />
-              <CheckBox Content="{Binding SampleCpuText}" IsChecked="{Binding SampleCpu}" Margin="0,2,0,0" />
-              <TextBlock Text="{Binding CpuDutyLabel}" Margin="8,4,0,0"
-                         Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
-              <TextBox Margin="8,4,0,0" Text="{Binding CpuDuty, UpdateSourceTrigger=PropertyChanged}"
-                       Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
-              <CheckBox Content="{Binding SampleMemoryText}" IsChecked="{Binding SampleMemory}" Margin="0,2,0,0" />
-              <TextBlock Text="{Binding StressPercentLabel}" Margin="8,4,0,0"
-                         Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
-              <TextBox Margin="8,4,0,0" Text="{Binding StressPercent, UpdateSourceTrigger=PropertyChanged}"
-                       Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
-              <CheckBox Content="{Binding SampleTemperatureText}" IsChecked="{Binding SampleTemperature}" Margin="0,2,0,0" />
-              <TextBlock Text="{Binding AgentLabel}" Margin="0,12,0,4" />
-              <TextBlock Text="{Binding AgentHint}" Margin="0,0,0,4" FontSize="12" TextWrapping="Wrap"
-                         Foreground="{DynamicResource Brush.TextSecondary}" />
-              <ItemsControl ItemsSource="{Binding AgentChoices}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,2,0,0" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="12" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Grid.Column="0">
+                  <TextBlock Text="{Binding StressTitle}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding StressHint}" Margin="0,2,0,4" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Brush.TextSecondary}" />
+                  <CheckBox Content="{Binding SampleCpuText}" IsChecked="{Binding SampleCpu}" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding CpuDutyLabel}" Margin="8,4,0,0"
+                             Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
+                  <TextBox Margin="8,4,0,0" Text="{Binding CpuDuty, UpdateSourceTrigger=PropertyChanged}"
+                           Visibility="{Binding SampleCpu, Converter={StaticResource BoolToVis}}" />
+                  <CheckBox Content="{Binding SampleMemoryText}" IsChecked="{Binding SampleMemory}" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding StressPercentLabel}" Margin="8,4,0,0"
+                             Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
+                  <TextBox Margin="8,4,0,0" Text="{Binding StressPercent, UpdateSourceTrigger=PropertyChanged}"
+                           Visibility="{Binding SampleMemory, Converter={StaticResource BoolToVis}}" />
+                  <ItemsControl ItemsSource="{Binding StressAgents}" ItemTemplate="{StaticResource AgentCheck}" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="2">
+                  <TextBlock Text="{Binding CameraTitle}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CameraHint}" Margin="0,2,0,4" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Brush.TextSecondary}" />
+                  <ItemsControl ItemsSource="{Binding CameraAgents}" ItemTemplate="{StaticResource AgentCheck}" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="0">
+                  <TextBlock Text="{Binding AudioTitle}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding AudioHint}" Margin="0,2,0,4" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Brush.TextSecondary}" />
+                  <ItemsControl ItemsSource="{Binding AudioAgents}" ItemTemplate="{StaticResource AgentCheck}" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2">
+                  <TextBlock Text="{Binding SenseTitle}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding SenseHint}" Margin="0,2,0,4" FontSize="12" TextWrapping="Wrap"
+                             Foreground="{DynamicResource Brush.TextSecondary}" />
+                  <CheckBox Content="{Binding SampleTemperatureText}" IsChecked="{Binding SampleTemperature}" Margin="0,2,0,0" />
+                  <ItemsControl ItemsSource="{Binding SenseAgents}" ItemTemplate="{StaticResource AgentCheck}" />
+                </StackPanel>
+              </Grid>
               <Expander Header="{DynamicResource Loc.01ede2d48d5bb751}" Margin="0,12,0,0" IsExpanded="False">
                 <StackPanel Margin="0,8,0,0">
                   <TextBlock Text="{DynamicResource Loc.8e55ec7b7e2fce71}" />
@@ -86,12 +177,19 @@
             </StackPanel>
           </Border>
         </StackPanel>
-        <DockPanel Grid.Column="2">
+      </ScrollViewer>
+      <Grid Grid.Column="2">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" MinHeight="120" />
+          <RowDefinition Height="6" />
+          <RowDefinition Height="2*" MinHeight="160" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0">
           <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.ec2fd33f09a4dba1}" FontWeight="SemiBold" Margin="0,0,0,8" />
           <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc.8be5fab9bcd9835e}" Margin="0,0,0,8"
                      Foreground="{DynamicResource Brush.TextSecondary}"
                      Visibility="{Binding HasRuns, Converter={StaticResource InvBool}}" />
-          <ScrollViewer DockPanel.Dock="Top" MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Runs}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -132,7 +230,13 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
-          <StackPanel>
+        </DockPanel>
+        <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="{DynamicResource Brush.Border}"
+                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <!-- 右侧留出滚动条宽度，内部表格/卡片的滑轨不会和外层滑轨叠在一起。 -->
+          <StackPanel Margin="0,0,18,0">
             <TextBlock Text="{DynamicResource Loc.979a332955c855bf}" FontWeight="SemiBold" />
             <TextBlock Text="{Binding SelectedRun.StatusText}" Margin="0,4,0,0" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SelectedRun.DetailText}" Margin="0,2,0,0" TextWrapping="Wrap"
@@ -145,14 +249,26 @@
               <Button Content="{DynamicResource Loc.c22717a5adf193b1}" Style="{StaticResource Button.Secondary}"
                       Command="{Binding OpenReportCommand}" />
             </StackPanel>
-            <TextBlock Text="{DynamicResource Loc.c560201b331c5443}" Margin="0,12,0,4" FontWeight="SemiBold" />
-            <ItemsControl ItemsSource="{Binding SelectedRun.Events}" Margin="0,0,0,8">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- 事件、趋势默认展开并放在最上面；其余每一节都可以折叠。 -->
+            <Expander Style="{StaticResource Detail.Section}" IsExpanded="True" Margin="0,12,0,0">
+              <Expander.Header>
+                <TextBlock Text="{DynamicResource Loc.c560201b331c5443}" FontWeight="SemiBold" />
+              </Expander.Header>
+              <ScrollViewer MaxHeight="260" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding SelectedRun.Events}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" FontSize="12" FontFamily="{DynamicResource Font.Mono}" TextWrapping="NoWrap"
+                                 Foreground="{DynamicResource Brush.TextSecondary}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Expander>
+            <Expander Style="{StaticResource Detail.Section}" IsExpanded="True">
+              <Expander.Header>
+                <TextBlock Text="{DynamicResource Loc.9b59e637c83810ab}" FontWeight="SemiBold" />
+              </Expander.Header>
             <ItemsControl ItemsSource="{Binding Charts}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -173,9 +289,61 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </Expander>
+            <TextBlock Text="{Binding PhoneHeading}" Margin="0,12,0,0" FontWeight="SemiBold"
+                       Visibility="{Binding SelectedRun.HasPhone, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+            <TextBlock Text="{Binding SelectedRun.PhoneMissing}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.TextSecondary}"
+                       Visibility="{Binding SelectedRun.HasPhoneMissing, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
+            <ItemsControl ItemsSource="{Binding SelectedRun.PhoneViews}" Margin="0,0,0,8">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Expander Style="{StaticResource Detail.Section}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                    <Expander.Header>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    </Expander.Header>
+                    <StackPanel>
+                      <ItemsControl ItemsSource="{Binding Metrics}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}">
+                              <Run Text="{Binding Label, Mode=OneWay}" />
+                              <Run Text="  " />
+                              <Run Text="{Binding Value, Mode=OneWay}" Foreground="{DynamicResource Brush.Text}" />
+                            </TextBlock>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <ItemsControl ItemsSource="{Binding Tables}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Expander Style="{StaticResource Detail.Section}" IsExpanded="True">
+                              <Expander.Header>
+                                <TextBlock FontSize="12" FontWeight="SemiBold">
+                                  <Run Text="{Binding Title, Mode=OneWay}" />
+                                  <Run Text="{Binding Rows.Count, Mode=OneWay, StringFormat=' ({0})'}" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </TextBlock>
+                              </Expander.Header>
+                              <StackPanel>
+                                <TextBlock Text="{Binding Note}" Margin="0,0,0,4" FontSize="11" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Brush.TextSecondary}"
+                                           Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
+                                <DataGrid Style="{StaticResource Detail.DataGrid}"
+                                          ItemsSource="{Binding Converter={StaticResource TableView}}"
+                                          AutoGeneratingColumn="OnDetailColumn" />
+                              </StackPanel>
+                            </Expander>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Expander>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
-        </DockPanel>
+        </ScrollViewer>
       </Grid>
-    </ScrollViewer>
+    </Grid>
   </DockPanel>
 </UserControl>

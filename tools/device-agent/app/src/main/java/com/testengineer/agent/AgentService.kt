@@ -115,30 +115,40 @@ class AgentService : Service() {
         run = r
         r.finishRequest = { reason -> finish(reason) }
         r.events.log("agent_start", "module=$names protocol=${Protocol.VERSION} version=${BuildConfigInfo.versionName(this)} sdk=${Build.VERSION.SDK_INT}")
-        r.events.log("clock", "elapsed=${Clock.elapsed()} uptime=${Clock.uptimeMs()}")
+        // epoch_ms 是手机的墙钟时间，电脑端用它把开机毫秒换成年月日时分秒。
+        r.events.log("clock", "elapsed=${Clock.elapsed()} uptime=${Clock.uptimeMs()} epoch_ms=${System.currentTimeMillis()}")
         r.events.log("plan", ModuleBatch.toJson(specs))
         files.atomicWrite("plan.json", ModuleBatch.toJson(specs))
         acquireWakeLock(deadline)
         r.writeState()
 
         r.worker.post {
+            val started = HashSet<String>()
             for (spec in specs) {
+                val clash = ModuleConflicts.blockedBy(spec, started)
+                if (clash != null) {
+                    // 相机硬件只能被一个会话独占：后选的模块不启动，原因写进事件和结果。
+                    r.events.log("module_conflict", "${spec.name} skipped: ${clash}")
+                    r.lastError = "module_conflict: ${spec.name} / ${clash}"
+                    continue
+                }
+                started += spec.name
                 try {
                     val childFiles = RunFiles(files.dir, "agent-load-${spec.name}.csv")
                     val child = AgentRun(this, runId, spec.name, spec.plan, deadline, lang, childFiles, r.events)
                     child.finishRequest = { reason -> finish(reason) }
                     val m = ModuleRegistry.create(spec.name, child)
-                    val started = java.util.concurrent.CountDownLatch(1)
+                    val latch = java.util.concurrent.CountDownLatch(1)
                     child.worker.post {
                         try {
                             m.start()
                         } catch (e: Throwable) {
                             r.error("start", e)
                         } finally {
-                            started.countDown()
+                            latch.countDown()
                         }
                     }
-                    started.await(20, java.util.concurrent.TimeUnit.SECONDS)
+                    latch.await(20, java.util.concurrent.TimeUnit.SECONDS)
                     slots.add(Slot(spec.name, child, childFiles, m))
                 } catch (e: Throwable) {
                     r.error("start", e)
@@ -231,6 +241,7 @@ class AgentService : Service() {
             .put("status", r.status.wire)
             .put("reason", reason)
             .put("startedElapsedMs", r.startedElapsedMs)
+            .put("endedEpochMs", System.currentTimeMillis())
             .put("endedElapsedMs", end)
             .put("durationMs", end - r.startedElapsedMs)
             .put("counters", Json.fromMap(r.counters))
@@ -438,4 +449,16 @@ object ModuleTypes {
 
     /** 某个类型不被允许时的退路。 */
     fun fallback(): Int = of("idle", Plan.parse(null))
+}
+
+/**
+ * 兜底：拍照和录像各自打开相机会互相挤掉。电脑端会把拍照并进录像模块（snapshot_interval_s，同一相机会话抓拍），
+ * 录音和带声音的录像改成共享采集（record.shared + camcorder.audio_shared）。旧版电脑端没合并时，这里跳过后启动的那个。
+ */
+object ModuleConflicts {
+    fun blockedBy(spec: ModuleSpec, started: Set<String>): String? = when (spec.name) {
+        "camera" -> if ("camcorder" in started) "camcorder" else null
+        "camcorder" -> if ("camera" in started) "camera" else null
+        else -> null
+    }
 }
